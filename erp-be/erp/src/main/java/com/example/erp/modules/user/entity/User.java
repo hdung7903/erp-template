@@ -74,6 +74,10 @@ public class User {
     @Column(name = "join_date", nullable = false)
     private LocalDate joinDate;
 
+    @Column(name = "require_password_change", nullable = false)
+    @Builder.Default
+    private Boolean requirePasswordChange = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
