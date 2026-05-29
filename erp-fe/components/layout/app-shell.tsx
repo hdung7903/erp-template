@@ -1,0 +1,29 @@
+import React from 'react';
+import { AppSidebar } from "@/components/app-sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { AppHeader } from "./app-header"
+
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  return (
+    <SidebarProvider>
+      {/* Brand new premium shadcn sidebar-07 collapsible sidebar */}
+      <AppSidebar />
+      
+      <SidebarInset className="flex flex-col h-screen overflow-hidden bg-zinc-50/40 dark:bg-zinc-950/20">
+        {/* Custom header containing Breadcrumbs, Notifications popover, and Role Mode indicator */}
+        <AppHeader />
+        
+        {/* Responsive Content Area */}
+        <main className="flex-1 overflow-y-auto p-8">
+          <div className="mx-auto max-w-7xl space-y-8 animate-fade-in duration-300">
+            {children}
+          </div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+};

@@ -1,0 +1,267 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  Bell,
+  Search,
+  ChevronRight,
+  Shield,
+  Briefcase,
+  FolderDot,
+  Code,
+  User as UserIcon,
+  CheckCircle2,
+  CalendarDays,
+  MessageSquareDiff,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Separator } from '@/components/ui/separator';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+
+interface MockNotification {
+  id: string;
+  title: string;
+  content: string;
+  time: string;
+  icon: React.ReactNode;
+  unread: boolean;
+}
+
+export const AppHeader: React.FC = () => {
+  const pathname = usePathname();
+  const { user, currentRole } = useAuth();
+  const [notifications, setNotifications] = useState<MockNotification[]>([
+    {
+      id: '1',
+      title: 'Đơn xin nghỉ phép mới',
+      content: 'Nhân viên Phạm Văn Minh vừa gửi đơn xin nghỉ phép năm 2 ngày.',
+      time: '10 phút trước',
+      icon: <CalendarDays className="h-4 w-4 text-sky-500" />,
+      unread: true,
+    },
+    {
+      id: '2',
+      title: 'Công việc mới được giao',
+      content: 'Bạn được gán vào Task "Thiết kế cơ sở dữ liệu chat" của dự án ERP.',
+      time: '1 giờ trước',
+      icon: <CheckCircle2 className="h-4 w-4 text-emerald-500" />,
+      unread: true,
+    },
+    {
+      id: '3',
+      title: 'Nhắc lịch họp Daily Standup',
+      content: 'Daily Standup dự án ERP-Template bắt đầu sau 15 phút nữa.',
+      time: '15 phút nữa',
+      icon: <Bell className="h-4 w-4 text-amber-500" />,
+      unread: false,
+    },
+    {
+      id: '4',
+      title: 'Tin nhắn chat mới',
+      content: 'Trần Thị Bích đã tag bạn trong kênh #general.',
+      time: '3 giờ trước',
+      icon: <MessageSquareDiff className="h-4 w-4 text-purple-500" />,
+      unread: false,
+    },
+  ]);
+
+  const markAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  // Breadcrumb generator
+  const getBreadcrumbs = () => {
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length === 0) {
+      return [{ label: 'Tổng quan', href: '/dashboard', active: true }];
+    }
+
+    const breadcrumbs = [{ label: 'Trang chủ', href: '/dashboard', active: false }];
+    
+    let currentHref = '';
+    segments.forEach((seg, index) => {
+      currentHref += `/${seg}`;
+      let label = seg;
+      if (seg === 'dashboard') label = 'Tổng quan';
+      else if (seg === 'hrm') label = 'Quản lý Nhân sự';
+      else if (seg === 'employees') label = 'Hồ sơ Nhân viên';
+      else if (seg === 'contracts') label = 'Hợp đồng';
+      else if (seg === 'timekeeping') label = 'Chấm công';
+      else if (seg === 'leaves') label = 'Nghỉ phép';
+      else if (seg === 'projects') label = 'Quản lý Dự án';
+      else if (seg === 'board') label = 'Kanban Board';
+      else if (seg === 'backlog') label = 'Product Backlog';
+      else if (seg === 'calendar') label = 'Lịch biểu & Phòng họp';
+      else if (seg === 'chat') label = 'Chat nội bộ';
+
+      breadcrumbs.push({
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+        href: currentHref,
+        active: index === segments.length - 1,
+      });
+    });
+
+    return breadcrumbs;
+  };
+
+  const getRoleBadge = () => {
+    switch (currentRole) {
+      case 'ADMIN':
+        return (
+          <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50 flex items-center gap-1 py-1 px-2.5">
+            <Shield className="h-3 w-3" /> Admin Mode
+          </Badge>
+        );
+      case 'HR_MANAGER':
+        return (
+          <Badge className="bg-sky-50 text-sky-700 border border-sky-200 shadow-none hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 dark:border-sky-900/50 flex items-center gap-1 py-1 px-2.5">
+            <Briefcase className="h-3 w-3" /> HR Manager
+          </Badge>
+        );
+      case 'PROJECT_MANAGER':
+        return (
+          <Badge className="bg-amber-50 text-amber-700 border border-amber-200 shadow-none hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50 flex items-center gap-1 py-1 px-2.5">
+            <FolderDot className="h-3 w-3" /> Project Manager
+          </Badge>
+        );
+      case 'DEVELOPER':
+      default:
+        return (
+          <Badge className="bg-teal-50 text-teal-700 border border-teal-200 shadow-none hover:bg-teal-50 dark:bg-teal-950/20 dark:text-teal-400 dark:border-teal-900/50 flex items-center gap-1 py-1 px-2.5">
+            <Code className="h-3 w-3" /> Team Member
+          </Badge>
+        );
+    }
+  };
+
+  return (
+    <header className="flex h-16 w-full items-center justify-between border-b border-zinc-200 bg-white px-8 dark:border-zinc-800 dark:bg-zinc-950">
+      {/* Left side: Breadcrumbs */}
+      <div className="flex items-center gap-2">
+        <SidebarTrigger className="-ml-1 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50" />
+        <Separator orientation="vertical" className="mr-2 h-4 bg-zinc-200 dark:bg-zinc-800" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            {getBreadcrumbs().map((crumb, idx) => {
+              const isLast = idx === getBreadcrumbs().length - 1;
+              return (
+                <React.Fragment key={idx}>
+                  {idx > 0 && <BreadcrumbSeparator className="text-zinc-400 dark:text-zinc-600" />}
+                  <BreadcrumbItem>
+                    {isLast ? (
+                      <BreadcrumbPage className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                        {crumb.label}
+                      </BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink asChild>
+                        <Link href={crumb.href || '#'} className="text-sm font-medium text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors">
+                          {crumb.label}
+                        </Link>
+                      </BreadcrumbLink>
+                    )}
+                  </BreadcrumbItem>
+                </React.Fragment>
+              );
+            })}
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* Right side: Search, Role Status, Notifications, Profile */}
+      <div className="flex items-center gap-6">
+        {/* Search */}
+        <div className="relative w-64 hidden md:block">
+          <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Tìm kiếm nhanh (Ctrl + K)..."
+            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-1.5 pr-4 pl-9 text-xs font-medium outline-none transition-all placeholder:text-zinc-400 focus:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/40 dark:focus:border-zinc-700"
+          />
+        </div>
+
+        {/* Role Badge Indicator */}
+        {getRoleBadge()}
+
+        {/* Notification Bell with Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="relative h-9 w-9 rounded-xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950"
+            >
+              <Bell className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-xxs font-bold text-white shadow-sm animate-pulse">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-0 rounded-xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950" align="end">
+            <div className="flex items-center justify-between border-b border-zinc-100 p-4 dark:border-zinc-800">
+              <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Thông báo</h4>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllRead}
+                  className="text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400"
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {notifications.map((notif) => (
+                <div
+                  key={notif.id}
+                  className={`flex gap-3 border-b border-zinc-50 p-4 last:border-0 hover:bg-zinc-50 dark:border-zinc-900/50 dark:hover:bg-zinc-900/20 ${
+                    notif.unread ? 'bg-zinc-50/50 dark:bg-zinc-900/10' : ''
+                  }`}
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900">
+                    {notif.icon}
+                  </div>
+                  <div className="space-y-1">
+                    <p className={`text-xs font-semibold ${notif.unread ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}`}>
+                      {notif.title}
+                    </p>
+                    <p className="text-xxs text-zinc-500 dark:text-zinc-400 leading-normal">
+                      {notif.content}
+                    </p>
+                    <p className="text-xxxxs text-zinc-400 dark:text-zinc-500 font-mono">
+                      {notif.time}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-zinc-100 p-3 text-center dark:border-zinc-800">
+              <Link href="/notifications" className="text-xs font-semibold text-zinc-500 hover:text-zinc-700 dark:text-zinc-400">
+                Xem tất cả thông báo
+              </Link>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </header>
+  );
+};

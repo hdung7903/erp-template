@@ -1,0 +1,255 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/use-auth';
+import { StatCard } from '@/components/shared/stat-card';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Users,
+  FolderKanban,
+  CalendarDays,
+  FileSpreadsheet,
+  Clock,
+  MapPin,
+  ArrowRight,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip as RechartsTooltip,
+} from 'recharts';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
+
+const chartData = [
+  { month: 'T1', taskCompleted: 45, storyPoints: 120 },
+  { month: 'T2', taskCompleted: 52, storyPoints: 145 },
+  { month: 'T3', taskCompleted: 49, storyPoints: 130 },
+  { month: 'T4', taskCompleted: 63, storyPoints: 180 },
+  { month: 'T5', taskCompleted: 78, storyPoints: 210 },
+  { month: 'T6', taskCompleted: 85, storyPoints: 240 },
+];
+
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const [checkedIn, setCheckedIn] = useState(false);
+  const [checkInTime, setCheckInTime] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleTimecheck = () => {
+    if (!checkedIn) {
+      setCheckedIn(true);
+      setCheckInTime(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    } else {
+      setCheckedIn(false);
+    }
+  };
+
+  const getGreeting = () => {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Chào buổi sáng';
+    if (hr < 18) return 'Chào buổi chiều';
+    return 'Chào buổi tối';
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Welcome Banner */}
+      <div className="rounded-2xl bg-zinc-900 p-8 text-white dark:bg-zinc-900 dark:border dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <Badge className="bg-amber-400 text-zinc-950 hover:bg-amber-400 font-semibold text-xs px-2.5 py-0.5 rounded-full">
+            Version 1.0 Active
+          </Badge>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {getGreeting()}, {user?.fullName}!
+          </h1>
+          <p className="text-sm text-zinc-400 max-w-xl">
+            Chào mừng bạn đến với hệ thống quản lý tổng thể ERP. Dưới vai trò là{' '}
+            <span className="font-semibold text-white">
+              {user?.role?.description}
+            </span>
+            , bạn có đầy đủ công cụ để quản trị dự án, nhân sự và thảo luận trực tuyến.
+          </p>
+        </div>
+
+        {/* Quick Timekeeping widget */}
+        <Card className="w-full md:w-80 bg-zinc-950 border-zinc-800 shadow-xl overflow-hidden rounded-xl shrink-0">
+          <CardContent className="p-5 flex flex-col items-center text-center space-y-4">
+            <div className="flex items-center gap-2 text-zinc-400 text-xs font-semibold uppercase tracking-wider">
+              <Clock className="h-4.5 w-4.5 text-amber-400" />
+              Chấm công hàng ngày
+            </div>
+            
+            <div className="space-y-1">
+              <h4 className="text-2xl font-bold text-white font-mono">
+                {checkedIn ? 'ĐANG LÀM VIỆC' : 'CHƯA CHẤM CÔNG'}
+              </h4>
+              <p className="text-xxs text-zinc-500 flex items-center justify-center gap-1">
+                <MapPin className="h-3 w-3 text-red-500" />
+                Văn phòng: 192.168.1.100 (IP Hợp lệ)
+              </p>
+            </div>
+
+            <Button
+              onClick={handleTimecheck}
+              className={`w-full py-5 rounded-xl font-bold transition-all text-xs tracking-wider uppercase ${
+                checkedIn
+                  ? 'bg-rose-500 hover:bg-rose-600 text-white'
+                  : 'bg-white hover:bg-zinc-200 text-zinc-950'
+              }`}
+            >
+              {checkedIn ? 'Check Out' : 'Check In'}
+            </Button>
+
+            {checkedIn && checkInTime && (
+              <p className="text-xxs text-emerald-400 font-semibold font-mono animate-pulse">
+                Checked in lúc {checkInTime}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Grid Stat Cards */}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Nhân viên Hoạt động"
+          value="142"
+          icon={<Users className="h-5 w-5 text-indigo-500" />}
+          trend={{ value: '+4% tháng này', type: 'up' }}
+        />
+        <StatCard
+          title="Dự án Scrum"
+          value="18"
+          icon={<FolderKanban className="h-5 w-5 text-sky-500" />}
+          trend={{ value: '2 mới khởi tạo', type: 'up' }}
+        />
+        <StatCard
+          title="Yêu cầu Nghỉ phép"
+          value="5"
+          icon={<CalendarDays className="h-5 w-5 text-amber-500" />}
+          description="Đang chờ bạn phê duyệt"
+        />
+        <StatCard
+          title="Tỷ lệ hoàn thành Sprint"
+          value="94.2%"
+          icon={<FileSpreadsheet className="h-5 w-5 text-emerald-500" />}
+          trend={{ value: '+1.5% sprint trước', type: 'up' }}
+        />
+      </div>
+
+      {/* Interactive Charts and Activities */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Project Velocity Area Chart */}
+        <Card className="lg:col-span-2 overflow-hidden dark:border-zinc-800 dark:bg-zinc-950/40">
+          <CardHeader className="flex flex-row items-center justify-between pb-4">
+            <div className="space-y-1">
+              <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+                <TrendingUp className="h-4.5 w-4.5 text-emerald-500" />
+                Hiệu suất Công việc Dự án (Velocity)
+              </CardTitle>
+              <CardDescription className="text-xxs text-zinc-400">
+                Thống kê Story Point hoàn thành qua các tháng gần đây.
+              </CardDescription>
+            </div>
+            <Badge variant="outline" className="text-xxs dark:border-zinc-800">
+              Sprint 6 kết thúc
+            </Badge>
+          </CardHeader>
+          <CardContent className="px-2 pt-4 pb-2">
+            <div className="h-64 w-full">
+              {mounted && (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                  <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorPv" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="month" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                    <RechartsTooltip 
+                      contentStyle={{ 
+                        background: 'rgba(9, 9, 11, 0.95)', 
+                        borderColor: '#27272a',
+                        borderRadius: '8px',
+                        color: '#fafafa',
+                        fontSize: '11px'
+                      }} 
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="storyPoints" 
+                      name="Story Points Hoàn thành" 
+                      stroke="#10b981" 
+                      strokeWidth={2} 
+                      fillOpacity={1} 
+                      fill="url(#colorPv)" 
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Activities list */}
+        <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
+          <CardHeader>
+            <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Hoạt động Gần đây</CardTitle>
+            <CardDescription className="text-xxs text-zinc-400">Cập nhật công việc trong ngày.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 pt-0">
+            <div className="space-y-5">
+              {[
+                {
+                  author: 'Lê Hoàng Nam',
+                  action: 'đã kích hoạt Sprint 6',
+                  project: 'Dự án ERP-Template',
+                  time: '30 phút trước',
+                },
+                {
+                  author: 'Phạm Văn Minh',
+                  action: 'đã chuyển Task "ERP-102" sang IN REVIEW',
+                  project: 'Scrum Board ERP',
+                  time: '1 giờ trước',
+                },
+                {
+                  author: 'Trần Thị Bích',
+                  action: 'đã duyệt đơn xin phép của',
+                  project: 'Hoàng Văn Dũng',
+                  time: '3 giờ trước',
+                },
+              ].map((act, idx) => (
+                <div key={idx} className="flex gap-3 text-xs leading-normal">
+                  <div className="mt-1 flex h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+                  <div className="space-y-1">
+                    <p className="text-zinc-700 dark:text-zinc-300">
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">{act.author}</span>{' '}
+                      {act.action} <span className="font-medium text-amber-600 dark:text-amber-400">{act.project}</span>
+                    </p>
+                    <p className="text-xxs font-mono text-zinc-400 dark:text-zinc-500">{act.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <Link href="/projects" className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200">
+              Xem tất cả dự án <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
