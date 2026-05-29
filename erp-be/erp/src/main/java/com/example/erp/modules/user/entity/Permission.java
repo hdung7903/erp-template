@@ -27,6 +27,10 @@ public class Permission {
     @Column(length = 255)
     private String description;
 
+    @Column(length = 100)
+    @Builder.Default
+    private String category = "Hệ thống";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
