@@ -17,10 +17,16 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        java.util.List<GrantedAuthority> authorities = new java.util.ArrayList<>();
         if (user.getRole() != null) {
-            return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName()));
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName()));
+            if (user.getRole().getPermissions() != null) {
+                user.getRole().getPermissions().forEach(permission -> {
+                    authorities.add(new SimpleGrantedAuthority(permission.getCode()));
+                });
+            }
         }
-        return Collections.emptyList();
+        return authorities;
     }
 
     @Override

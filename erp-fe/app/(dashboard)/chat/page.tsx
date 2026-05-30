@@ -278,7 +278,7 @@ export default function ChatPage() {
   };
 
   return (
-    <Card className="overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex h-[760px] rounded-2xl shadow-2xl transition-all duration-300">
+    <Card className="overflow-hidden bg-white dark:bg-zinc-950 flex flex-row gap-0 w-full h-full border-none rounded-none shadow-none">
       
       {/* 1. Sidebar - Messenger/Slack style */}
       <div className="w-80 border-r border-zinc-200 dark:border-zinc-800 flex flex-col shrink-0 bg-zinc-50/40 dark:bg-zinc-950/20">

@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: "1234"
       POSTGRES_DB: erp
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -50,9 +50,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: "1234"
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
-      # You can fill mail details via local env parameters if desired
-      SPRING_MAIL_HOST: smtp.gmail.com
+      # SMTP Mail Configuration
+      SPRING_MAIL_HOST: mail.hdung7903.id.vn
       SPRING_MAIL_PORT: 587
+      SPRING_MAIL_USERNAME: no-reply@hdung7903.id.vn
+      SPRING_MAIL_PASSWORD: Hdung@7903
+      SPRING_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_SMTP_STARTTLS: "true"
     depends_on:
       db:
         condition: service_healthy

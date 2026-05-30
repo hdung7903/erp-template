@@ -7,6 +7,7 @@ import { useAuth, MockRoleName } from "@/hooks/use-auth"
 import { NavUser } from "@/components/nav-user"
 import { TeamSwitcher } from "@/components/team-switcher"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { PermissionGate } from "@/components/shared/permission-gate"
 import { cn } from "@/lib/utils"
 import {
   Sidebar,
@@ -47,7 +48,7 @@ import {
 } from "@/components/ui/select"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, currentRole, switchRole, hasPermission, roles = [] } = useAuth()
+  const { user } = useAuth()
   const pathname = usePathname()
 
   // MOCK TEAMS/DEPARTMENTS
@@ -70,7 +71,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   ]
 
   // DYNAMIC NAVIGATION ITEMS IN SECTIONS
-  const sidebarGroups = [
+  interface SidebarItem {
+    title: string;
+    url: string;
+    icon: React.ReactNode;
+    allowedPermissions?: string[];
+    allowedRoles?: string[];
+  }
+
+  interface SidebarGroupData {
+    label: string;
+    items: SidebarItem[];
+  }
+
+  const sidebarGroups: SidebarGroupData[] = [
     {
       label: "Quản trị hệ thống",
       items: [
@@ -78,23 +92,31 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           title: "Tổng quan hệ thống",
           url: "/dashboard",
           icon: <LayoutDashboard className="h-4 w-4" />,
+          allowedPermissions: ["ADMIN_DASHBOARD"],
         },
         {
           title: "Vai trò & Phân quyền",
           url: "/settings?tab=roles",
           icon: <Shield className="h-4 w-4" />,
+          allowedRoles: ["ADMIN"],
         },
       ]
     },
     {
       label: "Quản lý nhân sự",
       items: [
-        ...(hasPermission("USER_VIEW")
-          ? [{ title: "Hồ sơ Nhân viên", url: "/hrm/employees", icon: <Users className="h-4 w-4" /> }]
-          : []),
-        ...(hasPermission("CONTRACT_VIEW")
-          ? [{ title: "Hợp đồng & Lương", url: "/hrm/contracts", icon: <FileText className="h-4 w-4" /> }]
-          : []),
+        {
+          title: "Hồ sơ Nhân viên",
+          url: "/hrm/employees",
+          icon: <Users className="h-4 w-4" />,
+          allowedPermissions: ["USER_VIEW"],
+        },
+        {
+          title: "Hợp đồng & Lương",
+          url: "/hrm/contracts",
+          icon: <FileText className="h-4 w-4" />,
+          allowedPermissions: ["CONTRACT_VIEW"],
+        },
         {
           title: "Đơn xin Nghỉ phép",
           url: "/hrm/leaves",
@@ -144,10 +166,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           title: "Chat nội bộ trực tuyến",
           url: "/chat",
           icon: <MessageSquare className="h-4 w-4" />,
+          allowedPermissions: ["CHAT_WRITE"],
         },
       ]
     }
-  ].filter(group => group.items.length > 0)
+  ]
 
   // MOCK PERSONAL CHATS / DIRECT MESSAGES
   const recentMessages = [
@@ -205,34 +228,40 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               {group.items.map((item) => {
                 const isActive = pathname === item.url || (item.url !== "/" && pathname.startsWith(item.url))
                 return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={item.title}
-                      className="px-3 py-2 rounded-xl transition-all duration-200"
-                    >
-                      <Link
-                        href={item.url}
-                        className={cn(
-                          "flex items-center gap-2.5 w-full font-medium transition-colors duration-200",
-                          isActive
-                            ? "text-zinc-900 dark:text-zinc-100 font-semibold"
-                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
-                        )}
+                  <PermissionGate
+                    key={item.title}
+                    allowedPermissions={item.allowedPermissions}
+                    allowedRoles={item.allowedRoles}
+                  >
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.title}
+                        className="px-3 py-2 rounded-xl transition-all duration-200"
                       >
-                        <span className={cn(
-                          "transition-colors duration-200 flex items-center justify-center shrink-0",
-                          isActive
-                            ? "text-zinc-900 dark:text-zinc-100"
-                            : "text-zinc-400 dark:text-zinc-500"
-                        )}>
-                          {item.icon}
-                        </span>
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                        <Link
+                          href={item.url}
+                          className={cn(
+                            "flex items-center gap-2.5 w-full font-medium transition-colors duration-200",
+                            isActive
+                              ? "text-zinc-900 dark:text-zinc-100 font-semibold"
+                              : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+                          )}
+                        >
+                          <span className={cn(
+                            "transition-colors duration-200 flex items-center justify-center shrink-0",
+                            isActive
+                              ? "text-zinc-900 dark:text-zinc-100"
+                              : "text-zinc-400 dark:text-zinc-500"
+                          )}>
+                            {item.icon}
+                          </span>
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </PermissionGate>
                 )
               })}
             </SidebarMenu>
@@ -279,39 +308,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenu>
         </SidebarGroup>
 
-        {/* 3. Role Switcher for Dynamic Simulation Testing in the Sidebar! */}
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden mt-auto border-t border-zinc-100 dark:border-zinc-800 pt-4">
-          <SidebarGroupLabel className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 mb-1 px-3">
-            <RefreshCw className="h-3.5 w-3.5 animate-spin-slow text-amber-500" />
-            GIẢ LẬP PHÂN QUYỀN
-          </SidebarGroupLabel>
-          <SidebarGroupContent className="px-3 py-1">
-            <Select
-              value={currentRole || "ADMIN"}
-              onValueChange={(val) => switchRole(val)}
-            >
-              <SelectTrigger className="w-full h-8 text-xs font-semibold rounded-lg border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950">
-                <SelectValue placeholder="Chọn vai trò" />
-              </SelectTrigger>
-              <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800">
-                {(roles && roles.length > 0 ? roles : [
-                  { id: 'r-admin', name: 'ADMIN' },
-                  { id: 'r-hr', name: 'HR_MANAGER' },
-                  { id: 'r-pm', name: 'PROJECT_MANAGER' },
-                  { id: 'r-dev', name: 'DEVELOPER' }
-                ]).map((r) => (
-                  <SelectItem key={r.id} value={r.name} className="text-xs font-medium">
-                    {r.name === 'ADMIN' ? '🛡️ Admin BOD' :
-                     r.name === 'HR_MANAGER' ? '💼 HR Manager' :
-                     r.name === 'PROJECT_MANAGER' ? '📋 Project Manager' :
-                     r.name === 'DEVELOPER' ? '💻 Team Member' :
-                     `👤 ${r.name}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
 
       {/* 4. Footer - Profile Actions */}

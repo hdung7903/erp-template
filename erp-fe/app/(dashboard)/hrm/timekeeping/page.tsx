@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,19 +19,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface TimeLogItem {
-  date: string;
-  checkIn: string | null;
-  checkOut: string | null;
-  status: 'NORMAL' | 'LATE' | 'ABSENT' | 'LEAVE';
-  ipAddress: string | null;
-  gps?: string | null;
-}
+import { timekeepingService, TimekeepingDto } from '@/services/hrm';
 
 export default function TimekeepingPage() {
   const { user } = useAuth();
-  const todayStr = '2026-05-29'; // Local reference
+  const todayStr = new Date().toISOString().split('T')[0];
 
   // Interactive States
   const [isCheckedIn, setIsCheckedIn] = useState(false);
@@ -40,196 +32,69 @@ export default function TimekeepingPage() {
   const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
 
   // Timekeeping Logs
-  const [logs, setLogs] = useState<TimeLogItem[]>([
-    {
-      date: '2026-05-28',
-      checkIn: '08:15 AM',
-      checkOut: '05:35 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-27',
-      checkIn: '08:45 AM', // Late! Standard start is 08:30 AM
-      checkOut: '05:30 PM',
-      status: 'LATE',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0279° N, 105.8341° E',
-    },
-    {
-      date: '2026-05-26',
-      checkIn: null,
-      checkOut: null,
-      status: 'LEAVE', // Leave day!
-      ipAddress: null,
-      gps: null,
-    },
-    {
-      date: '2026-05-25',
-      checkIn: '08:20 AM',
-      checkOut: '05:40 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-22',
-      checkIn: null,
-      checkOut: null,
-      status: 'ABSENT', // Absent without excuse
-      ipAddress: null,
-      gps: null,
-    },
-    {
-      date: '2026-05-21',
-      checkIn: '08:25 AM',
-      checkOut: '05:45 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-20',
-      checkIn: '08:29 AM',
-      checkOut: '05:31 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-19',
-      checkIn: '08:50 AM',
-      checkOut: '06:00 PM',
-      status: 'LATE',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0279° N, 105.8341° E',
-    },
-    {
-      date: '2026-05-18',
-      checkIn: '08:10 AM',
-      checkOut: '05:35 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-15',
-      checkIn: '08:15 AM',
-      checkOut: '05:30 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-14',
-      checkIn: '08:22 AM',
-      checkOut: '05:32 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-13',
-      checkIn: '08:41 AM',
-      checkOut: '05:40 PM',
-      status: 'LATE',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0279° N, 105.8341° E',
-    },
-    {
-      date: '2026-05-12',
-      checkIn: '08:20 AM',
-      checkOut: '05:30 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-11',
-      checkIn: '08:18 AM',
-      checkOut: '05:42 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-08',
-      checkIn: '08:24 AM',
-      checkOut: '05:35 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-07',
-      checkIn: '08:12 AM',
-      checkOut: '05:30 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-06',
-      checkIn: '08:15 AM',
-      checkOut: '05:30 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-05',
-      checkIn: '08:22 AM',
-      checkOut: '05:40 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-    {
-      date: '2026-05-04',
-      checkIn: '08:11 AM',
-      checkOut: '05:31 PM',
-      status: 'NORMAL',
-      ipAddress: '192.168.1.12 (Văn phòng)',
-      gps: '21.0278° N, 105.8342° E',
-    },
-  ]);
+  const [logs, setLogs] = useState<TimekeepingDto[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleCheckIn = () => {
-    const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    setCheckInTime(time);
-    setIsCheckedIn(true);
-    toast.success(`Chấm công vào làm (Check-in) thành công lúc ${time}.`);
-
-    // Prepend dynamic item
-    const newLog: TimeLogItem = {
-      date: todayStr,
-      checkIn: time,
-      checkOut: null,
-      status: 'NORMAL', // Will evaluate status
-      ipAddress: '172.16.8.54 (IP Văn phòng)',
-    };
-    setLogs((prev) => [newLog, ...prev]);
+  const formatTimeStr = (isoStr?: string) => {
+    if (!isoStr) return '--:--';
+    try {
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return isoStr;
+    }
   };
 
-  const handleCheckOut = () => {
-    const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    setCheckOutTime(time);
-    setIsCheckedOut(true);
-    toast.success(`Chấm công ra về (Check-out) thành công lúc ${time}.`);
-
-    // Update log today
-    setLogs((prev) =>
-      prev.map((log) => {
-        if (log.date === todayStr) {
-          return { ...log, checkOut: time };
+  const fetchHistory = async () => {
+    try {
+      setLoading(true);
+      const res = await timekeepingService.getMyHistory();
+      setLogs(res || []);
+      
+      const today = new Date().toISOString().split('T')[0];
+      const todayLog = (res || []).find(l => l.workDate === today);
+      if (todayLog) {
+        if (todayLog.checkIn) {
+          setIsCheckedIn(true);
+          setCheckInTime(formatTimeStr(todayLog.checkIn));
         }
-        return log;
-      })
-    );
+        if (todayLog.checkOut) {
+          setIsCheckedOut(true);
+          setCheckOutTime(formatTimeStr(todayLog.checkOut));
+        }
+      }
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể tải lịch sử chấm công.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getStatusBadge = (status: TimeLogItem['status']) => {
+  useEffect(() => {
+    fetchHistory();
+  }, []);
+
+  const handleCheckIn = async () => {
+    try {
+      await timekeepingService.punchTime({ punchType: 'CHECK_IN' });
+      toast.success('Chấm công vào làm (Check-in) thành công.');
+      fetchHistory();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi chấm công Check-in.');
+    }
+  };
+
+  const handleCheckOut = async () => {
+    try {
+      await timekeepingService.punchTime({ punchType: 'CHECK_OUT' });
+      toast.success('Chấm công ra về (Check-out) thành công.');
+      fetchHistory();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi chấm công Check-out.');
+    }
+  };
+
+  const getStatusBadge = (status: TimekeepingDto['status']) => {
     switch (status) {
       case 'NORMAL':
         return (
@@ -249,10 +114,10 @@ export default function TimekeepingPage() {
             <XCircle className="h-3 w-3 text-rose-500" /> Vắng mặt
           </Badge>
         );
-      case 'LEAVE':
+      default:
         return (
           <Badge className="bg-sky-50 text-sky-700 border border-sky-200 shadow-none hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 dark:border-sky-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <CalendarCheck className="h-3 w-3 text-sky-500" /> Nghỉ phép
+            <CalendarCheck className="h-3 w-3 text-sky-500" /> Về sớm / Khác
           </Badge>
         );
     }
@@ -261,31 +126,31 @@ export default function TimekeepingPage() {
   const columns = [
     {
       header: 'Ngày làm việc',
-      accessorKey: 'date',
-      cell: (item: TimeLogItem) => <span className="font-semibold text-zinc-900 dark:text-zinc-50">{item.date}</span>,
+      accessorKey: 'workDate',
+      cell: (item: TimekeepingDto) => <span className="font-semibold text-zinc-900 dark:text-zinc-50">{item.workDate}</span>,
     },
     {
       header: 'Giờ vào (Check-In)',
       accessorKey: 'checkIn',
-      cell: (item: TimeLogItem) => (
+      cell: (item: TimekeepingDto) => (
         <span className="font-mono text-zinc-600 dark:text-zinc-400 font-semibold">
-          {item.checkIn || '--:--'}
+          {formatTimeStr(item.checkIn)}
         </span>
       ),
     },
     {
       header: 'Giờ ra (Check-Out)',
       accessorKey: 'checkOut',
-      cell: (item: TimeLogItem) => (
+      cell: (item: TimekeepingDto) => (
         <span className="font-mono text-zinc-600 dark:text-zinc-400 font-semibold">
-          {item.checkOut || '--:--'}
+          {formatTimeStr(item.checkOut)}
         </span>
       ),
     },
     {
       header: 'IP Chấm công',
       accessorKey: 'ipAddress',
-      cell: (item: TimeLogItem) => (
+      cell: (item: TimekeepingDto) => (
         <span className="text-[10px] text-zinc-400 font-mono truncate max-w-40 block">
           {item.ipAddress || '--'}
         </span>
@@ -294,14 +159,14 @@ export default function TimekeepingPage() {
     {
       header: 'Trạng thái',
       accessorKey: 'status',
-      cell: (item: TimeLogItem) => getStatusBadge(item.status),
+      cell: (item: TimekeepingDto) => getStatusBadge(item.status),
     },
   ];
 
   // Statistics counters
   const totalDays = logs.filter((l) => l.status === 'NORMAL' || l.status === 'LATE').length;
   const totalLate = logs.filter((l) => l.status === 'LATE').length;
-  const totalLeave = logs.filter((l) => l.status === 'LEAVE').length;
+  const totalLeave = logs.filter((l) => l.status === 'ABSENT').length;
 
   return (
     <div className="space-y-8">
@@ -440,7 +305,7 @@ export default function TimekeepingPage() {
           <DataTable
             columns={columns}
             data={logs}
-            searchKey="date"
+            searchKey="workDate"
             searchPlaceholder="Lọc theo ngày làm việc..."
             pageSize={5}
           />

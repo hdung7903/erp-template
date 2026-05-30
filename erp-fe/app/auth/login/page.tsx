@@ -25,13 +25,11 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    const success = await login(email);
+    const success = await login(email, password);
     
     if (success) {
-      toast.success('Đăng nhập thành công! Đang chuyển hướng...');
       router.push('/');
     } else {
-      toast.error('Đăng nhập thất bại.');
       setIsLoading(false);
     }
   };
@@ -39,11 +37,10 @@ export default function LoginPage() {
   const handleQuickLogin = async (roleEmail: string) => {
     setIsLoading(true);
     setEmail(roleEmail);
-    setPassword('********');
+    setPassword('123456789');
     
-    const success = await login(roleEmail);
+    const success = await login(roleEmail, '123456789');
     if (success) {
-      toast.success(`Đăng nhập thành công dưới email ${roleEmail}!`);
       router.push('/');
     } else {
       setIsLoading(false);
@@ -107,52 +104,6 @@ export default function LoginPage() {
               {isLoading ? 'Đang xác thực...' : 'Đăng nhập'} <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
-
-          {/* Quick Login Section for evaluation (Wow effect!) */}
-          <div className="space-y-3 pt-2">
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
-              <span className="flex-shrink mx-3 text-xxs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-amber-500" /> Đăng nhập nhanh để test
-              </span>
-              <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xxs font-semibold">
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => handleQuickLogin('admin@erp.company.com')}
-                className="rounded-lg h-9 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900"
-              >
-                🛡️ Admin
-              </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => handleQuickLogin('hr@erp.company.com')}
-                className="rounded-lg h-9 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900"
-              >
-                💼 HR Manager
-              </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => handleQuickLogin('pm@erp.company.com')}
-                className="rounded-lg h-9 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900"
-              >
-                📋 Project Manager
-              </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => handleQuickLogin('developer@erp.company.com')}
-                className="rounded-lg h-9 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900"
-              >
-                💻 Team Member
-              </Button>
-            </div>
-          </div>
         </CardContent>
         
         <CardFooter className="bg-zinc-50 border-t border-zinc-100 py-4 text-center justify-center dark:bg-zinc-900/30 dark:border-zinc-800">

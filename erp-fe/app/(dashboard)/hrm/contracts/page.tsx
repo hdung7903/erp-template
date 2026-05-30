@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,19 +26,7 @@ import {
 } from '@/components/ui/select';
 import { FileText, Plus, AlertTriangle, Calendar, CreditCard, Shield, Send, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface ContractItem {
-  id: string;
-  contractCode: string;
-  employeeName: string;
-  contractType: 'PROBATION' | 'FIXED_TERM' | 'PERMANENT';
-  startDate: string;
-  endDate: string;
-  basicSalary: number;
-  allowance: number;
-  status: 'ACTIVE' | 'EXPIRED' | 'TERMINATED';
-  insurance: boolean;
-}
+import { contractService, employeeService, ContractDto } from '@/services/hrm';
 
 export default function ContractsPage() {
   const { hasPermission } = useAuth();
@@ -47,7 +35,7 @@ export default function ContractsPage() {
   const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'EXPIRING' | 'EXPIRED'>('ALL');
 
   // Form States
-  const [employeeName, setEmployeeName] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState('');
   const [contractCode, setContractCode] = useState('');
   const [contractType, setContractType] = useState<'PROBATION' | 'FIXED_TERM' | 'PERMANENT'>('FIXED_TERM');
   const [startDate, setStartDate] = useState('');
@@ -56,94 +44,160 @@ export default function ContractsPage() {
   const [allowance, setAllowance] = useState('2000000');
   const [insurance, setInsurance] = useState('YES');
 
-  const [contracts, setContracts] = useState<ContractItem[]>([
-    {
-      id: 'CON-001',
-      contractCode: 'HDLD/2024/0315',
-      employeeName: 'Trần Thị Bích',
-      contractType: 'PERMANENT',
-      startDate: '2024-03-15',
-      endDate: 'Vô thời hạn',
-      basicSalary: 30000000,
-      allowance: 3000000,
-      status: 'ACTIVE',
-      insurance: true,
-    },
-    {
-      id: 'CON-002',
-      contractCode: 'HDLD/2025/0110',
-      employeeName: 'Phạm Văn Minh',
-      contractType: 'FIXED_TERM',
-      startDate: '2025-01-10',
-      endDate: '2026-06-10', // Expiring in less than 30 days! Current mock date is 2026-05-29
-      basicSalary: 22000000,
-      allowance: 2000000,
-      status: 'ACTIVE',
-      insurance: true,
-    },
-    {
-      id: 'CON-003',
-      contractCode: 'HDTV/2026/0501',
-      employeeName: 'Nguyễn Hoàng Nam',
-      contractType: 'PROBATION',
-      startDate: '2026-05-01',
-      endDate: '2026-07-01',
-      basicSalary: 12000000,
-      allowance: 1000000,
-      status: 'ACTIVE',
-      insurance: false,
-    },
-    {
-      id: 'CON-004',
-      contractCode: 'HDLD/2023/0801',
-      employeeName: 'Lê Hoàng Hải',
-      contractType: 'FIXED_TERM',
-      startDate: '2023-08-01',
-      endDate: '2025-08-01',
-      basicSalary: 28000000,
-      allowance: 250000,
-      status: 'EXPIRED',
-      insurance: true,
-    },
-  ]);
+  // Backend States
+  const [contracts, setContracts] = useState<ContractDto[]>([]);
+  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleCreateContract = (e: React.FormEvent) => {
+  const fetchContracts = async () => {
+    try {
+      setLoading(true);
+      const res = await contractService.getContracts();
+      setContracts(res || []);
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể tải danh sách hợp đồng.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchContracts();
+  }, []);
+
+  useEffect(() => {
+    const fetchEmployeesList = async () => {
+      try {
+        const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
+        // Chỉ lấy những nhân sự có trạng thái ACTIVE để ký kết hợp đồng
+        setEmployeesList(
+          (res.content || [])
+            .filter(e => e.status === 'ACTIVE')
+            .map(e => ({ id: e.id, fullName: e.fullName }))
+        );
+      } catch (error) {
+        console.error('Không thể tải danh sách nhân viên', error);
+      }
+    };
+    if (open) {
+      fetchEmployeesList();
+      setErrors({});
+    } else {
+      setErrors({});
+    }
+  }, [open]);
+
+  const validateForm = (): boolean => {
+    const fieldErrors: Record<string, string> = {};
+
+    if (!selectedUserId) {
+      fieldErrors.selectedUserId = 'Vui lòng chọn nhân viên thụ hưởng.';
+    }
+
+    if (!contractCode.trim()) {
+      fieldErrors.contractCode = 'Vui lòng nhập số hợp đồng.';
+    } else if (!/^[A-Z0-9_/\\-]+$/i.test(contractCode.trim())) {
+      fieldErrors.contractCode = 'Số hợp đồng chỉ được chứa chữ cái, chữ số, gạch chéo (/), gạch ngang (-).';
+    }
+
+    if (!startDate) {
+      fieldErrors.startDate = 'Vui lòng chọn ngày hiệu lực hợp đồng.';
+    }
+
+    if (contractType !== 'PERMANENT') {
+      if (!endDate) {
+        fieldErrors.endDate = 'Vui lòng chọn ngày hết hạn hợp đồng.';
+      } else if (startDate && new Date(endDate) <= new Date(startDate)) {
+        fieldErrors.endDate = 'Ngày hết hạn phải sau ngày hiệu lực.';
+      } else if (startDate && endDate) {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        const diffTime = Math.abs(end.getTime() - start.getTime());
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (contractType === 'PROBATION') {
+          // Thử việc tối đa 60 ngày cho nhân viên, hoặc 180 ngày cho quản lý theo Điều 25 BLLĐ.
+          if (diffDays > 180) {
+            fieldErrors.endDate = 'Thời gian thử việc tối đa không được vượt quá 180 ngày (tối đa 60 ngày cho nhân viên chuyên môn, 180 ngày cho quản lý).';
+          } else if (diffDays < 6) {
+            fieldErrors.endDate = 'Thời gian thử việc tối thiểu phải từ 6 ngày trở lên.';
+          }
+        } else if (contractType === 'FIXED_TERM') {
+          // HĐ xác định thời hạn từ 12 đến 36 tháng.
+          if (diffDays < 30) {
+            fieldErrors.endDate = 'Hợp đồng xác định thời hạn phải có thời hạn tối thiểu từ 30 ngày trở lên.';
+          } else if (diffDays > 1096) {
+            fieldErrors.endDate = 'Hợp đồng xác định thời hạn có thời hạn tối đa không quá 36 tháng (3 năm).';
+          }
+        }
+      }
+    }
+
+    const basicNum = parseFloat(basicSalary);
+    if (isNaN(basicNum)) {
+      fieldErrors.basicSalary = 'Mức lương cơ bản phải là một số.';
+    } else if (basicNum < 4960000) {
+      fieldErrors.basicSalary = 'Lương cơ bản không được thấp hơn mức lương tối thiểu vùng I (4.960.000 VND).';
+    }
+
+    const allowanceNum = parseFloat(allowance);
+    if (isNaN(allowanceNum)) {
+      fieldErrors.allowance = 'Mức phụ cấp phải là một số.';
+    } else if (allowanceNum < 0) {
+      fieldErrors.allowance = 'Mức phụ cấp không được là số âm.';
+    }
+
+    setErrors(fieldErrors);
+    return Object.keys(fieldErrors).length === 0;
+  };
+
+  const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!employeeName || !contractCode || !startDate) {
-      toast.error('Vui lòng điền đầy đủ các thông tin bắt buộc.');
+    if (!validateForm()) {
+      toast.error('Vui lòng kiểm tra và hoàn thiện các điều khoản hợp đồng hợp lệ theo luật lao động.');
       return;
     }
 
     const basicNum = parseFloat(basicSalary);
     const allowanceNum = parseFloat(allowance);
 
-    const newCon: ContractItem = {
-      id: `CON-${Math.floor(100 + Math.random() * 900)}`,
-      contractCode,
-      employeeName,
-      contractType,
-      startDate,
-      endDate: contractType === 'PERMANENT' ? 'Vô thời hạn' : endDate || '2027-06-01',
-      basicSalary: isNaN(basicNum) ? 15000000 : basicNum,
-      allowance: isNaN(allowanceNum) ? 1500000 : allowanceNum,
-      status: 'ACTIVE',
-      insurance: insurance === 'YES',
-    };
+    setIsSubmitting(true);
+    try {
+      await contractService.createContract({
+        userId: selectedUserId,
+        contractCode,
+        contractType,
+        startDate,
+        endDate: contractType === 'PERMANENT' ? undefined : endDate || undefined,
+        basicSalary: isNaN(basicNum) ? 0 : basicNum,
+        allowances: JSON.stringify({ mealAllowance: allowanceNum }),
+        insuranceInfo: insurance === 'YES' ? 'Đầy đủ BHXH' : 'Không đóng bảo hiểm',
+        salaryEffectiveDate: startDate,
+      });
 
-    setContracts((prev) => [newCon, ...prev]);
-    setOpen(false);
-    toast.success(`Khởi tạo hợp đồng lao động ${contractCode} cho ${employeeName} thành công.`);
-
-    // Reset Form
-    setEmployeeName('');
-    setContractCode('');
-    setStartDate('');
-    setEndDate('');
-    setBasicSalary('20000000');
-    setAllowance('2000000');
+      toast.success(`Khởi tạo hợp đồng lao động ${contractCode} thành công.`);
+      setOpen(false);
+      
+      // Reset Form
+      setSelectedUserId('');
+      setContractCode('');
+      setStartDate('');
+      setEndDate('');
+      setBasicSalary('20000000');
+      setAllowance('2000000');
+      setErrors({});
+      
+      fetchContracts();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi ký kết hợp đồng.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const getContractTypeLabel = (type: ContractItem['contractType']) => {
+  const getContractTypeLabel = (type: ContractDto['contractType']) => {
     switch (type) {
       case 'PERMANENT':
         return <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-50 dark:bg-purple-950/20 dark:text-purple-400 border-none shadow-none font-semibold">HĐ Không thời hạn</Badge>;
@@ -154,7 +208,7 @@ export default function ContractsPage() {
     }
   };
 
-  const getStatusBadge = (status: ContractItem['status']) => {
+  const getStatusBadge = (status: ContractDto['status']) => {
     switch (status) {
       case 'ACTIVE':
         return (
@@ -182,8 +236,8 @@ export default function ContractsPage() {
   };
 
   // Check if contract is expiring within 30 days (mock date is 2026-05-29)
-  const isExpiringSoon = (item: ContractItem) => {
-    if (item.status !== 'ACTIVE' || item.contractType === 'PERMANENT') return false;
+  const isExpiringSoon = (item: ContractDto) => {
+    if (item.status !== 'ACTIVE' || item.contractType === 'PERMANENT' || !item.endDate) return false;
     const end = new Date(item.endDate);
     const today = new Date('2026-05-29'); // System local time reference
     const diffTime = end.getTime() - today.getTime();
@@ -202,8 +256,8 @@ export default function ContractsPage() {
     {
       header: 'Số Hợp đồng',
       accessorKey: 'contractCode',
-      cell: (item: ContractItem) => (
-        <div className="flex flex-col space-y-0.5">
+      cell: (item: ContractDto) => (
+        <div className="flex flex-col space-y-0.5 font-sans">
           <span className="font-mono font-bold text-zinc-900 dark:text-zinc-50">{item.contractCode}</span>
           <span className="text-[10px] text-zinc-400 font-mono">{item.id}</span>
         </div>
@@ -211,32 +265,32 @@ export default function ContractsPage() {
     },
     {
       header: 'Nhân viên',
-      accessorKey: 'employeeName',
-      cell: (item: ContractItem) => <span className="font-semibold">{item.employeeName}</span>,
+      accessorKey: 'fullName',
+      cell: (item: ContractDto) => <span className="font-semibold">{item.fullName || 'Chưa cập nhật'}</span>,
     },
     {
       header: 'Loại Hợp đồng',
       accessorKey: 'contractType',
-      cell: (item: ContractItem) => getContractTypeLabel(item.contractType),
+      cell: (item: ContractDto) => getContractTypeLabel(item.contractType),
     },
     {
       header: 'Thời hạn',
       accessorKey: 'startDate',
-      cell: (item: ContractItem) => (
+      cell: (item: ContractDto) => (
         <span className="text-zinc-600 dark:text-zinc-400 font-medium">
-          {item.startDate} → {item.endDate}
+          {item.startDate} → {item.endDate || 'Vô thời hạn'}
         </span>
       ),
     },
     {
       header: 'Lương Cơ bản',
       accessorKey: 'basicSalary',
-      cell: (item: ContractItem) => <span className="font-bold">{formatCurrency(item.basicSalary)}</span>,
+      cell: (item: ContractDto) => <span className="font-bold">{formatCurrency(item.basicSalary)}</span>,
     },
     {
       header: 'Trạng thái',
       accessorKey: 'status',
-      cell: (item: ContractItem) => (
+      cell: (item: ContractDto) => (
         <div className="flex flex-col gap-1.5">
           {getStatusBadge(item.status)}
           {isExpiringSoon(item) && (
@@ -289,24 +343,44 @@ export default function ContractsPage() {
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="empName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nhân viên thụ hưởng</Label>
-                      <Input
-                        id="empName"
-                        placeholder="Ví dụ: Nguyễn Văn A"
-                        value={employeeName}
-                        onChange={(e) => setEmployeeName(e.target.value)}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
-                      />
+                      <Label htmlFor="empName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Nhân viên thụ hưởng <span className="text-rose-500">*</span>
+                      </Label>
+                      <Select value={selectedUserId} onValueChange={(val) => {
+                        setSelectedUserId(val);
+                        if (errors.selectedUserId) setErrors(prev => { const copy = { ...prev }; delete copy.selectedUserId; return copy; });
+                      }}>
+                        <SelectTrigger id="empName" disabled={isSubmitting} className={`w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs ${errors.selectedUserId ? 'border-rose-500 focus:ring-rose-500/20' : ''}`}>
+                          <SelectValue placeholder="Chọn nhân viên..." />
+                        </SelectTrigger>
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
+                          {employeesList.map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id}>{emp.fullName}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.selectedUserId && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.selectedUserId}</p>
+                      )}
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="code" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Số hợp đồng</Label>
+                      <Label htmlFor="code" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Số hợp đồng <span className="text-rose-500">*</span>
+                      </Label>
                       <Input
                         id="code"
                         placeholder="Ví dụ: HDLD/2026/0123"
                         value={contractCode}
-                        onChange={(e) => setContractCode(e.target.value)}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
+                        disabled={isSubmitting}
+                        onChange={(e) => {
+                          setContractCode(e.target.value);
+                          if (errors.contractCode) setErrors(prev => { const copy = { ...prev }; delete copy.contractCode; return copy; });
+                        }}
+                        className={`rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono ${errors.contractCode ? 'border-rose-500 focus-visible:ring-rose-500/20' : ''}`}
                       />
+                      {errors.contractCode && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.contractCode}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -321,14 +395,17 @@ export default function ContractsPage() {
                       <Label htmlFor="conType" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại Hợp đồng</Label>
                       <Select
                         value={contractType}
-                        onValueChange={(val) => setContractType(val as ContractItem['contractType'])}
+                        onValueChange={(val) => {
+                          setContractType(val as ContractDto['contractType']);
+                          if (errors.endDate) setErrors(prev => { const copy = { ...prev }; delete copy.endDate; return copy; });
+                        }}
                       >
-                        <SelectTrigger id="conType" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
+                        <SelectTrigger id="conType" disabled={isSubmitting} className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                          <SelectItem value="PROBATION">Thử việc (2 tháng)</SelectItem>
-                          <SelectItem value="FIXED_TERM">Xác định thời hạn (1-2 năm)</SelectItem>
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
+                          <SelectItem value="PROBATION">Thử việc (Tối đa 2 tháng)</SelectItem>
+                          <SelectItem value="FIXED_TERM">Xác định thời hạn (1-3 năm)</SelectItem>
                           <SelectItem value="PERMANENT">Không xác định thời hạn</SelectItem>
                         </SelectContent>
                       </Select>
@@ -336,54 +413,82 @@ export default function ContractsPage() {
                     <div className="space-y-1.5">
                       <Label htmlFor="cInsurance" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Đóng bảo hiểm xã hội (BHXH)</Label>
                       <Select value={insurance} onValueChange={setInsurance}>
-                        <SelectTrigger id="cInsurance" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
+                        <SelectTrigger id="cInsurance" disabled={isSubmitting} className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
                           <SelectItem value="YES">Có đóng bảo hiểm đầy đủ (10.5% NLĐ + 21.5% NSDLĐ)</SelectItem>
                           <SelectItem value="NO">Không tham gia (Hợp đồng cộng tác/thử việc)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="cStart" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ngày hiệu lực</Label>
+                      <Label htmlFor="cStart" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Ngày hiệu lực <span className="text-rose-500">*</span>
+                      </Label>
                       <Input
                         id="cStart"
                         type="date"
                         value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
+                        disabled={isSubmitting}
+                        onChange={(e) => {
+                          setStartDate(e.target.value);
+                          if (errors.startDate) setErrors(prev => { const copy = { ...prev }; delete copy.startDate; return copy; });
+                          if (errors.endDate) setErrors(prev => { const copy = { ...prev }; delete copy.endDate; return copy; });
+                        }}
+                        className={`rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs ${errors.startDate ? 'border-rose-500 focus-visible:ring-rose-500/20' : ''}`}
                       />
+                      {errors.startDate && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.startDate}</p>
+                      )}
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="cEnd" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ngày hết hạn</Label>
+                      <Label htmlFor="cEnd" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Ngày hết hạn {contractType !== 'PERMANENT' && <span className="text-rose-500">*</span>}
+                      </Label>
                       <Input
                         id="cEnd"
                         type="date"
                         value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        disabled={contractType === 'PERMANENT'}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs disabled:opacity-40"
+                        onChange={(e) => {
+                          setEndDate(e.target.value);
+                          if (errors.endDate) setErrors(prev => { const copy = { ...prev }; delete copy.endDate; return copy; });
+                        }}
+                        disabled={isSubmitting || contractType === 'PERMANENT'}
+                        className={`rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs disabled:opacity-40 ${errors.endDate ? 'border-rose-500 focus-visible:ring-rose-500/20' : ''}`}
                       />
+                      {errors.endDate && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.endDate}</p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Phân hệ 3: Lương */}
+                {/* Phân hệ 3: Chế độ Lương & Phụ cấp */}
                 <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                   <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-                    3. Mức lương cơ bản & Phụ cấp
+                    3. Chế độ Lương & Phụ cấp
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="cBasic" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Lương cơ bản (VND)</Label>
+                      <Label htmlFor="cBasic" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Lương cơ bản (VND) <span className="text-rose-500">*</span>
+                      </Label>
                       <Input
                         id="cBasic"
                         type="number"
                         value={basicSalary}
-                        onChange={(e) => setBasicSalary(e.target.value)}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
+                        disabled={isSubmitting}
+                        onChange={(e) => {
+                          setBasicSalary(e.target.value);
+                          if (errors.basicSalary) setErrors(prev => { const copy = { ...prev }; delete copy.basicSalary; return copy; });
+                        }}
+                        className={`rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono ${errors.basicSalary ? 'border-rose-500 focus-visible:ring-rose-500/20' : ''}`}
                       />
+                      {errors.basicSalary && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.basicSalary}</p>
+                      )}
+                      <p className="text-[9px] text-zinc-400">Tối thiểu: 4.960.000 VND (Mức tối thiểu Vùng I). Mức trần đóng BHXH tối đa: 46.800.000 VND.</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="cAllow" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Phụ cấp bảo hiểm (VND)</Label>
@@ -391,9 +496,16 @@ export default function ContractsPage() {
                         id="cAllow"
                         type="number"
                         value={allowance}
-                        onChange={(e) => setAllowance(e.target.value)}
-                        className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
+                        disabled={isSubmitting}
+                        onChange={(e) => {
+                          setAllowance(e.target.value);
+                          if (errors.allowance) setErrors(prev => { const copy = { ...prev }; delete copy.allowance; return copy; });
+                        }}
+                        className={`rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono ${errors.allowance ? 'border-rose-500 focus-visible:ring-rose-500/20' : ''}`}
                       />
+                      {errors.allowance && (
+                        <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.allowance}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -404,6 +516,7 @@ export default function ContractsPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isSubmitting}
                   onClick={() => setOpen(false)}
                   className="rounded-xl px-4 text-xs font-semibold"
                 >
@@ -411,9 +524,10 @@ export default function ContractsPage() {
                 </Button>
                 <Button
                   type="submit"
+                  disabled={isSubmitting}
                   className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 px-6 text-xs"
                 >
-                  <Send className="h-3.5 w-3.5" /> Ký kết & Lưu trữ hợp đồng
+                  <Send className="h-3.5 w-3.5" /> {isSubmitting ? 'Đang lưu trữ...' : 'Ký kết & Lưu trữ hợp đồng'}
                 </Button>
               </div>
             </form>
@@ -493,7 +607,7 @@ export default function ContractsPage() {
           <DataTable
             columns={columns}
             data={filteredContracts}
-            searchKey="employeeName"
+            searchKey="fullName"
             searchPlaceholder="Tìm theo tên nhân sự..."
             pageSize={10}
             itemName="hợp đồng"

@@ -56,6 +56,7 @@ export default function ProjectsPage() {
   const [productOwner, setProductOwner] = useState('Nguyễn Thu Trang');
   const [sprintCycle, setSprintCycle] = useState('2');
   const [methodology, setMethodology] = useState<'SCRUM' | 'KANBAN'>('SCRUM');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [projects, setProjects] = useState<ProjectItem[]>([
     {
@@ -200,42 +201,52 @@ export default function ProjectsPage() {
     currentPage * pageSize
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!projectName || !projectKey || !description) {
       toast.error('Vui lòng nhập đầy đủ Tên, Mã (Key) và Mô tả dự án.');
       return;
     }
 
-    const newProject: ProjectItem = {
-      id: `p-${Math.random().toString(36).substr(2, 9)}`,
-      key: projectKey.toUpperCase(),
-      name: projectName,
-      description,
-      startDate: startDate || new Date().toISOString().split('T')[0],
-      endDate: endDate || 'Không xác định',
-      status: 'PLANNING',
-      memberCount: 1,
-      scrumMaster,
-      productOwner,
-      sprintCycle: `${sprintCycle} tuần`,
-      methodology,
-    };
+    try {
+      setIsSubmitting(true);
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
-    setProjects((prev) => [...prev, newProject]);
-    setOpen(false);
-    toast.success(`Khởi tạo dự án Agile ${projectName} thành công.`);
+      const newProject: ProjectItem = {
+        id: `p-${Math.random().toString(36).substr(2, 9)}`,
+        key: projectKey.toUpperCase(),
+        name: projectName,
+        description,
+        startDate: startDate || new Date().toISOString().split('T')[0],
+        endDate: endDate || 'Không xác định',
+        status: 'PLANNING',
+        memberCount: 1,
+        scrumMaster,
+        productOwner,
+        sprintCycle: `${sprintCycle} tuần`,
+        methodology,
+      };
 
-    // Reset Form
-    setProjectName('');
-    setProjectKey('');
-    setDescription('');
-    setStartDate('');
-    setEndDate('');
-    setScrumMaster('Phạm Minh Trí');
-    setProductOwner('Nguyễn Thu Trang');
-    setSprintCycle('2');
-    setMethodology('SCRUM');
+      setProjects((prev) => [...prev, newProject]);
+      setOpen(false);
+      toast.success(`Khởi tạo dự án Agile ${projectName} thành công.`);
+
+      // Reset Form
+      setProjectName('');
+      setProjectKey('');
+      setDescription('');
+      setStartDate('');
+      setEndDate('');
+      setScrumMaster('Phạm Minh Trí');
+      setProductOwner('Nguyễn Thu Trang');
+      setSprintCycle('2');
+      setMethodology('SCRUM');
+    } catch (err) {
+      toast.error('Có lỗi xảy ra khi tạo dự án.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getStatusBadge = (status: ProjectItem['status']) => {
@@ -291,6 +302,7 @@ export default function ProjectsPage() {
                         placeholder="Ví dụ: ERP Mobile App"
                         value={projectName}
                         onChange={(e) => setProjectName(e.target.value)}
+                        disabled={isSubmitting}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                       />
                     </div>
@@ -301,6 +313,7 @@ export default function ProjectsPage() {
                         placeholder="Ví dụ: MOBILE"
                         value={projectKey}
                         onChange={(e) => setProjectKey(e.target.value)}
+                        disabled={isSubmitting}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono uppercase"
                       />
                     </div>
@@ -310,7 +323,7 @@ export default function ProjectsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
                       <Label htmlFor="proj-sm" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Scrum Master</Label>
-                      <Select value={scrumMaster} onValueChange={setScrumMaster}>
+                      <Select value={scrumMaster} onValueChange={setScrumMaster} disabled={isSubmitting}>
                         <SelectTrigger id="proj-sm" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -324,7 +337,7 @@ export default function ProjectsPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="proj-po" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Product Owner</Label>
-                      <Select value={productOwner} onValueChange={setProductOwner}>
+                      <Select value={productOwner} onValueChange={setProductOwner} disabled={isSubmitting}>
                         <SelectTrigger id="proj-po" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -347,6 +360,7 @@ export default function ProjectsPage() {
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
+                        disabled={isSubmitting}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                       />
                     </div>
@@ -357,6 +371,7 @@ export default function ProjectsPage() {
                         type="date"
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
+                        disabled={isSubmitting}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                       />
                     </div>
@@ -366,7 +381,7 @@ export default function ProjectsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
                       <Label htmlFor="sprint-cycle" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Chu kỳ Sprint</Label>
-                      <Select value={sprintCycle} onValueChange={setSprintCycle}>
+                      <Select value={sprintCycle} onValueChange={setSprintCycle} disabled={isSubmitting}>
                         <SelectTrigger id="sprint-cycle" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -380,7 +395,7 @@ export default function ProjectsPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="proj-method" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Phương pháp luận</Label>
-                      <Select value={methodology} onValueChange={(val) => setMethodology(val as 'SCRUM' | 'KANBAN')}>
+                      <Select value={methodology} onValueChange={(val) => setMethodology(val as 'SCRUM' | 'KANBAN')} disabled={isSubmitting}>
                         <SelectTrigger id="proj-method" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -400,6 +415,7 @@ export default function ProjectsPage() {
                       placeholder="Mô tả tóm tắt..."
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
+                      disabled={isSubmitting}
                       className="rounded-xl min-h-20 dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                     />
                   </div>
@@ -410,15 +426,23 @@ export default function ProjectsPage() {
                     type="button"
                     variant="outline"
                     onClick={() => setOpen(false)}
+                    disabled={isSubmitting}
                     className="rounded-xl px-4 text-xs font-semibold"
                   >
                     Hủy bỏ
                   </Button>
                   <Button
                     type="submit"
+                    disabled={isSubmitting}
                     className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 px-6 text-xs"
                   >
-                    <Sparkles className="h-3.5 w-3.5" /> Khởi tạo dự án
+                    {isSubmitting ? (
+                      <>Đang khởi tạo...</>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5" /> Khởi tạo dự án
+                      </>
+                    )}
                   </Button>
                 </div>
               </form>

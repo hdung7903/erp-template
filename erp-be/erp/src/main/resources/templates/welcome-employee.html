@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chào mừng bạn đến với ERP</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; background-color: #f1f5f9; }
+        .wrapper { max-width: 620px; margin: 32px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+
+        /* Header */
+        .header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 36px 32px; text-align: center; }
+        .header-logo { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+        .header h1 { color: #ffffff; font-size: 22px; font-weight: 700; line-height: 1.3; }
+        .header-sub { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 6px; }
+
+        /* Content */
+        .content { padding: 36px 32px; color: #374151; line-height: 1.7; }
+        .greeting { font-size: 16px; margin-bottom: 16px; }
+        .greeting strong { color: #111827; }
+        .intro { font-size: 14px; color: #6b7280; margin-bottom: 28px; }
+
+        /* Credential box */
+        .credential-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+        .credential-box h3 { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+        .credential-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .credential-row:last-child { border-bottom: none; }
+        .credential-label { font-size: 13px; color: #6b7280; }
+        .credential-value { font-size: 13px; font-weight: 600; color: #111827; font-family: 'Courier New', monospace; }
+
+        /* Password highlight */
+        .password-box { background: #fef3c7; border: 1px solid #fbbf24; border-radius: 8px; padding: 14px 20px; margin: 20px 0; text-align: center; }
+        .password-label { font-size: 11px; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        .password-value { font-size: 24px; font-weight: 700; color: #b45309; font-family: 'Courier New', monospace; letter-spacing: 3px; }
+
+        /* Warning */
+        .warning { background: #fff7ed; border-left: 4px solid #f97316; border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 20px 0; font-size: 13px; color: #7c2d12; }
+        .warning strong { display: block; margin-bottom: 4px; }
+
+        /* Steps */
+        .steps { margin: 24px 0; }
+        .steps h3 { font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 12px; }
+        .step { display: flex; gap: 12px; margin-bottom: 10px; font-size: 13px; color: #4b5563; }
+        .step-num { width: 22px; height: 22px; background: #4f46e5; color: white; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+
+        /* CTA Button */
+        .cta { text-align: center; margin: 28px 0; }
+        .cta a { display: inline-block; background: #4f46e5; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 14px; font-weight: 600; letter-spacing: 0.3px; }
+
+        /* Info grid */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+        .info-card { background: #f8fafc; border-radius: 8px; padding: 14px; }
+        .info-card-label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .info-card-value { font-size: 13px; font-weight: 600; color: #1e293b; }
+
+        /* Footer */
+        .footer { background: #f8fafc; border-top: 1px solid #f1f5f9; padding: 20px 32px; text-align: center; }
+        .footer p { font-size: 12px; color: #94a3b8; line-height: 1.6; }
+        .footer strong { color: #64748b; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-logo">ERP Management System</div>
+        <h1>🎉 Chào mừng bạn đến với đội ngũ!</h1>
+        <div class="header-sub">Tài khoản của bạn đã được kích hoạt thành công</div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+        <p class="greeting">Xin chào <strong th:text="${fullName}">Nguyễn Văn An</strong>,</p>
+        <p class="intro">
+            Chúc mừng bạn chính thức gia nhập <strong th:text="${companyName}">Công ty</strong>!
+            Tài khoản ERP của bạn đã được tạo bởi bộ phận quản trị. Dưới đây là thông tin đăng nhập lần đầu của bạn.
+        </p>
+
+        <!-- Credentials -->
+        <div class="credential-box">
+            <h3>🔑 Thông tin đăng nhập hệ thống</h3>
+            <div class="credential-row">
+                <span class="credential-label">Địa chỉ đăng nhập</span>
+                <span class="credential-value" th:text="${loginUrl}">https://erp.company.com</span>
+            </div>
+            <div class="credential-row">
+                <span class="credential-label">Email / Tên đăng nhập</span>
+                <span class="credential-value" th:text="${email}">an.nguyen@company.com</span>
+            </div>
+            <div class="credential-row">
+                <span class="credential-label">Phòng ban</span>
+                <span class="credential-value" th:text="${department}">Phòng Phát triển</span>
+            </div>
+            <div class="credential-row">
+                <span class="credential-label">Chức vụ / Cấp bậc</span>
+                <span class="credential-value" th:text="${roleLevel}">Developer · Junior</span>
+            </div>
+            <div class="credential-row">
+                <span class="credential-label">Ngày bắt đầu</span>
+                <span class="credential-value" th:text="${joinDate}">01/06/2026</span>
+            </div>
+        </div>
+
+        <!-- Temporary Password -->
+        <div class="password-box">
+            <div class="password-label">⚠️ Mật khẩu tạm thời (đăng nhập lần đầu)</div>
+            <div class="password-value" th:text="${temporaryPassword}">ERP@123456</div>
+        </div>
+
+        <div class="warning">
+            <strong>⚠️ Yêu cầu bắt buộc khi đăng nhập lần đầu</strong>
+            Hệ thống sẽ yêu cầu bạn <strong>đổi mật khẩu ngay lập tức</strong> sau lần đăng nhập đầu tiên.
+            Vui lòng thiết lập mật khẩu mạnh và bảo mật — không chia sẻ với bất kỳ ai, kể cả quản trị viên.
+        </div>
+
+        <!-- Steps -->
+        <div class="steps">
+            <h3>📋 Hướng dẫn đăng nhập lần đầu:</h3>
+            <div class="step">
+                <div class="step-num">1</div>
+                <span>Truy cập địa chỉ hệ thống ERP được cung cấp ở trên</span>
+            </div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <span>Nhập email và mật khẩu tạm thời ở trên</span>
+            </div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <span>Thiết lập mật khẩu mới theo chính sách bảo mật của công ty</span>
+            </div>
+            <div class="step">
+                <div class="step-num">4</div>
+                <span>Hoàn tất hồ sơ cá nhân và bắt đầu làm việc</span>
+            </div>
+        </div>
+
+        <div class="cta">
+            <a th:href="${loginUrl}">Đăng nhập ngay →</a>
+        </div>
+
+        <p style="font-size: 13px; color: #6b7280;">
+            Nếu bạn gặp bất kỳ vấn đề nào trong quá trình đăng nhập hoặc cần hỗ trợ, hãy liên hệ với bộ phận IT qua
+            hệ thống ticket hoặc email quản trị nội bộ.
+        </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>
+            Email này được gửi tự động từ <strong>ERP Management System</strong>.<br>
+            Vui lòng không trả lời trực tiếp email này.<br>
+            &copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> ERP Management. All rights reserved.
+        </p>
+    </div>
+
+</div>
+</body>
+</html>

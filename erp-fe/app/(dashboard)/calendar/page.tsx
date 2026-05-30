@@ -353,7 +353,7 @@ export default function CalendarPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-6 pt-0">
+          <CardContent className="px-4 pb-4 pt-0">
             {/* Unified Calendar Grid Container */}
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/20 overflow-hidden shadow-2xl">
               {/* Weekdays header - contained visually inside the grid card */}
@@ -499,7 +499,7 @@ export default function CalendarPage() {
               {upcomingViewMode === 'DAY' ? `Nhật ký phòng họp ngày ${selectedDate}` : 'Hiển thị tất cả lịch họp sắp tới'}
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-6 pt-0 space-y-4 max-h-[500px] overflow-y-auto pr-1">
+          <CardContent className="px-4 pb-4 pt-2.5 space-y-4 max-h-[500px] overflow-y-auto">
             {(() => {
               const filteredDisplayedEvents = events
                 .filter((evt) => selectedRoomFilter === 'ALL' || evt.room === selectedRoomFilter)

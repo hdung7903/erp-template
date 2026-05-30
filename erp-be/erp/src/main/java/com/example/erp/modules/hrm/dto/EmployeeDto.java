@@ -1,5 +1,6 @@
 package com.example.erp.modules.hrm.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,4 +24,12 @@ public class EmployeeDto {
     private String bankAccount;
     private String bankName;
     private String status;
+
+    /**
+     * Mật khẩu tạm thời — CHỈ trả về một lần duy nhất khi admin tạo tài khoản mới.
+     * Không được lưu trong DB (chỉ present ở response tạo mới).
+     * Null ở tất cả các response khác (list, get by id, ...).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String temporaryPassword;
 }

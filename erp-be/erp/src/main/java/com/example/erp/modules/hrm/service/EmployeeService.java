@@ -1,5 +1,6 @@
 package com.example.erp.modules.hrm.service;
 
+import com.example.erp.modules.auth.service.MailService;
 import com.example.erp.modules.hrm.dto.EmployeeDto;
 import com.example.erp.modules.hrm.dto.OnboardEmployeeRequest;
 import com.example.erp.modules.hrm.entity.LeaveBalance;
@@ -17,9 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -35,6 +36,7 @@ public class EmployeeService {
     private final RoleRepository roleRepository;
     private final LeaveBalanceRepository leaveBalanceRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MailService mailService;
 
     @Transactional(readOnly = true)
     public Page<EmployeeDto> getEmployees(String search, UUID departmentId, UUID levelId, Pageable pageable) {
@@ -83,25 +85,25 @@ public class EmployeeService {
                 .orElseGet(() -> roleRepository.findByName("DEVELOPER")
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy vai trò hệ thống")));
 
-        // Autogenerate temporary password (standard for new staff, they change it on first login)
+        // Autogenerate temporary password — plain text kept temporarily to return in response & send via email
         String tempPass = "ERP@" + (100000 + new Random().nextInt(900000));
-        log.info("Generated temporary password for staff: {}", tempPass);
+        log.info("Generated temporary password for new staff account: {}", request.getEmail());
 
         User user = User.builder()
                 .email(request.getEmail().trim())
                 .passwordHash(passwordEncoder.encode(tempPass))
                 .fullName(request.getFullName().trim())
-                .phoneNumber(request.getPhone().trim())
-                .identityNumber(request.getIdentityNumber().trim())
+                .phoneNumber(request.getPhone() != null ? request.getPhone().trim() : "")
+                .identityNumber(request.getIdentityNumber() != null ? request.getIdentityNumber().trim() : "")
                 .department(department)
                 .level(level)
                 .role(role)
                 .joinDate(request.getJoinDate())
-                .bankAccount(request.getBankAccount().trim())
-                .avatarUrl("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150") // Default modern avatar
+                .bankAccount(request.getBankAccount() != null ? request.getBankAccount().trim() : "")
+                .avatarUrl("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150")
                 .status("ACTIVE")
                 .presenceStatus("OFFLINE")
-                .requirePasswordChange(true) // Force password change on first login
+                .requirePasswordChange(true)
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -114,18 +116,51 @@ public class EmployeeService {
                 UserSkill skill = UserSkill.builder()
                         .user(savedUser)
                         .skillName(skillName.trim())
-                        .proficiencyLevel("INTERMEDIATE") // Default level
+                        .proficiencyLevel("INTERMEDIATE")
                         .build();
                 userSkillRepository.save(skill);
             }
         }
 
-        // --- Core Annual Leave Accrual & Seniority Calculator Algorithm ---
+        // Initialize leave balance
         initializeLeaveBalance(savedUser);
 
-        // Send Email (in a real app we'd dispatch an email, for now we log it)
-        log.info("Staff email sent successfully to {} with temporary credentials.", savedUser.getEmail());
+        // Send welcome email async (fire & forget — không fail request nếu SMTP chưa setup)
+        String roleLevel = (savedUser.getRole() != null ? savedUser.getRole().getName() : "N/A")
+                + " · " + (savedUser.getLevel() != null ? savedUser.getLevel().getName() : "N/A");
+        String joinDateStr = savedUser.getJoinDate() != null
+                ? savedUser.getJoinDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "";
+        String deptName = savedUser.getDepartment() != null ? savedUser.getDepartment().getName() : "";
 
+        mailService.sendWelcomeEmail(
+                savedUser.getEmail(),
+                savedUser.getFullName(),
+                deptName,
+                roleLevel,
+                joinDateStr,
+                tempPass
+        );
+
+        // Build EmployeeDto kèm temporary password — CHỈ lần đầu tạo tài khoản
+        EmployeeDto dto = mapToEmployeeDto(savedUser);
+        dto.setTemporaryPassword(tempPass);
+        return dto;
+    }
+
+    @Transactional
+    public EmployeeDto updateEmployeeStatus(UUID id, String status) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy nhân sự với ID cung cấp"));
+        
+        String cleanStatus = status.trim().toUpperCase();
+        if (!"ACTIVE".equals(cleanStatus) && !"INACTIVE".equals(cleanStatus)) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ. Chỉ chấp nhận ACTIVE hoặc INACTIVE");
+        }
+        
+        user.setStatus(cleanStatus);
+        User savedUser = userRepository.save(user);
+        log.info("Updated employee status for {}: {}", savedUser.getEmail(), cleanStatus);
+        
         return mapToEmployeeDto(savedUser);
     }
 

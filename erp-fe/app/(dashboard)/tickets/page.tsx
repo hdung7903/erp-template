@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
+import { employeeService } from '@/services/hrm';
 
 // ==========================================
 // INTERFACES DEFINITIONS
@@ -68,7 +69,7 @@ interface TimelineEvent {
 interface Ticket {
   id: string;
   title: string;
-  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'EQUIPMENT' | 'OTHER';
+  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
   description: string;
@@ -81,12 +82,73 @@ interface Ticket {
   createdAt: string;
   comments: Comment[];
   timeline: TimelineEvent[];
+  
+  // Account request details
+  accountAction?: 'CREATE' | 'LOCK';
+  targetFullName?: string;
+  targetEmail?: string;
+  targetRole?: string;
+  targetSystemRole?: string;
+  targetLevel?: string;
+  targetUserId?: string;
 }
 
-// ==========================================
-// MOCK INITIAL DATA
-// ==========================================
 const INITIAL_TICKETS: Ticket[] = [
+  {
+    id: "TCK-8901",
+    title: "Yêu cầu cấp tài khoản mới cho Junior Frontend Developer",
+    category: "ACCOUNT_REQUEST",
+    priority: "MEDIUM",
+    status: "NEW",
+    description: "Nhân sự mới Nguyễn Hoàng Nam đã hoàn thành ký hợp đồng thử việc. Đề nghị cấp tài khoản ERP để nhân viên bắt đầu onboard dự án. Đã đính kèm thông tin vai trò hệ thống và cấp bậc bên dưới.",
+    creatorName: "Trần Thị Bích",
+    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+    creatorRole: "HR_MANAGER",
+    creatorEmail: "tranthib@erp.company.com",
+    createdAt: "2026-05-30T08:00:00Z",
+    comments: [],
+    timeline: [
+      {
+        id: "tl-ac-1",
+        title: "Khởi tạo yêu cầu tài khoản",
+        description: "Yêu cầu cấp tài khoản nhân viên mới đã được gửi lên hệ thống.",
+        time: "2026-05-30T08:00:00Z",
+        status: "NEW"
+      }
+    ],
+    accountAction: "CREATE",
+    targetFullName: "Nguyễn Hoàng Nam",
+    targetEmail: "nam.nguyen@erp.company.com",
+    targetRole: "Frontend Developer",
+    targetSystemRole: "DEVELOPER",
+    targetLevel: "Junior Developer"
+  },
+  {
+    id: "TCK-8902",
+    title: "Yêu cầu khóa tài khoản của nhân viên Lê Hoàng Hải",
+    category: "ACCOUNT_REQUEST",
+    priority: "HIGH",
+    status: "NEW",
+    description: "Nhân sự Lê Hoàng Hải thuộc phòng QA đã chính thức chấm dứt hợp đồng lao động và bàn giao công việc từ ngày hôm nay. Đề nghị Admin thực hiện khóa tài khoản truy cập hệ thống ERP để bảo mật thông tin nội bộ.",
+    creatorName: "Trần Thị Bích",
+    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+    creatorRole: "HR_MANAGER",
+    creatorEmail: "tranthib@erp.company.com",
+    createdAt: "2026-05-30T08:10:00Z",
+    comments: [],
+    timeline: [
+      {
+        id: "tl-ac-2",
+        title: "Khởi tạo yêu cầu khóa tài khoản",
+        description: "Yêu cầu khóa quyền truy cập của nhân viên Lê Hoàng Hải đã được HR gửi lên.",
+        time: "2026-05-30T08:10:00Z",
+        status: "NEW"
+      }
+    ],
+    accountAction: "LOCK",
+    targetUserId: "EMP-004",
+    targetFullName: "Lê Hoàng Hải"
+  },
   {
     id: "TCK-8921",
     title: "Màn hình Dell U2419H bị sọc xanh dọc màn hình",
@@ -103,8 +165,8 @@ const INITIAL_TICKETS: Ticket[] = [
     timeline: [
       {
         id: "tl-1",
-        title: "Khởi tạo yêu cầu hỗ trợ",
-        description: "Yêu cầu hỗ trợ lỗi phần cứng đã được gửi tới hệ thống IT Helpdesk.",
+        title: "Khởi tạo yêu cầu",
+        description: "Yêu cầu hỗ trợ đã được gửi thành công lên hệ thống.",
         time: "2026-05-29T08:15:00Z",
         status: "NEW"
       }
@@ -129,7 +191,7 @@ const INITIAL_TICKETS: Ticket[] = [
         id: "c-1",
         senderName: "Phạm Văn Minh",
         senderAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-        senderRole: "IT SUPPORT",
+        senderRole: "SUPPORT SPECIALIST",
         content: "Chào chị Bích, tôi đã tiếp nhận yêu cầu. Chiều nay tầm 14:00 tôi sẽ Ultraview qua máy chị để cấu hình và kích hoạt bản quyền Docker Enterprise nhé.",
         createdAt: "2026-05-28T10:15:00Z"
       },
@@ -145,15 +207,15 @@ const INITIAL_TICKETS: Ticket[] = [
     timeline: [
       {
         id: "tl-2",
-        title: "Khởi tạo yêu cầu hỗ trợ",
-        description: "Yêu cầu đã được gửi thành công lên IT Helpdesk.",
+        title: "Khởi tạo yêu cầu",
+        description: "Yêu cầu đã được gửi thành công lên hệ thống.",
         time: "2026-05-28T09:30:00Z",
         status: "NEW"
       },
       {
         id: "tl-3",
-        title: "IT tiếp nhận & phân công",
-        description: "Kỹ thuật viên Phạm Văn Minh đã tiếp nhận yêu cầu và chuyển trạng thái sang Đang xử lý.",
+        title: "Người phụ trách tiếp nhận",
+        description: "Chuyên viên hỗ trợ Phạm Văn Minh đã tiếp nhận yêu cầu và chuyển trạng thái sang Đang xử lý.",
         time: "2026-05-28T10:15:00Z",
         status: "IN_PROGRESS"
       }
@@ -178,7 +240,7 @@ const INITIAL_TICKETS: Ticket[] = [
         id: "c-3",
         senderName: "Nguyễn Hoàng Nam",
         senderAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-        senderRole: "IT SYSTEM ADMIN",
+        senderRole: "SYSTEM ADMIN",
         content: "Đã tạo tài khoản read-write `dev_tuananh` và gán quyền truy cập Database Staging HRM. Đồng thời đã mở cổng firewall port 5432 cho IP văn phòng 192.168.1.12. Bạn có thể kết nối thử xem được chưa nhé.",
         createdAt: "2026-05-27T16:00:00Z"
       },
@@ -202,7 +264,7 @@ const INITIAL_TICKETS: Ticket[] = [
       {
         id: "tl-5",
         title: "Tiếp nhận yêu cầu",
-        description: "Admin Nguyễn Hoàng Nam tiếp nhận phân công và tiến hành cấu hình hệ thống.",
+        description: "Admin Nguyễn Hoàng Nam tiếp nhận phân công và tiến hành cấu hình xử lý.",
         time: "2026-05-27T14:30:00Z",
         status: "IN_PROGRESS"
       },
@@ -234,7 +296,7 @@ const INITIAL_TICKETS: Ticket[] = [
         id: "c-5",
         senderName: "Phạm Văn Minh",
         senderAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-        senderRole: "IT SUPPORT",
+        senderRole: "SUPPORT SPECIALIST",
         content: "Chuột Logitech M330 Silent màu đen đã được bàn giao cho chị Tâm tại phòng Nhân sự lúc 10:30 sáng nay. Chị kiểm tra và ký nhận phiếu giao thiết bị nhé.",
         createdAt: "2026-05-26T11:00:00Z"
       },
@@ -328,6 +390,22 @@ const INITIAL_TICKETS: Ticket[] = [
   }
 ];
 
+const LEVEL_MAPPING: Record<string, string> = {
+  'Director': 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'HR Manager': 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'Technical Leader': 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+  'Middle Developer': 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+  'Junior Developer': 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+  'Intern': 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+};
+
+const DEPT_MAPPING: Record<string, string> = {
+  'HR_MANAGER': '33333333-3333-3333-3333-333333333333',
+  'ADMIN': '11111111-1111-1111-1111-111111111111',
+  'PROJECT_MANAGER': '22222222-2222-2222-2222-222222222222',
+  'DEVELOPER': '22222222-2222-2222-2222-222222222222'
+};
+
 export default function TicketsPage() {
   const { currentRole, user } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
@@ -349,13 +427,26 @@ export default function TicketsPage() {
 
   // Form states for creating a ticket
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'EQUIPMENT' | 'OTHER'>('SOFTWARE');
+  const [newCategory, setNewCategory] = useState<'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER'>('SOFTWARE');
   const [newPriority, setNewPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [newDescription, setNewDescription] = useState('');
   const [newAssignee, setNewAssignee] = useState('UNASSIGNED');
 
+  // Account Request form states
+  const [accountAction, setAccountAction] = useState<'CREATE' | 'LOCK'>('CREATE');
+  const [targetFullName, setTargetFullName] = useState('');
+  const [targetEmail, setTargetEmail] = useState('');
+  const [targetRole, setTargetRole] = useState('Software Engineer');
+  const [targetSystemRole, setTargetSystemRole] = useState('DEVELOPER');
+  const [targetLevel, setTargetLevel] = useState('Junior Developer');
+  const [targetUserId, setTargetUserId] = useState('');
+  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
+
   // Comment state inside Detail view
   const [commentContent, setCommentContent] = useState('');
+
+  // Submitting state
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 2. LOAD/SAVE FROM LOCALSTORAGE
   useEffect(() => {
@@ -379,6 +470,20 @@ export default function TicketsPage() {
     setTickets(updatedTickets);
     localStorage.setItem('erp_system_tickets', JSON.stringify(updatedTickets));
   };
+
+  useEffect(() => {
+    const fetchEmployeesList = async () => {
+      try {
+        const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
+        setEmployeesList((res.content || []).map(e => ({ id: e.id, fullName: e.fullName })));
+      } catch (error) {
+        console.error('Không thể tải danh sách nhân viên', error);
+      }
+    };
+    if (isCreateOpen || isDetailOpen) {
+      fetchEmployeesList();
+    }
+  }, [isCreateOpen, isDetailOpen]);
 
   // 3. ROLE-BASED FILTERING FOR TICKETS VIEW
   const getRoleFilteredTickets = () => {
@@ -409,57 +514,113 @@ export default function TicketsPage() {
   );
 
   // 5. EVENT HANDLERS
-  const handleCreateTicket = (e: React.FormEvent) => {
+  const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newDescription.trim()) {
-      toast.error('Vui lòng điền đầy đủ tiêu đề và mô tả chi tiết lỗi.');
-      return;
+    
+    let title = newTitle.trim();
+    let desc = newDescription.trim();
+
+    if (newCategory === 'ACCOUNT_REQUEST') {
+      if (accountAction === 'CREATE') {
+        if (!targetFullName.trim() || !targetEmail.trim()) {
+          toast.error('Vui lòng điền đầy đủ họ tên và email của nhân sự mới.');
+          return;
+        }
+        if (!title) {
+          title = `Yêu cầu cấp tài khoản cho nhân sự ${targetFullName}`;
+        }
+        if (!desc) {
+          desc = `Yêu cầu khởi tạo tài khoản ERP cho nhân sự mới:\n- Họ và tên: ${targetFullName}\n- Email: ${targetEmail}\n- Chức danh chuyên môn: ${targetRole}\n- Vai trò hệ thống: ${targetSystemRole}\n- Cấp bậc: ${targetLevel}`;
+        }
+      } else {
+        if (!targetUserId) {
+          toast.error('Vui lòng chọn nhân sự cần khóa tài khoản.');
+          return;
+        }
+        const targetEmp = employeesList.find(e => e.id === targetUserId);
+        const empName = targetEmp ? targetEmp.fullName : targetUserId;
+        if (!title) {
+          title = `Yêu cầu khóa tài khoản của nhân sự ${empName}`;
+        }
+        if (!desc) {
+          desc = `Yêu cầu khóa quyền truy cập hệ thống ERP của nhân viên:\n- Họ và tên: ${empName}\n- Mã nhân sự: ${targetUserId}`;
+        }
+      }
+    } else {
+      if (!title || !desc) {
+        toast.error('Vui lòng điền đầy đủ tiêu đề và mô tả chi tiết lỗi.');
+        return;
+      }
     }
 
-    const newTicketId = `TCK-${Math.floor(1000 + Math.random() * 9000)}`;
-    const assigneeDetails = newAssignee !== 'UNASSIGNED' ? {
-      assigneeName: newAssignee === 'MINH' ? 'Phạm Văn Minh' : 'Nguyễn Hoàng Nam',
-      assigneeAvatar: newAssignee === 'MINH' 
-        ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150"
-        : "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"
-    } : {};
+    try {
+      setIsSubmitting(true);
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
-    const newTicketItem: Ticket = {
-      id: newTicketId,
-      title: newTitle.trim(),
-      category: newCategory,
-      priority: newPriority,
-      status: 'NEW',
-      description: newDescription.trim(),
-      creatorName: user?.fullName || 'Nguyễn Văn Hùng',
-      creatorAvatar: user?.avatarUrl || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-      creatorRole: currentRole || 'DEVELOPER',
-      creatorEmail: user?.email || 'hung.nguyen@acme.com',
-      ...assigneeDetails,
-      createdAt: new Date().toISOString(),
-      comments: [],
-      timeline: [
-        {
-          id: `tl-new-${Date.now()}`,
-          title: "Khởi tạo yêu cầu hỗ trợ",
-          description: `Yêu cầu hỗ trợ đã được tạo thành công bởi ${user?.fullName || 'Nguyễn Văn Hùng'}.`,
-          time: new Date().toISOString(),
-          status: "NEW"
-        }
-      ]
-    };
+      const newTicketId = `TCK-${Math.floor(1000 + Math.random() * 9000)}`;
+      const assigneeDetails = newAssignee !== 'UNASSIGNED' ? {
+        assigneeName: newAssignee === 'MINH' ? 'Phạm Văn Minh' : 'Nguyễn Hoàng Nam',
+        assigneeAvatar: newAssignee === 'MINH' 
+          ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150"
+          : "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"
+      } : {};
 
-    const updated = [newTicketItem, ...tickets];
-    saveTickets(updated);
-    
-    setNewTitle('');
-    setNewCategory('SOFTWARE');
-    setNewPriority('MEDIUM');
-    setNewDescription('');
-    setNewAssignee('UNASSIGNED');
-    setIsCreateOpen(false);
+      const accountDetails = newCategory === 'ACCOUNT_REQUEST' ? {
+        accountAction,
+        targetFullName: accountAction === 'CREATE' ? targetFullName.trim() : (employeesList.find(e => e.id === targetUserId)?.fullName || ''),
+        targetEmail: accountAction === 'CREATE' ? targetEmail.trim() : undefined,
+        targetRole: accountAction === 'CREATE' ? targetRole : undefined,
+        targetSystemRole: accountAction === 'CREATE' ? targetSystemRole : undefined,
+        targetLevel: accountAction === 'CREATE' ? targetLevel : undefined,
+        targetUserId: accountAction === 'LOCK' ? targetUserId : undefined,
+      } : {};
 
-    toast.success(`Khởi tạo Ticket ${newTicketId} thành công! Kỹ thuật viên IT đã được thông báo.`);
+      const newTicketItem: Ticket = {
+        id: newTicketId,
+        title: title,
+        category: newCategory,
+        priority: newPriority,
+        status: 'NEW',
+        description: desc,
+        creatorName: user?.fullName || 'Nguyễn Văn Hùng',
+        creatorAvatar: user?.avatarUrl || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
+        creatorRole: currentRole || 'DEVELOPER',
+        creatorEmail: user?.email || 'hung.nguyen@acme.com',
+        ...assigneeDetails,
+        ...accountDetails,
+        createdAt: new Date().toISOString(),
+        comments: [],
+        timeline: [
+          {
+            id: `tl-new-${Date.now()}`,
+            title: newCategory === 'ACCOUNT_REQUEST' ? "Khởi tạo yêu cầu tài khoản" : "Khởi tạo yêu cầu hỗ trợ",
+            description: `Yêu cầu đã được tạo thành công bởi ${user?.fullName || 'Trần Thị Bích'}.`,
+            time: new Date().toISOString(),
+            status: "NEW"
+          }
+        ]
+      };
+
+      const updated = [newTicketItem, ...tickets];
+      saveTickets(updated);
+      
+      setNewTitle('');
+      setNewCategory('SOFTWARE');
+      setNewPriority('MEDIUM');
+      setNewDescription('');
+      setNewAssignee('UNASSIGNED');
+      setTargetFullName('');
+      setTargetEmail('');
+      setTargetUserId('');
+      setIsCreateOpen(false);
+
+      toast.success(`Khởi tạo Ticket ${newTicketId} thành công! Quản trị viên đã được thông báo.`);
+    } catch (err) {
+      toast.error('Có lỗi xảy ra khi tạo Ticket.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleAddComment = (e: React.FormEvent) => {
@@ -568,6 +729,70 @@ export default function TicketsPage() {
     toast.success(`Đã gán kỹ thuật viên ${name} xử lý lỗi này.`);
   };
 
+  const handleApproveAccountTicket = async (ticket: Ticket) => {
+    if (!ticket) return;
+
+    try {
+      setIsSubmitting(true);
+      if (ticket.accountAction === 'CREATE') {
+        const targetLevelStr = ticket.targetLevel || 'Junior Developer';
+        const levelId = LEVEL_MAPPING[targetLevelStr] || 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+        const systemRole = ticket.targetSystemRole || 'DEVELOPER';
+        const departmentId = DEPT_MAPPING[systemRole] || '22222222-2222-2222-2222-222222222222';
+        
+        await employeeService.onboardEmployee({
+          fullName: ticket.targetFullName || 'Chưa rõ họ tên',
+          email: ticket.targetEmail || 'new.employee@company.com',
+          phone: '0987654321',
+          identityNumber: '123456789012',
+          departmentId,
+          levelId,
+          joinDate: new Date().toISOString().split('T')[0],
+          skills: ['Office Suite', 'Collaboration'],
+          bankName: 'Techcombank',
+          bankAccount: '999999999',
+          roleName: ticket.targetRole || 'Software Engineer',
+        });
+        
+        toast.success(`Duyệt thành công! Nhân sự mới ${ticket.targetFullName} đã được tạo tài khoản & onboard trên database.`);
+      } else {
+        if (ticket.targetUserId) {
+          await employeeService.updateEmployeeStatus(ticket.targetUserId, 'INACTIVE');
+        }
+        toast.success(`Đã thực hiện khóa tài khoản hệ thống của nhân sự mã ${ticket.targetUserId} thành công.`);
+      }
+
+      const updatedTickets = tickets.map((t) => {
+        if (t.id === ticket.id) {
+          const newTimelineEvent: TimelineEvent = {
+            id: `tl-approved-${Date.now()}`,
+            title: ticket.accountAction === 'CREATE' ? "Đã phê duyệt & Cấp tài khoản" : "Đã phê duyệt & Khóa tài khoản",
+            description: ticket.accountAction === 'CREATE'
+              ? `Admin phê duyệt yêu cầu cấp tài khoản và kích hoạt tài khoản thành công.`
+              : `Admin phê duyệt yêu cầu khóa tài khoản của nhân viên mã ${ticket.targetUserId} thành công.`,
+            time: new Date().toISOString(),
+            status: "RESOLVED"
+          };
+          const updated = {
+            ...t,
+            status: 'RESOLVED' as const,
+            timeline: [...t.timeline, newTimelineEvent]
+          };
+          setSelectedTicket(updated);
+          return updated;
+        }
+        return t;
+      });
+
+      saveTickets(updatedTickets);
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.message || 'Lỗi xử lý phê duyệt tài khoản.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const openTicketDetails = (ticket: Ticket) => {
     setSelectedTicket(ticket);
     setIsDetailOpen(true);
@@ -587,6 +812,7 @@ export default function TicketsPage() {
     HARDWARE: { label: 'Phần cứng', color: 'bg-rose-500/15 border-rose-500/35 text-rose-400 dark:bg-rose-950/40' },
     SOFTWARE: { label: 'Phần mềm', color: 'bg-indigo-500/15 border-indigo-500/35 text-indigo-400 dark:bg-indigo-950/40' },
     ACCESS_REQUEST: { label: 'Quyền truy cập', color: 'bg-violet-500/15 border-violet-500/35 text-violet-400 dark:bg-violet-950/40' },
+    ACCOUNT_REQUEST: { label: 'Tài khoản & Phân quyền', color: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 dark:bg-emerald-950/40' },
     EQUIPMENT: { label: 'Thiết bị văn phòng', color: 'bg-amber-500/15 border-amber-500/35 text-amber-400 dark:bg-amber-950/40' },
     OTHER: { label: 'Yêu cầu khác', color: 'bg-zinc-500/15 border-zinc-500/35 text-zinc-400 dark:bg-zinc-950/40' },
   };
@@ -614,19 +840,19 @@ export default function TicketsPage() {
             <span className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
               <Sparkles className="h-5 w-5" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight text-white">IT Helpdesk Support</h2>
+            <h2 className="text-2xl font-black tracking-tight text-white">Hệ thống Yêu cầu & Công việc (Enterprise Tickets)</h2>
           </div>
           <p className="text-xs text-zinc-400 max-w-xl">
             {isAdmin 
-              ? 'Phân quyền Admin/IT: Tiếp nhận, gán kỹ thuật viên, trao đổi trực tuyến và theo dõi lịch sử xử lý ticket của doanh nghiệp.'
-              : 'Gửi các yêu cầu sửa chữa phần cứng, cài đặt phần mềm hoặc đăng ký cấp thiết bị kỹ thuật.'}
+              ? 'Quản trị hệ thống: Phê duyệt yêu cầu nhân sự, phân công xử lý ticket kỹ thuật, cấp thiết bị và giám sát tiến độ công việc.'
+              : 'Gửi và theo dõi các yêu cầu hỗ trợ kỹ thuật, cấp quyền tài khoản, đề xuất thiết bị hoặc các nghiệp vụ hành chính nhân sự.'}
           </p>
         </div>
         <Button 
           onClick={() => setIsCreateOpen(true)}
           className="rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold gap-1.5 py-3.5 px-5 text-xs shrink-0 self-start sm:self-auto shadow-lg shadow-white/5"
         >
-          <Plus className="h-4 w-4" /> Tạo yêu cầu hỗ trợ
+          <Plus className="h-4 w-4" /> Tạo yêu cầu / Ticket mới
         </Button>
       </div>
 
@@ -683,7 +909,7 @@ export default function TicketsPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm mã, tiêu đề, mô tả ticket..."
+            placeholder="Tìm kiếm mã, tiêu đề, nội dung yêu cầu..."
             className="pl-10 rounded-xl border-zinc-900 dark:bg-zinc-950 text-xs w-full focus-visible:ring-1 focus-visible:ring-indigo-500"
           />
         </div>
@@ -713,6 +939,7 @@ export default function TicketsPage() {
               <SelectItem value="HARDWARE">Phần cứng</SelectItem>
               <SelectItem value="SOFTWARE">Phần mềm</SelectItem>
               <SelectItem value="ACCESS_REQUEST">Quyền truy cập</SelectItem>
+              <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền</SelectItem>
               <SelectItem value="EQUIPMENT">Thiết bị văn phòng</SelectItem>
               <SelectItem value="OTHER">Khác</SelectItem>
             </SelectContent>
@@ -729,11 +956,11 @@ export default function TicketsPage() {
             <thead>
               <tr className="border-b border-zinc-900 font-bold text-zinc-400 bg-zinc-900/10">
                 <th className="py-4 px-6 w-24">Mã</th>
-                <th className="py-4 px-4">Yêu cầu hỗ trợ / Phân loại</th>
+                <th className="py-4 px-4">Yêu cầu / Phân loại</th>
                 <th className="py-4 px-4">Người khởi tạo</th>
                 <th className="py-4 px-4">Độ ưu tiên</th>
                 <th className="py-4 px-4">Trạng thái</th>
-                <th className="py-4 px-4">IT Phụ trách</th>
+                <th className="py-4 px-4">Người phụ trách</th>
                 <th className="py-4 px-4">Thời gian gửi</th>
                 <th className="py-4 px-4 text-right">Tác vụ</th>
               </tr>
@@ -842,19 +1069,19 @@ export default function TicketsPage() {
             <DialogHeader className="mb-4">
               <DialogTitle className="text-base font-extrabold text-zinc-100 flex items-center gap-2">
                 <TicketIcon className="h-4.5 w-4.5 text-indigo-400" />
-                Gửi Yêu Cầu Hỗ Trợ Kỹ Thuật (IT Helpdesk)
+                Khởi tạo Yêu cầu mới (Create Enterprise Ticket)
               </DialogTitle>
               <DialogDescription className="text-xxs text-zinc-400">
-                Hãy mô tả chi tiết lỗi phần cứng, phần mềm hoặc thiết bị văn phòng để bộ phận IT tiếp nhận xử lý nhanh nhất.
+                Hãy mô tả chi tiết nội dung hoặc chọn phân loại phù hợp để bộ phận chuyên trách tiếp nhận xử lý nhanh nhất.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label htmlFor="tTitle" className="text-xs font-semibold text-zinc-300">Tiêu đề yêu cầu lỗi / Hỗ trợ</Label>
+                <Label htmlFor="tTitle" className="text-xs font-semibold text-zinc-300">Tiêu đề yêu cầu / Ticket</Label>
                 <Input
                   id="tTitle"
-                  placeholder="Ví dụ: Lỗi không thể kết nối mạng Wifi Acme_5G"
+                  placeholder="Ví dụ: Yêu cầu cấp tài khoản nhân sự mới / Đăng ký văn phòng phẩm"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full focus-visible:ring-1 focus-visible:ring-indigo-500"
@@ -863,7 +1090,7 @@ export default function TicketsPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="tCategory" className="text-xs font-semibold text-zinc-300">Phân loại lỗi</Label>
+                  <Label htmlFor="tCategory" className="text-xs font-semibold text-zinc-300">Phân loại yêu cầu</Label>
                   <Select 
                     value={newCategory} 
                     onValueChange={(val: any) => setNewCategory(val)}
@@ -875,6 +1102,7 @@ export default function TicketsPage() {
                       <SelectItem value="HARDWARE">Lỗi phần cứng (Màn hình, PC, dây cáp)</SelectItem>
                       <SelectItem value="SOFTWARE">Lỗi phần mềm (Hệ điều hành, Docker, VPN)</SelectItem>
                       <SelectItem value="ACCESS_REQUEST">Cấp quyền truy cập hệ thống</SelectItem>
+                      <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền (Yêu cầu Tạo/Khóa)</SelectItem>
                       <SelectItem value="EQUIPMENT">Đăng ký thiết bị văn phòng</SelectItem>
                       <SelectItem value="OTHER">Lỗi nghiệp vụ khác</SelectItem>
                     </SelectContent>
@@ -901,25 +1129,127 @@ export default function TicketsPage() {
 
               {isAdmin && (
                 <div className="space-y-2">
-                  <Label htmlFor="tAssign" className="text-xs font-semibold text-zinc-300">Chỉ định kỹ thuật viên phụ trách (Admin Only)</Label>
+                  <Label htmlFor="tAssign" className="text-xs font-semibold text-zinc-300">Chỉ định người phụ trách xử lý (Admin Only)</Label>
                   <Select value={newAssignee} onValueChange={setNewAssignee}>
                     <SelectTrigger id="tAssign" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
-                      <SelectItem value="UNASSIGNED">Chưa phân công (IT tiếp nhận sau)</SelectItem>
-                      <SelectItem value="MINH">Phạm Văn Minh (IT Support)</SelectItem>
-                      <SelectItem value="NAM">Nguyễn Hoàng Nam (IT SysAdmin)</SelectItem>
+                      <SelectItem value="UNASSIGNED">Chưa phân công (Người phụ trách tiếp nhận sau)</SelectItem>
+                      <SelectItem value="MINH">Phạm Văn Minh (Support Specialist)</SelectItem>
+                      <SelectItem value="NAM">Nguyễn Hoàng Nam (System Admin)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               )}
 
+              {newCategory === 'ACCOUNT_REQUEST' && (
+                <div className="space-y-4 p-4 bg-zinc-900/30 border border-zinc-900 rounded-2xl animate-in slide-in-from-top-2 duration-200">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-zinc-300">Hành động yêu cầu</Label>
+                    <Select value={accountAction} onValueChange={(val: 'CREATE' | 'LOCK') => setAccountAction(val)}>
+                      <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                        <SelectItem value="CREATE">Tạo mới tài khoản nhân viên</SelectItem>
+                        <SelectItem value="LOCK">Khóa tài khoản nhân viên hiện tại</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {accountAction === 'CREATE' ? (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="targetName" className="text-xs font-semibold text-zinc-300">Họ và tên nhân sự mới <span className="text-rose-500">*</span></Label>
+                          <Input
+                            id="targetName"
+                            placeholder="Nguyễn Văn A"
+                            value={targetFullName}
+                            onChange={(e) => setTargetFullName(e.target.value)}
+                            className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="targetEmail" className="text-xs font-semibold text-zinc-300">Email nhận thông tin <span className="text-rose-500">*</span></Label>
+                          <Input
+                            id="targetEmail"
+                            type="email"
+                            placeholder="a.nguyen@company.com"
+                            value={targetEmail}
+                            onChange={(e) => setTargetEmail(e.target.value)}
+                            className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="targetRole" className="text-xs font-semibold text-zinc-300">Chức vụ / Chức danh</Label>
+                          <Input
+                            id="targetRole"
+                            placeholder="Ví dụ: Frontend Developer"
+                            value={targetRole}
+                            onChange={(e) => setTargetRole(e.target.value)}
+                            className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-semibold text-zinc-300">Vai trò hệ thống</Label>
+                          <Select value={targetSystemRole} onValueChange={setTargetSystemRole}>
+                            <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                              <SelectItem value="DEVELOPER">DEVELOPER (Nhân viên)</SelectItem>
+                              <SelectItem value="PROJECT_MANAGER">PROJECT_MANAGER (Quản lý dự án)</SelectItem>
+                              <SelectItem value="HR_MANAGER">HR_MANAGER (Quản lý nhân sự)</SelectItem>
+                              <SelectItem value="ADMIN">ADMIN (Quản trị hệ thống)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-semibold text-zinc-300">Cấp bậc</Label>
+                          <Select value={targetLevel} onValueChange={setTargetLevel}>
+                            <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                              <SelectItem value="Director">Director</SelectItem>
+                              <SelectItem value="HR Manager">HR Manager</SelectItem>
+                              <SelectItem value="Technical Leader">Technical Leader</SelectItem>
+                              <SelectItem value="Middle Developer">Middle Developer</SelectItem>
+                              <SelectItem value="Junior Developer">Junior Developer</SelectItem>
+                              <SelectItem value="Intern">Intern</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-zinc-300">Chọn nhân sự cần khóa tài khoản <span className="text-rose-500">*</span></Label>
+                      <Select value={targetUserId} onValueChange={setTargetUserId}>
+                        <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
+                          <SelectValue placeholder="Chọn nhân viên..." />
+                        </SelectTrigger>
+                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                          {employeesList.map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id}>{emp.fullName} ({emp.id})</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="space-y-2">
-                <Label htmlFor="tDesc" className="text-xs font-semibold text-zinc-300">Mô tả lỗi chi tiết</Label>
+                <Label htmlFor="tDesc" className="text-xs font-semibold text-zinc-300">Mô tả nội dung chi tiết</Label>
                 <Textarea
                   id="tDesc"
-                  placeholder="Hãy cung cấp mã lỗi, ảnh chụp màn hình đính kèm hoặc tình trạng thiết bị hiện tại để IT chuẩn bị thiết bị thay thế phù hợp..."
+                  placeholder="Mô tả cụ thể nội dung yêu cầu của bạn, cung cấp các thông tin liên quan hoặc các tài liệu hướng dẫn đính kèm..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs min-h-[100px] focus-visible:ring-1 focus-visible:ring-indigo-500"
@@ -928,7 +1258,7 @@ export default function TicketsPage() {
 
               <div className="border border-dashed border-zinc-800 p-4 rounded-xl flex items-center justify-center gap-2 text-xxs text-zinc-500 cursor-pointer hover:bg-zinc-900/30 hover:border-zinc-700 transition-all">
                 <Paperclip className="h-3.5 w-3.5 text-zinc-400" />
-                <span>Kéo thả hoặc nhấn để chọn tệp tin đính kèm (Ảnh chụp lỗi màn hình, logs, file cấu hình)</span>
+                <span>Kéo thả hoặc nhấn để chọn tệp tin đính kèm (Hình ảnh, tài liệu, file cấu hình)</span>
               </div>
             </div>
 
@@ -937,15 +1267,23 @@ export default function TicketsPage() {
                 type="button" 
                 variant="outline" 
                 onClick={() => setIsCreateOpen(false)}
+                disabled={isSubmitting}
                 className="rounded-xl px-4 py-2.5 text-xs border-zinc-800"
               >
                 Hủy bỏ
               </Button>
               <Button 
                 type="submit" 
+                disabled={isSubmitting}
                 className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-5 py-2.5 text-xs font-bold gap-1.5"
               >
-                <Send className="h-3.5 w-3.5" /> Gửi yêu cầu hỗ trợ
+                {isSubmitting ? (
+                  <>Đang gửi...</>
+                ) : (
+                  <>
+                    <Send className="h-3.5 w-3.5" /> Gửi yêu cầu / Ticket
+                  </>
+                )}
               </Button>
             </DialogFooter>
           </form>
@@ -988,10 +1326,74 @@ export default function TicketsPage() {
                     </p>
                   </div>
 
+                  {selectedTicket.category === 'ACCOUNT_REQUEST' && (
+                    <div className="bg-gradient-to-br from-indigo-500/10 via-emerald-500/5 to-zinc-900/40 border border-indigo-500/20 p-5 rounded-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <div className="flex items-center gap-2 border-b border-zinc-900 pb-2.5">
+                        <UserCheck className="h-4.5 w-4.5 text-indigo-400" />
+                        <h5 className="text-xs font-bold text-zinc-200">Thông tin chi tiết yêu cầu Tài khoản & Phân quyền</h5>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xxs">
+                        <div className="space-y-1">
+                          <span className="text-zinc-500 block uppercase font-bold tracking-wider">Loại hành động:</span>
+                          <span className={`inline-flex font-bold px-2 py-0.5 rounded ${
+                            selectedTicket.accountAction === 'CREATE' 
+                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' 
+                              : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                          }`}>
+                            {selectedTicket.accountAction === 'CREATE' ? 'TẠO MỚI TÀI KHOẢN' : 'KHÓA TRUY CẬP'}
+                          </span>
+                        </div>
+                        
+                        {selectedTicket.accountAction === 'CREATE' ? (
+                          <>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Họ và tên nhân sự:</span>
+                              <strong className="text-zinc-100 text-xs font-black">{selectedTicket.targetFullName}</strong>
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Email liên hệ nhận tài khoản:</span>
+                              <span className="font-mono text-zinc-300">{selectedTicket.targetEmail}</span>
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Chức danh / Vai trò chuyên môn:</span>
+                              <span className="text-zinc-300 font-bold">{selectedTicket.targetRole}</span>
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Vai trò hệ thống ERP:</span>
+                              <span className="bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-1.5 py-0.5 rounded font-mono font-bold">
+                                {selectedTicket.targetSystemRole}
+                              </span>
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Cấp bậc chuyên môn:</span>
+                              <span className="bg-zinc-900 border border-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded font-bold">
+                                {selectedTicket.targetLevel}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Nhân sự cần khóa:</span>
+                              <strong className="text-zinc-100 text-xs font-black">{selectedTicket.targetFullName}</strong>
+                            </div>
+                            <div className="space-y-1">
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Mã số nhân viên (ID):</span>
+                              <span className="font-mono text-zinc-300 font-bold bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded">
+                                {selectedTicket.targetUserId}
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Comment Stream */}
                   <div className="flex-1 flex flex-col space-y-3 min-h-0">
                     <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                      <MessageSquare className="h-3.5 w-3.5" /> Thảo luận lỗi trực tuyến ({selectedTicket.comments.length})
+                      <MessageSquare className="h-3.5 w-3.5" /> Thảo luận trao đổi trực tuyến ({selectedTicket.comments.length})
                     </h5>
 
                     {/* Messages scroll list */}
@@ -999,7 +1401,7 @@ export default function TicketsPage() {
                       {selectedTicket.comments.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center text-center text-zinc-500 py-10">
                           <MessageSquare className="h-7 w-7 text-zinc-700 mb-1.5" />
-                          <p className="text-xxs max-w-xs leading-normal">Chưa có thảo luận nào. Hãy gửi phản hồi đầu tiên của bạn để trao đổi trực tiếp với bộ phận IT.</p>
+                          <p className="text-xxs max-w-xs leading-normal">Chưa có thảo luận nào. Hãy gửi phản hồi đầu tiên của bạn để trao đổi trực tiếp với bộ phận chuyên trách.</p>
                         </div>
                       ) : (
                         selectedTicket.comments.map((comment) => {
@@ -1040,11 +1442,12 @@ export default function TicketsPage() {
                       <Input
                         value={commentContent}
                         onChange={(e) => setCommentContent(e.target.value)}
-                        placeholder="Nhập nội dung phản hồi, đặt câu hỏi hoặc gửi mã lỗi bổ sung..."
+                        placeholder="Nhập nội dung phản hồi, đặt câu hỏi hoặc bổ sung thông tin..."
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs flex-1 focus-visible:ring-1 focus-visible:ring-indigo-500"
                       />
                       <Button 
                         type="submit" 
+                        disabled={isSubmitting}
                         className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-bold gap-1 shrink-0"
                       >
                         <Send className="h-3.5 w-3.5" /> Gửi phản hồi
@@ -1069,6 +1472,7 @@ export default function TicketsPage() {
                           <Select 
                             value={selectedTicket.status} 
                             onValueChange={(val: any) => handleUpdateStatus(val)}
+                            disabled={isSubmitting}
                           >
                             <SelectTrigger className="h-7.5 text-[10px] w-28 rounded-lg border-zinc-800 dark:bg-zinc-950">
                               <SelectValue placeholder="Đổi trạng thái" />
@@ -1085,7 +1489,7 @@ export default function TicketsPage() {
                     </div>
 
                     <div className="space-y-2.5 border-t border-zinc-900 pt-4">
-                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">Kỹ thuật viên hỗ trợ</Label>
+                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">Người phụ trách xử lý</Label>
                       <div className="flex items-center justify-between flex-wrap gap-2.5">
                         {selectedTicket.assigneeName ? (
                           <div className="flex items-center gap-2">
@@ -1096,24 +1500,25 @@ export default function TicketsPage() {
                             />
                             <div>
                               <div className="font-bold text-zinc-200 text-xxs">{selectedTicket.assigneeName}</div>
-                              <div className="text-[8px] text-zinc-500 font-mono leading-none mt-0.5">IT SPECIALIST</div>
+                              <div className="text-[8px] text-zinc-500 font-mono leading-none mt-0.5">SUPPORT SPECIALIST</div>
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xxs text-zinc-500 font-medium">Chưa gán kỹ thuật viên</span>
+                          <span className="text-xxs text-zinc-500 font-medium">Chưa gán người xử lý</span>
                         )}
 
-                        {/* Admin Action: Assign IT Specialist */}
+                        {/* Admin Action: Assign Specialist */}
                         {isAdmin && (
                           <Select 
                             onValueChange={(val) => handleAssignIT(val)}
+                            disabled={isSubmitting}
                           >
                             <SelectTrigger className="h-7.5 text-[10px] w-28 rounded-lg border-zinc-800 dark:bg-zinc-950">
-                              <SelectValue placeholder="Phân công IT" />
+                              <SelectValue placeholder="Phân công xử lý" />
                             </SelectTrigger>
                             <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 border-zinc-800 text-[10px]">
-                              <SelectItem value="MINH">Phạm Văn Minh (IT Support)</SelectItem>
-                              <SelectItem value="NAM">Nguyễn Hoàng Nam (IT SysAdmin)</SelectItem>
+                              <SelectItem value="MINH">Phạm Văn Minh (Support Specialist)</SelectItem>
+                              <SelectItem value="NAM">Nguyễn Hoàng Nam (System Admin)</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
@@ -1123,7 +1528,7 @@ export default function TicketsPage() {
 
                   {/* Vertical Timeline logs */}
                   <div className="space-y-3">
-                    <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Dòng thời gian xử lý (Timeline):</h5>
+                    <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Dòng thời gian sự kiện (Timeline):</h5>
                     <div className="relative border-l border-zinc-900 pl-4 ml-2.5 space-y-4">
                       {selectedTicket.timeline.map((event) => {
                         return (
@@ -1152,6 +1557,16 @@ export default function TicketsPage() {
               </div>
 
               <DialogFooter className="mt-6 border-t border-zinc-900 pt-4 shrink-0 flex justify-end">
+                {isAdmin && selectedTicket.category === 'ACCOUNT_REQUEST' && selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'CLOSED' && (
+                  <Button
+                    onClick={() => handleApproveAccountTicket(selectedTicket)}
+                    disabled={isSubmitting}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-5 text-xs mr-2 transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-950/20 animate-in fade-in zoom-in-95 duration-200"
+                  >
+                    <UserCheck className="h-4 w-4" /> 
+                    {isSubmitting ? 'Đang thực thi phê duyệt...' : (selectedTicket.accountAction === 'CREATE' ? 'Duyệt & Tạo tài khoản lập tức' : 'Duyệt & Khóa tài khoản ngay')}
+                  </Button>
+                )}
                 <Button 
                   onClick={() => setIsDetailOpen(false)}
                   className="rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold py-2.5 px-4 text-xs"

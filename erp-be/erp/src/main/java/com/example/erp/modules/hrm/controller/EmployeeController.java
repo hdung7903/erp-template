@@ -43,4 +43,14 @@ public class EmployeeController {
         EmployeeDto onboarded = employeeService.onboardEmployee(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(onboarded);
     }
+
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('HRM_WRITE')")
+    public ResponseEntity<EmployeeDto> updateEmployeeStatus(
+            @PathVariable UUID id,
+            @RequestParam String status
+    ) {
+        EmployeeDto updated = employeeService.updateEmployeeStatus(id, status);
+        return ResponseEntity.ok(updated);
+    }
 }

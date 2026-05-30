@@ -1,0 +1,126 @@
+'use client';
+
+import { toast } from 'sonner';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
+export interface ApiOptions extends RequestInit {
+  params?: Record<string, string | number | boolean | undefined>;
+  showErrorToast?: boolean; // Option to show toast on error
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status?: number,
+    public data?: any
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
+  const { params, headers, showErrorToast = true, ...restOptions } = options;
+
+  // 1. Build Query Parameters if provided
+  let url = `${API_BASE_URL}${endpoint}`;
+  if (params) {
+    const activeParams = Object.entries(params)
+      .filter(([_, value]) => value !== undefined)
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+      .join('&');
+    if (activeParams) {
+      url += `?${activeParams}`;
+    }
+  }
+
+  // 2. Resolve authentication token from localStorage
+  let token: string | null = null;
+  if (typeof window !== 'undefined') {
+    token = localStorage.getItem('erp_auth_token');
+  }
+
+  // 3. Build request headers
+  const defaultHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (token) {
+    defaultHeaders['Authorization'] = `Bearer ${token}`;
+  }
+
+  const mergedHeaders = {
+    ...defaultHeaders,
+    ...headers,
+  };
+
+  try {
+    // 4. Perform the HTTP request
+    const response = await fetch(url, {
+      headers: mergedHeaders,
+      ...restOptions,
+    });
+
+    // 5. Handle response status
+    if (!response.ok) {
+      let errorMessage = `Yêu cầu mạng thất bại với mã trạng thái ${response.status}`;
+      let errorData = null;
+      
+      try {
+        errorData = await response.json();
+        if (errorData && (errorData.message || errorData.error)) {
+          errorMessage = errorData.message || errorData.error;
+        }
+      } catch (_) {
+        // Fallback if response is not JSON
+        if (response.status === 404) {
+          errorMessage = 'Không tìm thấy tài nguyên yêu cầu';
+        } else if (response.status === 401) {
+          errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
+        } else if (response.status === 403) {
+          errorMessage = 'Bạn không có quyền truy cập tài nguyên này';
+        } else if (response.status >= 500) {
+          errorMessage = 'Lỗi máy chủ. Vui lòng thử lại sau';
+        }
+      }
+
+      if (showErrorToast) {
+        toast.error('Lỗi API', {
+          description: errorMessage,
+          duration: 5000,
+        });
+      }
+
+      throw new ApiError(errorMessage, response.status, errorData);
+    }
+
+    // 6. Return response payload (handle empty or text responses)
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      return response.json() as Promise<T>;
+    }
+    
+    return (await response.text()) as unknown as T;
+  } catch (error) {
+    // Handle network errors (server not running, no internet, etc.)
+    if (error instanceof ApiError) {
+      throw error;
+    }
+
+    const networkErrorMessage = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc đảm bảo backend đang chạy.';
+    
+    if (showErrorToast) {
+      toast.error('Lỗi kết nối', {
+        description: networkErrorMessage,
+        duration: 5000,
+        action: {
+          label: 'Thử lại',
+          onClick: () => window.location.reload(),
+        },
+      });
+    }
+
+    throw new ApiError(networkErrorMessage, undefined, error);
+  }
+}

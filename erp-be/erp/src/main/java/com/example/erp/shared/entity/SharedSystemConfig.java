@@ -12,7 +12,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SystemConfig {
+public class SharedSystemConfig {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

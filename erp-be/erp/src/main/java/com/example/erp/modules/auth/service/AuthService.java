@@ -30,13 +30,17 @@ public class AuthService {
 
     @Transactional
     public LoginResponse authenticateUser(LoginRequest loginRequest) {
+        User user = userRepository.findByEmail(loginRequest.getEmail())
+                .orElseThrow(() -> new RuntimeException("Tài khoản hoặc mật khẩu không chính xác"));
+
+        if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new RuntimeException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
+        }
+
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        User user = userRepository.findByEmail(loginRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         String accessToken = jwtTokenProvider.generateAccessToken(authentication);
         String refreshToken = jwtTokenProvider.generateRefreshToken(authentication);
@@ -60,6 +64,10 @@ public class AuthService {
         if (jwtTokenProvider.validateJwtToken(requestRefreshToken)) {
             String email = jwtTokenProvider.getUsernameFromJwtToken(requestRefreshToken);
             User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+            
+            if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
+                throw new RuntimeException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
+            }
             
             String storedToken = redisTokenService.getRefreshToken(user.getId().toString());
             if (storedToken != null && storedToken.equals(requestRefreshToken)) {

@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { AppHeader } from "./app-header"
@@ -8,6 +11,9 @@ interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const pathname = usePathname();
+  const isChatPage = pathname?.startsWith('/chat');
+
   return (
     <SidebarProvider>
       {/* Brand new premium shadcn sidebar-07 collapsible sidebar */}
@@ -18,11 +24,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <AppHeader />
         
         {/* Responsive Content Area */}
-        <main className="flex-1 overflow-y-auto p-8">
-          <div className="mx-auto max-w-7xl space-y-8 animate-fade-in duration-300">
+        {isChatPage ? (
+          <main className="flex-1 overflow-hidden flex flex-col">
             {children}
-          </div>
-        </main>
+          </main>
+        ) : (
+          <main className="flex-1 overflow-y-auto p-8">
+            <div className="mx-auto max-w-7xl space-y-8 animate-fade-in duration-300">
+              {children}
+            </div>
+          </main>
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

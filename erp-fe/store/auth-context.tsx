@@ -14,6 +14,9 @@ interface AuthContextType {
   switchRole: (roleName: string) => void;
   hasPermission: (permissionCode: string) => boolean;
   
+  presence: 'online' | 'offline' | 'away' | 'busy';
+  updateUserPresence: (presence: 'online' | 'offline' | 'away' | 'busy') => void;
+
   // Dynamic lists
   roles: Role[];
   permissionsList: Permission[];
@@ -188,6 +191,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [presence, setPresence] = useState<'online' | 'offline' | 'away' | 'busy'>('online');
 
   // DYNAMIC LISTS
   const [roles, setRoles] = useState<Role[]>([]);
@@ -243,7 +247,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setPermissions(loadedPermissions);
 
-    // 4. Load current session role
+    // 4. Load User Presence from LocalStorage or Default
+    const savedPresence = localStorage.getItem('erp_user_presence') as 'online' | 'offline' | 'away' | 'busy';
+    const presenceToUse = savedPresence || 'online';
+    setPresence(presenceToUse);
+
+    // 5. Load current session role
     const savedRole = localStorage.getItem('erp_mock_role');
     const defaultRoleName = 'ADMIN';
     const roleToUse = savedRole || defaultRoleName;
@@ -251,7 +260,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Simulate setting dynamic user
     const matchedUser = mockUsers[roleToUse as MockRoleName];
     if (matchedUser) {
-      setUser(matchedUser);
+      setUser({ ...matchedUser, presence: presenceToUse });
       setCurrentRole(roleToUse);
     } else {
       // Fallback custom user
@@ -264,6 +273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         phoneNumber: '0900000000',
         roleId: customRole ? customRole.id : `r-${roleToUse.toLowerCase()}`,
         status: 'ACTIVE',
+        presence: presenceToUse,
         joinDate: '2025-01-01',
         createdAt: '2025-01-01T00:00:00Z',
         role: customRole || { id: 'unknown', name: roleToUse, createdAt: '' },
@@ -285,7 +295,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (matchedRole) {
       const matchedUser = mockUsers[matchedRole as MockRoleName];
-      setUser(matchedUser || null);
+      setUser(matchedUser ? { ...matchedUser, presence } : null);
       setCurrentRole(matchedRole);
       localStorage.setItem('erp_mock_role', matchedRole);
       setLoading(false);
@@ -306,7 +316,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(true);
     const matchedUser = mockUsers[roleName as MockRoleName];
     if (matchedUser) {
-      setUser(matchedUser);
+      setUser({ ...matchedUser, presence });
     } else {
       const customRole = roles.find(r => r.name === roleName);
       setUser({
@@ -317,6 +327,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         phoneNumber: '0900000000',
         roleId: customRole ? customRole.id : `r-${roleName.toLowerCase()}`,
         status: 'ACTIVE',
+        presence,
         joinDate: '2025-01-01',
         createdAt: '2025-01-01T00:00:00Z',
         role: customRole || { id: 'unknown', name: roleName, createdAt: '' },
@@ -327,6 +338,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentRole(roleName);
     localStorage.setItem('erp_mock_role', roleName);
     setLoading(false);
+  };
+
+  const updateUserPresence = (newPresence: 'online' | 'offline' | 'away' | 'busy') => {
+    setPresence(newPresence);
+    localStorage.setItem('erp_user_presence', newPresence);
+    if (user) {
+      setUser({ ...user, presence: newPresence });
+    }
   };
 
   const hasPermission = (permissionCode: string): boolean => {
@@ -504,6 +523,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       switchRole, 
       hasPermission,
       
+      presence,
+      updateUserPresence,
+
       roles,
       permissionsList,
       permissions,

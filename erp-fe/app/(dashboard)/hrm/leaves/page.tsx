@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { DataTable } from '@/components/shared/data-table';
 import { Button } from '@/components/ui/button';
@@ -27,16 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { CalendarDays, AlertCircle, CheckCircle2, XCircle, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface LeaveRequestItem {
-  id: string;
-  leaveType: 'ANNUAL' | 'SICK' | 'UNPAID' | 'MATERNITY';
-  startDate: string;
-  endDate: string;
-  totalDays: number;
-  reason: string;
-  status: 'PENDING' | 'APPROVED_BY_PM' | 'APPROVED' | 'REJECTED';
-}
+import { leaveService, LeaveRequestDto } from '@/services/hrm';
 
 export default function LeavesPage() {
   const { hasPermission } = useAuth();
@@ -44,40 +35,13 @@ export default function LeavesPage() {
   // State for balances
   const [balance, setBalance] = useState({
     totalAllowed: 12,
-    used: 4.5,
-    remaining: 7.5,
+    used: 0,
+    remaining: 12,
   });
 
   // State for requests
-  const [requests, setRequests] = useState<LeaveRequestItem[]>([
-    {
-      id: 'LR-001',
-      leaveType: 'ANNUAL',
-      startDate: '2026-06-01',
-      endDate: '2026-06-02',
-      totalDays: 2,
-      reason: 'Giải quyết việc cá nhân ở quê.',
-      status: 'APPROVED',
-    },
-    {
-      id: 'LR-002',
-      leaveType: 'SICK',
-      startDate: '2026-05-10',
-      endDate: '2026-05-10',
-      totalDays: 0.5,
-      reason: 'Đi khám bệnh răng miệng định kỳ.',
-      status: 'APPROVED_BY_PM',
-    },
-    {
-      id: 'LR-003',
-      leaveType: 'ANNUAL',
-      startDate: '2026-06-15',
-      endDate: '2026-06-16',
-      totalDays: 2,
-      reason: 'Nghỉ gia đình đi du lịch hè.',
-      status: 'PENDING',
-    },
-  ]);
+  const [requests, setRequests] = useState<LeaveRequestDto[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // Form State
   const [open, setOpen] = useState(false);
@@ -86,9 +50,42 @@ export default function LeavesPage() {
   const [endDate, setEndDate] = useState('');
   const [totalDays, setTotalDays] = useState('0');
   const [reason, setReason] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const fetchBalance = async () => {
+    try {
+      const res = await leaveService.getMyBalance();
+      if (res) {
+        setBalance({
+          totalAllowed: res.totalAllowed,
+          used: res.used,
+          remaining: res.remaining,
+        });
+      }
+    } catch (error) {
+      console.error('Không thể tải quỹ phép', error);
+    }
+  };
+
+  const fetchRequests = async () => {
+    try {
+      setLoading(true);
+      const res = await leaveService.getLeaveRequests();
+      setRequests(res || []);
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể tải danh sách đơn phép.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBalance();
+    fetchRequests();
+  }, []);
 
   // Automated leave days calculator based on system working hours configuration
-  React.useEffect(() => {
+  useEffect(() => {
     if (!startDate || !endDate) {
       setTotalDays('0');
       return;
@@ -177,7 +174,7 @@ export default function LeavesPage() {
     setTotalDays(totalDaysVal.toFixed(2));
   }, [startDate, endDate]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!startDate || !endDate || !reason) {
       toast.error('Vui lòng điền đầy đủ thông tin đơn phép.');
@@ -190,64 +187,60 @@ export default function LeavesPage() {
       return;
     }
 
-    const newRequest: LeaveRequestItem = {
-      id: `LR-${Math.floor(100 + Math.random() * 900)}`,
-      leaveType,
-      startDate: startDate.replace('T', ' '),
-      endDate: endDate.replace('T', ' '),
-      totalDays: numDays,
-      reason,
-      status: 'PENDING',
-    };
+    try {
+      setIsSubmitting(true);
+      const startIso = new Date(startDate).toISOString();
+      const endIso = new Date(endDate).toISOString();
 
-    setRequests((prev) => [newRequest, ...prev]);
-    
-    setOpen(false);
-    toast.success('Gửi đơn xin nghỉ phép thành công. Đang chờ PM phê duyệt sơ bộ.');
-    
-    // Reset Form
-    setStartDate('');
-    setEndDate('');
-    setTotalDays('0');
-    setReason('');
+      await leaveService.submitLeaveRequest({
+        leaveType,
+        startDate: startIso,
+        endDate: endIso,
+        totalDays: numDays,
+        reason,
+      });
+
+      toast.success('Gửi đơn xin nghỉ phép thành công. Đang chờ phê duyệt.');
+      setOpen(false);
+      
+      // Reset Form
+      setStartDate('');
+      setEndDate('');
+      setTotalDays('0');
+      setReason('');
+
+      fetchRequests();
+      fetchBalance();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi gửi đơn xin nghỉ phép.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleApprove = (id: string) => {
-    setRequests((prev) =>
-      prev.map((req) => {
-        if (req.id === id) {
-          const isPM = hasPermission('LEAVE_APPROVE_PRELIMINARY') && !hasPermission('LEAVE_APPROVE');
-          const nextStatus: LeaveRequestItem['status'] = isPM ? 'APPROVED_BY_PM' : 'APPROVED';
-          
-          if (nextStatus === 'APPROVED') {
-            setBalance(b => ({
-              ...b,
-              used: b.used + req.totalDays,
-              remaining: b.remaining - req.totalDays
-            }));
-          }
-          
-          toast.success(`Đã duyệt đơn ${id} thành công.`);
-          return { ...req, status: nextStatus };
-        }
-        return req;
-      })
-    );
+  const handleApprove = async (id: string) => {
+    try {
+      await leaveService.approveRequest(id, 'APPROVE');
+      toast.success(`Đã duyệt đơn nghỉ phép ${id} thành công.`);
+      fetchRequests();
+      fetchBalance();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi duyệt đơn phép.');
+    }
   };
 
-  const handleReject = (id: string) => {
-    setRequests((prev) =>
-      prev.map((req) => {
-        if (req.id === id) {
-          toast.error(`Đã từ chối đơn ${id}.`);
-          return { ...req, status: 'REJECTED' };
-        }
-        return req;
-      })
-    );
+  const handleReject = async (id: string) => {
+    try {
+      await leaveService.approveRequest(id, 'REJECT');
+      toast.error(`Đã từ chối đơn nghỉ phép ${id}.`);
+      fetchRequests();
+      fetchBalance();
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi từ chối đơn phép.');
+    }
   };
 
-  const getLeaveTypeBadge = (type: LeaveRequestItem['leaveType']) => {
+  const getLeaveTypeBadge = (type: LeaveRequestDto['leaveType']) => {
     switch (type) {
       case 'ANNUAL':
         return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-semibold">Nghỉ phép năm</Badge>;
@@ -260,7 +253,7 @@ export default function LeavesPage() {
     }
   };
 
-  const getStatusBadge = (status: LeaveRequestItem['status']) => {
+  const getStatusBadge = (status: LeaveRequestDto['status']) => {
     switch (status) {
       case 'PENDING':
         return (
@@ -289,30 +282,40 @@ export default function LeavesPage() {
     }
   };
 
+  const formatDateStr = (dateStr: string) => {
+    try {
+      const d = new Date(dateStr);
+      return `${d.toLocaleDateString('vi-VN')} ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (_) {
+      return dateStr;
+    }
+  };
+
   const columns = [
     {
-      header: 'Mã đơn',
-      accessorKey: 'id',
-      cell: (item: LeaveRequestItem) => <span className="font-mono font-semibold">{item.id}</span>,
+      header: 'Người xin nghỉ',
+      accessorKey: 'fullName',
+      cell: (item: LeaveRequestDto) => <span className="font-semibold">{item.fullName || 'Tôi'}</span>,
     },
     {
       header: 'Loại nghỉ',
       accessorKey: 'leaveType',
-      cell: (item: LeaveRequestItem) => getLeaveTypeBadge(item.leaveType),
+      cell: (item: LeaveRequestDto) => getLeaveTypeBadge(item.leaveType),
     },
     {
       header: 'Thời gian',
       accessorKey: 'startDate',
-      cell: (item: LeaveRequestItem) => (
-        <span className="font-medium text-zinc-600 dark:text-zinc-400">
-          Từ {item.startDate} đến {item.endDate}
+      cell: (item: LeaveRequestDto) => (
+        <span className="font-medium text-[11px] text-zinc-600 dark:text-zinc-400">
+          Từ: {formatDateStr(item.startDate)}<br />
+          Đến: {formatDateStr(item.endDate)}
         </span>
       ),
     },
     {
       header: 'Số ngày',
       accessorKey: 'totalDays',
-      cell: (item: LeaveRequestItem) => <span className="font-bold">{item.totalDays} ngày</span>,
+      cell: (item: LeaveRequestDto) => <span className="font-bold">{item.totalDays} ngày</span>,
     },
     {
       header: 'Lý do xin nghỉ',
@@ -321,12 +324,12 @@ export default function LeavesPage() {
     {
       header: 'Trạng thái',
       accessorKey: 'status',
-      cell: (item: LeaveRequestItem) => getStatusBadge(item.status),
+      cell: (item: LeaveRequestDto) => getStatusBadge(item.status),
     },
     {
       header: 'Thao tác',
       accessorKey: 'actions',
-      cell: (item: LeaveRequestItem) => {
+      cell: (item: LeaveRequestDto) => {
         const canApprove =
           (item.status === 'PENDING' && hasPermission('LEAVE_APPROVE_PRELIMINARY')) ||
           (item.status === 'APPROVED_BY_PM' && hasPermission('LEAVE_APPROVE')) ||
@@ -339,7 +342,7 @@ export default function LeavesPage() {
                 variant="outline"
                 size="xs"
                 onClick={() => handleApprove(item.id)}
-                className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/50"
+                className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/50 text-[10px]"
               >
                 Duyệt
               </Button>
@@ -347,14 +350,14 @@ export default function LeavesPage() {
                 variant="outline"
                 size="xs"
                 onClick={() => handleReject(item.id)}
-                className="bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 hover:text-rose-800 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50"
+                className="bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 hover:text-rose-800 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50 text-[10px]"
               >
                 Từ chối
               </Button>
             </div>
           );
         }
-        return <span className="text-zinc-400 dark:text-zinc-600 font-medium">Không khả dụng</span>;
+        return <span className="text-zinc-400 dark:text-zinc-600 font-medium text-[10px]">Không khả dụng</span>;
       },
     },
   ];
@@ -391,7 +394,8 @@ export default function LeavesPage() {
                   <Label htmlFor="leave-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại nghỉ phép</Label>
                   <Select
                     value={leaveType}
-                    onValueChange={(val) => setLeaveType(val as LeaveRequestItem['leaveType'])}
+                    onValueChange={(val) => setLeaveType(val as LeaveRequestDto['leaveType'])}
+                    disabled={isSubmitting}
                   >
                     <SelectTrigger id="leave-type" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950">
                       <SelectValue placeholder="Chọn loại phép nghỉ" />
@@ -413,6 +417,7 @@ export default function LeavesPage() {
                       type="datetime-local"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
+                      disabled={isSubmitting}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                     />
                   </div>
@@ -423,6 +428,7 @@ export default function LeavesPage() {
                       type="datetime-local"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
+                      disabled={isSubmitting}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                     />
                   </div>
@@ -446,6 +452,7 @@ export default function LeavesPage() {
                     placeholder="Mô tả lý do nghỉ chi tiết..."
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
+                    disabled={isSubmitting}
                     className="rounded-xl min-h-20 dark:border-zinc-800 dark:bg-zinc-950"
                   />
                 </div>
@@ -454,9 +461,16 @@ export default function LeavesPage() {
               <DialogFooter>
                 <Button
                   type="submit"
+                  disabled={isSubmitting}
                   className="w-full rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4"
                 >
-                  <Send className="h-4 w-4" /> Gửi đơn xin phép
+                  {isSubmitting ? (
+                    <>Đang gửi đơn...</>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" /> Gửi đơn xin phép
+                    </>
+                  )}
                 </Button>
               </DialogFooter>
             </form>

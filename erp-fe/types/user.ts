@@ -40,6 +40,7 @@ export interface User {
   departmentId?: string;
   levelId?: string;
   status: 'ACTIVE' | 'INACTIVE';
+  presence?: 'online' | 'offline' | 'away' | 'busy';
   joinDate: string;
   createdAt: string;
   

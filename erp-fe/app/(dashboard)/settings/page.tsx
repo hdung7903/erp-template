@@ -50,6 +50,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Role, Permission } from '@/types/user';
+import { rolePermissionService } from '@/services/role-permission';
 
 export default function SettingsPage() {
   const { 
@@ -64,7 +65,10 @@ export default function SettingsPage() {
     deleteRole,
     addPermission,
     updatePermission,
-    deletePermission
+    deletePermission,
+    fetchRoles,
+    fetchPermissions,
+    fetchMatrix,
   } = useAuth();
   
   const isAdmin = currentRole === 'ADMIN';
@@ -81,6 +85,10 @@ export default function SettingsPage() {
   
   // Local state for the permission matrix edits
   const [localPermissions, setLocalPermissions] = useState<Record<string, string[]>>({});
+
+  // API Loading states
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -142,6 +150,19 @@ export default function SettingsPage() {
     }
   }, [permissions]);
 
+  // Load roles, permissions, matrix from API when ROLES tab opens
+  useEffect(() => {
+    if (activeTab === 'ROLES' && isAdmin) {
+      setIsLoadingRoles(true);
+      Promise.all([
+        fetchRoles(),
+        fetchPermissions(),
+        fetchMatrix(),
+      ]).finally(() => setIsLoadingRoles(false));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
   // Handle toggling permission in matrix
   const handleTogglePermission = (roleName: string, code: string) => {
     setLocalPermissions((prev) => {
@@ -156,9 +177,17 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSavePermissions = () => {
-    updatePermissions(localPermissions);
-    toast.success('Cập nhật ma trận phân quyền thành công! Tất cả phân hệ đã được áp dụng tức thì.');
+  const handleSavePermissions = async () => {
+    setIsSubmitting(true);
+    try {
+      await rolePermissionService.updateMatrix(localPermissions);
+      updatePermissions(localPermissions);
+      toast.success('Cập nhật ma trận phân quyền thành công! Tất cả phân hệ đã được áp dụng tức thì.');
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể lưu ma trận phân quyền.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Group permissions for matrix view
@@ -179,6 +208,14 @@ export default function SettingsPage() {
 
   const groupedPermissions = groupPermissions(permissionsList);
 
+  // Confirm Dialog States
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'ROLE' | 'PERMISSION';
+    id: string;
+    nameOrCode: string;
+  } | null>(null);
+
   // ==========================================
   // MODAL STATES & LOGIC FOR ROLE CRUD
   // ==========================================
@@ -198,7 +235,7 @@ export default function SettingsPage() {
     setIsRoleModalOpen(true);
   };
 
-  const handleSaveRoleForm = (e: React.FormEvent) => {
+  const handleSaveRoleForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleForm.name.trim()) {
       toast.error('Vui lòng nhập tên vai trò.');
@@ -206,30 +243,36 @@ export default function SettingsPage() {
     }
 
     const uppercaseName = roleForm.name.trim().toUpperCase().replace(/\s+/g, '_');
-
-    if (editingRole) {
-      updateRole(editingRole.id, uppercaseName, roleForm.description);
-      toast.success(`Cập nhật vai trò "${uppercaseName}" thành công.`);
-    } else {
-      if (roles.some(r => r.name === uppercaseName)) {
-        toast.error(`Vai trò "${uppercaseName}" đã tồn tại.`);
-        return;
+    setIsSubmitting(true);
+    try {
+      if (editingRole) {
+        await rolePermissionService.updateRole(editingRole.id, { name: uppercaseName, description: roleForm.description });
+        updateRole(editingRole.id, uppercaseName, roleForm.description);
+        toast.success(`Cập nhật vai trò "${uppercaseName}" thành công.`);
+      } else {
+        const created = await rolePermissionService.createRole({ name: uppercaseName, description: roleForm.description });
+        addRole(uppercaseName, roleForm.description);
+        // Sync the server-generated ID back
+        await fetchRoles();
+        toast.success(`Tạo vai trò "${created.name}" thành công.`);
       }
-      addRole(uppercaseName, roleForm.description);
-      toast.success(`Tạo vai trò "${uppercaseName}" thành công.`);
+      setIsRoleModalOpen(false);
+      // Reload from server to get consistent data
+      await fetchRoles();
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể lưu vai trò.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsRoleModalOpen(false);
   };
 
-  const handleDeleteRole = (id: string, name: string) => {
+  const triggerDeleteRole = (id: string, name: string) => {
     if (['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(name)) {
       toast.error('Không thể xóa các vai trò cốt lõi của hệ thống.');
       return;
     }
-    if (confirm(`Bạn có chắc chắn muốn xóa vai trò "${name}"? Hành động này sẽ thu hồi toàn bộ phân quyền của vai trò này.`)) {
-      deleteRole(id);
-      toast.success(`Đã xóa vai trò "${name}".`);
-    }
+    setConfirmAction({ type: 'ROLE', id, nameOrCode: name });
+    setConfirmOpen(true);
   };
 
   // ==========================================
@@ -256,7 +299,7 @@ export default function SettingsPage() {
     setIsPermModalOpen(true);
   };
 
-  const handleSavePermForm = (e: React.FormEvent) => {
+  const handleSavePermForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!permForm.name.trim() || !permForm.code.trim()) {
       toast.error('Vui lòng điền đầy đủ Tên và Mã quyền hạn.');
@@ -264,25 +307,64 @@ export default function SettingsPage() {
     }
 
     const uppercaseCode = permForm.code.trim().toUpperCase().replace(/\s+/g, '_');
-
-    if (editingPerm) {
-      updatePermission(editingPerm.id, permForm.name, uppercaseCode, permForm.description, permForm.category);
-      toast.success(`Cập nhật quyền "${uppercaseCode}" thành công.`);
-    } else {
-      if (permissionsList.some(p => p.code === uppercaseCode)) {
-        toast.error(`Mã quyền "${uppercaseCode}" đã tồn tại.`);
-        return;
+    setIsSubmitting(true);
+    try {
+      if (editingPerm) {
+        await rolePermissionService.updatePermission(editingPerm.id, {
+          name: permForm.name,
+          code: uppercaseCode,
+          category: permForm.category,
+          description: permForm.description,
+        });
+        updatePermission(editingPerm.id, permForm.name, uppercaseCode, permForm.description, permForm.category);
+        toast.success(`Cập nhật quyền "${uppercaseCode}" thành công.`);
+      } else {
+        await rolePermissionService.createPermission({
+          name: permForm.name,
+          code: uppercaseCode,
+          category: permForm.category,
+          description: permForm.description,
+        });
+        addPermission(permForm.name, uppercaseCode, permForm.description, permForm.category);
+        toast.success(`Tạo quyền "${uppercaseCode}" thành công.`);
       }
-      addPermission(permForm.name, uppercaseCode, permForm.description, permForm.category);
-      toast.success(`Tạo quyền "${uppercaseCode}" thành công.`);
+      setIsPermModalOpen(false);
+      await fetchPermissions();
+    } catch (error: any) {
+      toast.error(error.message || 'Không thể lưu quyền hạn.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsPermModalOpen(false);
+  };
+  const triggerDeletePerm = (id: string, code: string) => {
+    setConfirmAction({ type: 'PERMISSION', id, nameOrCode: code });
+    setConfirmOpen(true);
   };
 
-  const handleDeletePerm = (id: string, code: string) => {
-    if (confirm(`Bạn có chắc chắn muốn xóa quyền "${code}"? Quyền này sẽ bị loại bỏ khỏi ma trận phân quyền của tất cả vai trò.`)) {
-      deletePermission(id);
-      toast.success(`Đã xóa quyền "${code}".`);
+  const executeDeleteAction = async () => {
+    if (!confirmAction) return;
+    const { type, id, nameOrCode } = confirmAction;
+    setIsSubmitting(true);
+    try {
+      if (type === 'ROLE') {
+        await rolePermissionService.deleteRole(id);
+        deleteRole(id);
+        toast.success(`Đã xóa vai trò "${nameOrCode}".`);
+        await fetchRoles();
+      } else {
+        await rolePermissionService.deletePermission(id);
+        deletePermission(id);
+        toast.success(`Đã xóa quyền "${nameOrCode}".`);
+        await fetchPermissions();
+        // Also refresh matrix to reflect removed permission
+        await fetchMatrix();
+      }
+    } catch (error: any) {
+      toast.error(error.message || 'Lỗi thao tác xóa.');
+    } finally {
+      setIsSubmitting(false);
+      setConfirmOpen(false);
+      setConfirmAction(null);
     }
   };
 
@@ -841,13 +923,21 @@ export default function SettingsPage() {
                   </div>
                   <Button
                     onClick={handleSavePermissions}
-                    className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs shrink-0"
+                    disabled={isSubmitting || isLoadingRoles}
+                    className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs shrink-0 disabled:opacity-50"
                   >
-                    <Save className="h-4 w-4" /> Lưu cấu hình Phân quyền
+                    {isSubmitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình Phân quyền'}
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="overflow-x-auto p-0 pb-4">
+                {isLoadingRoles ? (
+                  <div className="flex items-center justify-center py-16 gap-3">
+                    <RefreshCw className="h-5 w-5 animate-spin text-indigo-500" />
+                    <span className="text-xs text-zinc-400 font-medium">Đang tải dữ liệu từ máy chủ...</span>
+                  </div>
+                ) : (
                 <table className="w-full min-w-[800px] border-collapse text-left text-xs leading-normal">
                   <thead>
                     <tr className="border-b border-zinc-200/60 dark:border-zinc-800 font-bold text-zinc-500 dark:text-zinc-400">
@@ -905,7 +995,8 @@ export default function SettingsPage() {
                       </React.Fragment>
                     ))}
                   </tbody>
-                </table>
+                 </table>
+                 )}
               </CardContent>
             </Card>
           )}
@@ -969,7 +1060,7 @@ export default function SettingsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                onClick={() => handleDeleteRole(role.id, role.name)}
+                                onClick={() => triggerDeleteRole(role.id, role.name)}
                                 className="h-7 w-7 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1046,7 +1137,7 @@ export default function SettingsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                onClick={() => handleDeletePerm(perm.id, perm.code)}
+                                onClick={() => triggerDeletePerm(perm.id, perm.code)}
                                 className="h-7 w-7 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1084,7 +1175,7 @@ export default function SettingsPage() {
                       id="roleName"
                       placeholder="Ví dụ: TECHNICAL_LEADER"
                       value={roleForm.name}
-                      disabled={editingRole !== null && ['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(editingRole.name)}
+                      disabled={isSubmitting || (editingRole !== null && ['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(editingRole.name))}
                       onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono uppercase"
                     />
@@ -1096,6 +1187,7 @@ export default function SettingsPage() {
                       id="roleDesc"
                       placeholder="Mô tả quyền hạn chức năng của vai trò trong hệ thống..."
                       value={roleForm.description}
+                      disabled={isSubmitting}
                       onChange={(e) => setRoleForm({ ...roleForm, description: e.target.value })}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs min-h-[80px]"
                     />
@@ -1106,6 +1198,7 @@ export default function SettingsPage() {
                   <Button 
                     type="button" 
                     variant="outline" 
+                    disabled={isSubmitting}
                     onClick={() => setIsRoleModalOpen(false)}
                     className="rounded-xl px-4 py-2 text-xs"
                   >
@@ -1113,9 +1206,11 @@ export default function SettingsPage() {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold"
+                    disabled={isSubmitting}
+                    className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold gap-1.5"
                   >
-                    Lưu cấu hình
+                    {isSubmitting && <RefreshCw className="h-3 w-3 animate-spin" />}
+                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -1145,6 +1240,7 @@ export default function SettingsPage() {
                         id="permName"
                         placeholder="Ví dụ: Xem hợp đồng"
                         value={permForm.name}
+                        disabled={isSubmitting}
                         onChange={(e) => setPermForm({ ...permForm, name: e.target.value })}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs"
                       />
@@ -1155,6 +1251,7 @@ export default function SettingsPage() {
                         id="permCode"
                         placeholder="Ví dụ: CONTRACT_VIEW"
                         value={permForm.code}
+                        disabled={isSubmitting}
                         onChange={(e) => setPermForm({ ...permForm, code: e.target.value })}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono uppercase"
                       />
@@ -1185,6 +1282,7 @@ export default function SettingsPage() {
                       id="permDesc"
                       placeholder="Mô tả mục đích và phạm vi ảnh hưởng của quyền hạn này..."
                       value={permForm.description}
+                      disabled={isSubmitting}
                       onChange={(e) => setPermForm({ ...permForm, description: e.target.value })}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs min-h-[60px]"
                     />
@@ -1195,6 +1293,7 @@ export default function SettingsPage() {
                   <Button 
                     type="button" 
                     variant="outline" 
+                    disabled={isSubmitting}
                     onClick={() => setIsPermModalOpen(false)}
                     className="rounded-xl px-4 py-2 text-xs"
                   >
@@ -1202,9 +1301,11 @@ export default function SettingsPage() {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold"
+                    disabled={isSubmitting}
+                    className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold gap-1.5"
                   >
-                    Lưu cấu hình
+                    {isSubmitting && <RefreshCw className="h-3 w-3 animate-spin" />}
+                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -1315,6 +1416,52 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Confirm Dialog Alert (Thay thế confirm bằng Radix UI Dialog tuyệt đẹp) */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-[400px] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
+          <DialogHeader className="space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400">
+              <ShieldAlert className="h-6 w-6" />
+            </div>
+            <DialogTitle className="text-center text-base font-bold text-zinc-900 dark:text-zinc-50">
+              {confirmAction?.type === 'ROLE' ? 'Xác nhận xóa vai trò' : 'Xác nhận xóa quyền hạn'}
+            </DialogTitle>
+            <DialogDescription className="text-center text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+              {confirmAction?.type === 'ROLE' ? (
+                <>
+                  Bạn có chắc chắn muốn xóa vai trò <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>? Hành động này sẽ thu hồi toàn bộ phân quyền của vai trò này lập tức.
+                </>
+              ) : (
+                <>
+                  Bạn có chắc chắn muốn xóa quyền hạn <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>? Quyền này sẽ bị loại bỏ khỏi ma trận phân quyền của tất cả vai trò.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-3 justify-center mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setConfirmOpen(false);
+                setConfirmAction(null);
+              }}
+              className="rounded-xl flex-1 text-xs font-semibold h-10 border-zinc-200 dark:border-zinc-800"
+            >
+              Hủy bỏ
+            </Button>
+            <Button
+              type="button"
+              onClick={executeDeleteAction}
+              className="rounded-xl flex-1 text-xs font-bold h-10 text-white bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600"
+            >
+              Xác nhận xóa
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

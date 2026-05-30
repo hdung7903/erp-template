@@ -3,6 +3,7 @@ package com.example.erp.modules.hrm.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,22 +14,41 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class OnboardEmployeeRequest {
+
     @NotBlank(message = "Họ và tên không được để trống")
+    @Pattern(
+        regexp = "^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ\\s']+$",
+        message = "Họ và tên chỉ chứa chữ cái, khoảng trắng và dấu nháy đơn"
+    )
     private String fullName;
 
     @NotBlank(message = "Email công ty không được để trống")
     @Email(message = "Email không đúng định dạng")
     private String email;
 
-    @NotBlank(message = "Số điện thoại không được để trống")
+    /**
+     * Số điện thoại — tùy chọn, nhưng nếu nhập thì phải đúng định dạng VN.
+     * Hỗ trợ: 0xxxxxxxxx hoặc +84xxxxxxxxx (đầu số 3, 5, 7, 8, 9).
+     */
+    @Pattern(
+        regexp = "^$|^(0|\\+84)(3|5|7|8|9)[0-9]{8}$",
+        message = "Số điện thoại không đúng định dạng (VD: 0987654321 hoặc +84987654321)"
+    )
     private String phone;
 
-    @NotBlank(message = "Số định danh (CCCD) không được để trống")
+    /**
+     * Số CCCD — tùy chọn, nhưng nếu nhập thì phải là 12 chữ số.
+     */
+    @Pattern(
+        regexp = "^$|^[0-9]{12}$",
+        message = "Số CCCD phải gồm đúng 12 chữ số"
+    )
     private String identityNumber;
 
     @NotNull(message = "Phòng ban không được để trống")
     private UUID departmentId;
 
+    @NotNull(message = "Cấp bậc không được để trống")
     private UUID levelId;
 
     @NotNull(message = "Ngày vào làm không được để trống")
@@ -36,11 +56,10 @@ public class OnboardEmployeeRequest {
 
     private List<String> skills;
 
-    @NotBlank(message = "Ngân hàng giao dịch không được để trống")
     private String bankName;
 
-    @NotBlank(message = "Số tài khoản ngân hàng không được để trống")
     private String bankAccount;
 
-    private String roleName; // E.g. ADMIN, HR_MANAGER, PROJECT_MANAGER, DEVELOPER
+    @NotBlank(message = "Chức vụ không được để trống")
+    private String roleName;
 }
