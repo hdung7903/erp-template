@@ -92,6 +92,20 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
         });
       }
 
+      // Automatically log out and redirect to login if session has expired or token is invalid
+      if (response.status === 401) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('erp_auth_token');
+          localStorage.removeItem('erp_refresh_token');
+          localStorage.removeItem('erp_mock_role');
+          localStorage.removeItem('erp_user_session');
+          
+          if (!window.location.pathname.startsWith('/auth/')) {
+            window.location.href = '/auth/login?expired=true';
+          }
+        }
+      }
+
       throw new ApiError(errorMessage, response.status, errorData);
     }
 
