@@ -7,6 +7,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 export interface ApiOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
   showErrorToast?: boolean; // Option to show toast on error
+  _isRetry?: boolean; // Custom flag to prevent infinite loops on token refresh
 }
 
 export class ApiError extends Error {
@@ -85,7 +86,10 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
         }
       }
 
-      if (showErrorToast) {
+      const hasRefreshToken = typeof window !== 'undefined' ? !!localStorage.getItem('erp_refresh_token') : false;
+      const willAttemptRefresh = response.status === 401 && endpoint !== '/api/auth/refresh-token' && !options._isRetry && hasRefreshToken;
+
+      if (showErrorToast && !willAttemptRefresh) {
         toast.error('Lỗi API', {
           description: errorMessage,
           duration: 5000,
@@ -93,7 +97,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       }
 
       // Automatically attempt to refresh access token if it is expired (401)
-      if (response.status === 401 && endpoint !== '/api/auth/refresh-token') {
+      if (response.status === 401 && endpoint !== '/api/auth/refresh-token' && !options._isRetry) {
         const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('erp_refresh_token') : null;
         if (refreshToken) {
           try {
@@ -123,6 +127,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
               return await apiFetch<T>(endpoint, {
                 ...options,
                 headers: retriedHeaders,
+                _isRetry: true,
               });
             }
           } catch (refreshErr) {
