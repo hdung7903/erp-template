@@ -92,8 +92,45 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
         });
       }
 
-      // Automatically log out and redirect to login if session has expired or token is invalid
-      if (response.status === 401) {
+      // Automatically attempt to refresh access token if it is expired (401)
+      if (response.status === 401 && endpoint !== '/api/auth/refresh-token') {
+        const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('erp_refresh_token') : null;
+        if (refreshToken) {
+          try {
+            // Attempt to call backend refresh token REST API
+            const refreshResponse = await fetch(`${API_BASE_URL}/api/auth/refresh-token`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ refreshToken }),
+            });
+
+            if (refreshResponse.ok) {
+              const refreshData = await refreshResponse.json();
+              
+              // Persist renewed tokens in localStorage
+              localStorage.setItem('erp_auth_token', refreshData.accessToken);
+              localStorage.setItem('erp_refresh_token', refreshData.refreshToken);
+              localStorage.setItem('erp_mock_role', refreshData.role);
+              
+              // Clone headers and retry the original apiFetch call with the new token
+              const retriedHeaders = {
+                ...headers,
+                'Authorization': `Bearer ${refreshData.accessToken}`,
+              };
+              
+              return await apiFetch<T>(endpoint, {
+                ...options,
+                headers: retriedHeaders,
+              });
+            }
+          } catch (refreshErr) {
+            console.error('Không thể tự động gia hạn token:', refreshErr);
+          }
+        }
+
+        // If refresh fails or no refresh token is present, clear session and force redirect to login
         if (typeof window !== 'undefined') {
           localStorage.removeItem('erp_auth_token');
           localStorage.removeItem('erp_refresh_token');
