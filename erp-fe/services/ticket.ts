@@ -1,0 +1,110 @@
+'use client';
+
+import { apiFetch } from '@/lib/api-client';
+
+export interface PageResponse<T> {
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number;
+}
+
+export interface TicketCommentDto {
+  id: string;
+  senderName: string;
+  senderEmail: string;
+  content: string;
+  createdAt: string; // ISO DateTime
+}
+
+export interface TicketTimelineDto {
+  id: string;
+  title: string;
+  description?: string;
+  status: string;
+  createdAt: string; // ISO DateTime
+}
+
+export interface TicketDto {
+  id: string;
+  title: string;
+  description?: string;
+  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
+  creatorName: string;
+  creatorEmail: string;
+  assigneeName?: string;
+  assigneeEmail?: string;
+  createdAt: string; // ISO DateTime
+  updatedAt: string; // ISO DateTime
+
+  // Account Request details
+  accountAction?: 'CREATE' | 'LOCK';
+  targetFullName?: string;
+  targetEmail?: string;
+  targetRole?: string;
+  targetSystemRole?: string;
+  targetLevel?: string;
+  targetUserId?: string;
+
+  comments: TicketCommentDto[];
+  timeline: TicketTimelineDto[];
+}
+
+export interface CreateTicketRequest {
+  title: string;
+  description?: string;
+  category: string;
+  priority?: string;
+  accountAction?: string;
+  targetFullName?: string;
+  targetEmail?: string;
+  targetRole?: string;
+  targetSystemRole?: string;
+  targetLevel?: string;
+  targetUserId?: string;
+}
+
+export interface UpdateTicketStatusRequest {
+  status: string;
+  assigneeId?: string;
+  comment?: string;
+}
+
+export const ticketService = {
+  createTicket: (request: CreateTicketRequest) => {
+    return apiFetch<TicketDto>('/api/tickets', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  },
+
+  getTickets: (status?: string, category?: string, page: number = 0, size: number = 10) => {
+    return apiFetch<PageResponse<TicketDto>>('/api/tickets', {
+      method: 'GET',
+      params: { status, category, page, size },
+    });
+  },
+
+  getTicketDetail: (id: string) => {
+    return apiFetch<TicketDto>(`/api/tickets/${id}`, {
+      method: 'GET',
+    });
+  },
+
+  updateTicketStatus: (id: string, request: UpdateTicketStatusRequest) => {
+    return apiFetch<TicketDto>(`/api/tickets/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    });
+  },
+
+  addComment: (id: string, content: string) => {
+    return apiFetch<TicketCommentDto>(`/api/tickets/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+  },
+};

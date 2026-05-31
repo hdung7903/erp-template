@@ -45,6 +45,7 @@ import {
 import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
 import { employeeService } from '@/services/hrm';
+import { ticketService, TicketDto } from '@/services/ticket';
 
 // ==========================================
 // INTERFACES DEFINITIONS
@@ -448,28 +449,73 @@ export default function TicketsPage() {
   // Submitting state
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // 2. LOAD/SAVE FROM LOCALSTORAGE
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('erp_system_tickets');
-      if (stored) {
-        try {
-          setTickets(JSON.parse(stored));
-        } catch (e) {
-          console.error(e);
-          setTickets(INITIAL_TICKETS);
-        }
-      } else {
-        localStorage.setItem('erp_system_tickets', JSON.stringify(INITIAL_TICKETS));
-        setTickets(INITIAL_TICKETS);
-      }
-    }
-  }, []);
+  const [totalTicketsCount, setTotalTicketsCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const saveTickets = (updatedTickets: Ticket[]) => {
-    setTickets(updatedTickets);
-    localStorage.setItem('erp_system_tickets', JSON.stringify(updatedTickets));
+  // Helper mapper to convert backend DTO to frontend Ticket format
+  const mapDtoToTicket = (dto: any): Ticket => {
+    return {
+      id: dto.id,
+      title: dto.title,
+      category: dto.category,
+      priority: dto.priority,
+      status: dto.status,
+      description: dto.description || '',
+      creatorName: dto.creatorName,
+      creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+      creatorRole: 'STAFF',
+      creatorEmail: dto.creatorEmail,
+      assigneeName: dto.assigneeName || undefined,
+      assigneeAvatar: dto.assigneeName ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150" : undefined,
+      createdAt: dto.createdAt,
+      accountAction: dto.accountAction || undefined,
+      targetFullName: dto.targetFullName || undefined,
+      targetEmail: dto.targetEmail || undefined,
+      targetRole: dto.targetRole || undefined,
+      targetSystemRole: dto.targetSystemRole || undefined,
+      targetLevel: dto.targetLevel || undefined,
+      targetUserId: dto.targetUserId || undefined,
+      comments: (dto.comments || []).map((c: any) => ({
+        id: c.id,
+        senderName: c.senderName,
+        senderAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
+        senderRole: 'USER',
+        content: c.content,
+        createdAt: c.createdAt
+      })),
+      timeline: (dto.timeline || []).map((t: any) => ({
+        id: t.id,
+        title: t.title,
+        description: t.description || '',
+        time: t.createdAt,
+        status: t.status
+      }))
+    };
   };
+
+  const loadTickets = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await ticketService.getTickets(
+        undefined,
+        categoryFilter === 'ALL' ? undefined : categoryFilter,
+        currentPage - 1,
+        pageSize
+      );
+      
+      const mapped = res.content.map(mapDtoToTicket);
+      setTickets(mapped);
+      setTotalTicketsCount(res.totalElements);
+    } catch (err) {
+      console.error('Không thể tải danh sách tickets', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [categoryFilter, currentPage, pageSize]);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
 
   useEffect(() => {
     const fetchEmployeesList = async () => {
@@ -485,33 +531,8 @@ export default function TicketsPage() {
     }
   }, [isCreateOpen, isDetailOpen]);
 
-  // 3. ROLE-BASED FILTERING FOR TICKETS VIEW
-  const getRoleFilteredTickets = () => {
-    if (isAdmin) return tickets;
-    return tickets.filter(t => t.creatorEmail === (user?.email || 'hung.nguyen@acme.com'));
-  };
-
-  // 4. APPLY SEARCH AND FILTER
-  const getFilteredTickets = () => {
-    const roleFiltered = getRoleFilteredTickets();
-    return roleFiltered.filter((ticket) => {
-      const matchesSearch = ticket.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            ticket.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            ticket.description.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesCategory = categoryFilter === 'ALL' || ticket.category === categoryFilter;
-      const matchesPriority = priorityFilter === 'ALL' || ticket.priority === priorityFilter;
-
-      return matchesSearch && matchesCategory && matchesPriority;
-    });
-  };
-
-  const filteredTickets = getFilteredTickets();
-
-  const paginatedTickets = filteredTickets.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
+  const filteredTickets = tickets;
+  const paginatedTickets = tickets;
 
   // 5. EVENT HANDLERS
   const handleCreateTicket = async (e: React.FormEvent) => {
@@ -555,55 +576,25 @@ export default function TicketsPage() {
 
     try {
       setIsSubmitting(true);
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 800));
-
-      const newTicketId = `TCK-${Math.floor(1000 + Math.random() * 9000)}`;
-      const assigneeDetails = newAssignee !== 'UNASSIGNED' ? {
-        assigneeName: newAssignee === 'MINH' ? 'Phạm Văn Minh' : 'Nguyễn Hoàng Nam',
-        assigneeAvatar: newAssignee === 'MINH' 
-          ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150"
-          : "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"
-      } : {};
-
-      const accountDetails = newCategory === 'ACCOUNT_REQUEST' ? {
-        accountAction,
-        targetFullName: accountAction === 'CREATE' ? targetFullName.trim() : (employeesList.find(e => e.id === targetUserId)?.fullName || ''),
-        targetEmail: accountAction === 'CREATE' ? targetEmail.trim() : undefined,
-        targetRole: accountAction === 'CREATE' ? targetRole : undefined,
-        targetSystemRole: accountAction === 'CREATE' ? targetSystemRole : undefined,
-        targetLevel: accountAction === 'CREATE' ? targetLevel : undefined,
-        targetUserId: accountAction === 'LOCK' ? targetUserId : undefined,
-      } : {};
-
-      const newTicketItem: Ticket = {
-        id: newTicketId,
-        title: title,
+      
+      const payload: any = {
+        title,
+        description: desc,
         category: newCategory,
         priority: newPriority,
-        status: 'NEW',
-        description: desc,
-        creatorName: user?.fullName || 'Nguyễn Văn Hùng',
-        creatorAvatar: user?.avatarUrl || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-        creatorRole: currentRole || 'DEVELOPER',
-        creatorEmail: user?.email || 'hung.nguyen@acme.com',
-        ...assigneeDetails,
-        ...accountDetails,
-        createdAt: new Date().toISOString(),
-        comments: [],
-        timeline: [
-          {
-            id: `tl-new-${Date.now()}`,
-            title: newCategory === 'ACCOUNT_REQUEST' ? "Khởi tạo yêu cầu tài khoản" : "Khởi tạo yêu cầu hỗ trợ",
-            description: `Yêu cầu đã được tạo thành công bởi ${user?.fullName || 'Trần Thị Bích'}.`,
-            time: new Date().toISOString(),
-            status: "NEW"
-          }
-        ]
       };
 
-      const updated = [newTicketItem, ...tickets];
-      saveTickets(updated);
+      if (newCategory === 'ACCOUNT_REQUEST') {
+        payload.accountAction = accountAction;
+        payload.targetFullName = accountAction === 'CREATE' ? targetFullName.trim() : (employeesList.find(e => e.id === targetUserId)?.fullName || '');
+        payload.targetEmail = accountAction === 'CREATE' ? targetEmail.trim() : undefined;
+        payload.targetRole = accountAction === 'CREATE' ? targetRole : undefined;
+        payload.targetSystemRole = accountAction === 'CREATE' ? targetSystemRole : undefined;
+        payload.targetLevel = accountAction === 'CREATE' ? targetLevel : undefined;
+        payload.targetUserId = accountAction === 'LOCK' ? targetUserId : undefined;
+      }
+
+      const res = await ticketService.createTicket(payload);
       
       setNewTitle('');
       setNewCategory('SOFTWARE');
@@ -615,118 +606,79 @@ export default function TicketsPage() {
       setTargetUserId('');
       setIsCreateOpen(false);
 
-      toast.success(`Khởi tạo Ticket ${newTicketId} thành công! Quản trị viên đã được thông báo.`);
+      toast.success(`Khởi tạo Ticket ${res.id} thành công! Quản trị viên đã được thông báo.`);
+      loadTickets();
     } catch (err) {
-      toast.error('Có lỗi xảy ra khi tạo Ticket.');
+      // Error is already toasted by apiFetch
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentContent.trim() || !selectedTicket) return;
 
-    const newComment: Comment = {
-      id: `c-new-${Date.now()}`,
-      senderName: user?.fullName || 'Nguyễn Văn Hùng',
-      senderAvatar: user?.avatarUrl || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-      senderRole: isAdmin ? 'IT SUPPORT' : (currentRole || 'MEMBER'),
-      content: commentContent.trim(),
-      createdAt: new Date().toISOString()
-    };
-
-    const updatedTickets = tickets.map((t) => {
-      if (t.id === selectedTicket.id) {
-        const newComments = [...t.comments, newComment];
-        const newTimelineEvent: TimelineEvent = {
-          id: `tl-c-${Date.now()}`,
-          title: "Gửi phản hồi mới",
-          description: `${newComment.senderName} (${newComment.senderRole}) đã bình luận thảo luận lỗi.`,
-          time: new Date().toISOString(),
-          status: t.status
-        };
-        const updatedTicket = {
-          ...t,
-          comments: newComments,
-          timeline: [...t.timeline, newTimelineEvent]
-        };
-        setSelectedTicket(updatedTicket);
-        return updatedTicket;
-      }
-      return t;
-    });
-
-    saveTickets(updatedTickets);
-    setCommentContent('');
-    toast.success('Gửi phản hồi trao đổi lỗi thành công.');
+    try {
+      setIsSubmitting(true);
+      await ticketService.addComment(selectedTicket.id, commentContent.trim());
+      setCommentContent('');
+      
+      // Reload ticket detail to fetch real comments & timeline
+      const detailed = await ticketService.getTicketDetail(selectedTicket.id);
+      setSelectedTicket(mapDtoToTicket(detailed));
+      toast.success('Gửi phản hồi trao đổi lỗi thành công.');
+      loadTickets();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleUpdateStatus = (newStatus: Ticket['status']) => {
+  const handleUpdateStatus = async (newStatus: Ticket['status']) => {
     if (!selectedTicket) return;
 
-    const statusTranslations = {
-      NEW: 'Mới tiếp nhận',
-      IN_PROGRESS: 'Đang xử lý',
-      RESOLVED: 'Đã giải quyết',
-      CLOSED: 'Đã đóng yêu cầu'
-    };
-
-    const updatedTickets = tickets.map((t) => {
-      if (t.id === selectedTicket.id) {
-        const newTimelineEvent: TimelineEvent = {
-          id: `tl-s-${Date.now()}`,
-          title: `Chuyển trạng thái: ${statusTranslations[newStatus]}`,
-          description: `Trạng thái yêu cầu đã được thay đổi bởi Admin/Kỹ thuật viên sang ${statusTranslations[newStatus]}.`,
-          time: new Date().toISOString(),
-          status: newStatus
-        };
-        const updatedTicket = {
-          ...t,
-          status: newStatus,
-          timeline: [...t.timeline, newTimelineEvent]
-        };
-        setSelectedTicket(updatedTicket);
-        return updatedTicket;
-      }
-      return t;
-    });
-
-    saveTickets(updatedTickets);
-    toast.success(`Đã cập nhật trạng thái Ticket sang: ${statusTranslations[newStatus]}.`);
+    try {
+      setIsSubmitting(true);
+      const res = await ticketService.updateTicketStatus(selectedTicket.id, {
+        status: newStatus,
+        comment: `Thay đổi trạng thái sang ${newStatus}`
+      });
+      
+      setSelectedTicket(mapDtoToTicket(res));
+      toast.success(`Đã cập nhật trạng thái Ticket sang: ${newStatus}.`);
+      loadTickets();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleAssignIT = (itUser: string) => {
+  const handleAssignIT = async (itUser: string) => {
     if (!selectedTicket) return;
 
-    const name = itUser === 'MINH' ? 'Phạm Văn Minh' : 'Nguyễn Hoàng Nam';
-    const avatar = itUser === 'MINH'
-      ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150"
-      : "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150";
+    const itUserId = itUser === 'MINH' 
+      ? '33333333-3333-3333-3333-333333333333' 
+      : '44444444-4444-4444-4444-444444444444'; // Dummy or actual user id
 
-    const updatedTickets = tickets.map((t) => {
-      if (t.id === selectedTicket.id) {
-        const newTimelineEvent: TimelineEvent = {
-          id: `tl-a-${Date.now()}`,
-          title: "Phân công kỹ thuật viên",
-          description: `Kỹ thuật viên ${name} được chỉ định phụ trách hỗ trợ chính lỗi này.`,
-          time: new Date().toISOString(),
-          status: t.status
-        };
-        const updatedTicket = {
-          ...t,
-          assigneeName: name,
-          assigneeAvatar: avatar,
-          timeline: [...t.timeline, newTimelineEvent]
-        };
-        setSelectedTicket(updatedTicket);
-        return updatedTicket;
-      }
-      return t;
-    });
-
-    saveTickets(updatedTickets);
-    toast.success(`Đã gán kỹ thuật viên ${name} xử lý lỗi này.`);
+    try {
+      setIsSubmitting(true);
+      const res = await ticketService.updateTicketStatus(selectedTicket.id, {
+        status: selectedTicket.status,
+        assigneeId: itUserId,
+        comment: `Đã phân công xử lý cho kỹ thuật viên.`
+      });
+      
+      setSelectedTicket(mapDtoToTicket(res));
+      toast.success(`Đã gán kỹ thuật viên xử lý yêu cầu này.`);
+      loadTickets();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleApproveAccountTicket = async (ticket: Ticket) => {
@@ -734,75 +686,38 @@ export default function TicketsPage() {
 
     try {
       setIsSubmitting(true);
-      if (ticket.accountAction === 'CREATE') {
-        const targetLevelStr = ticket.targetLevel || 'Junior Developer';
-        const levelId = LEVEL_MAPPING[targetLevelStr] || 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
-        const systemRole = ticket.targetSystemRole || 'DEVELOPER';
-        const departmentId = DEPT_MAPPING[systemRole] || '22222222-2222-2222-2222-222222222222';
-        
-        await employeeService.onboardEmployee({
-          fullName: ticket.targetFullName || 'Chưa rõ họ tên',
-          email: ticket.targetEmail || 'new.employee@company.com',
-          phone: '0987654321',
-          identityNumber: '123456789012',
-          departmentId,
-          levelId,
-          joinDate: new Date().toISOString().split('T')[0],
-          skills: ['Office Suite', 'Collaboration'],
-          bankName: 'Techcombank',
-          bankAccount: '999999999',
-          roleName: ticket.targetRole || 'Software Engineer',
-        });
-        
-        toast.success(`Duyệt thành công! Nhân sự mới ${ticket.targetFullName} đã được tạo tài khoản & onboard trên database.`);
-      } else {
-        if (ticket.targetUserId) {
-          await employeeService.updateEmployeeStatus(ticket.targetUserId, 'INACTIVE');
-        }
-        toast.success(`Đã thực hiện khóa tài khoản hệ thống của nhân sự mã ${ticket.targetUserId} thành công.`);
-      }
-
-      const updatedTickets = tickets.map((t) => {
-        if (t.id === ticket.id) {
-          const newTimelineEvent: TimelineEvent = {
-            id: `tl-approved-${Date.now()}`,
-            title: ticket.accountAction === 'CREATE' ? "Đã phê duyệt & Cấp tài khoản" : "Đã phê duyệt & Khóa tài khoản",
-            description: ticket.accountAction === 'CREATE'
-              ? `Admin phê duyệt yêu cầu cấp tài khoản và kích hoạt tài khoản thành công.`
-              : `Admin phê duyệt yêu cầu khóa tài khoản của nhân viên mã ${ticket.targetUserId} thành công.`,
-            time: new Date().toISOString(),
-            status: "RESOLVED"
-          };
-          const updated = {
-            ...t,
-            status: 'RESOLVED' as const,
-            timeline: [...t.timeline, newTimelineEvent]
-          };
-          setSelectedTicket(updated);
-          return updated;
-        }
-        return t;
+      // Auto-Provisioning / Locking is executed dynamically at backend when status changes to RESOLVED!
+      const res = await ticketService.updateTicketStatus(ticket.id, {
+        status: 'RESOLVED',
+        comment: ticket.accountAction === 'CREATE' 
+          ? 'Admin phê duyệt yêu cầu cấp tài khoản. Hệ thống tự động khởi tạo tài khoản và gửi email chào mừng.'
+          : 'Admin phê duyệt yêu cầu khóa tài khoản. Hệ thống tự động vô hiệu hóa quyền truy cập.'
       });
-
-      saveTickets(updatedTickets);
+      
+      setSelectedTicket(mapDtoToTicket(res));
+      toast.success('Duyệt ticket và kích hoạt luồng tự động hóa thành công!');
+      loadTickets();
     } catch (error: any) {
       console.error(error);
-      toast.error(error.message || 'Lỗi xử lý phê duyệt tài khoản.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const openTicketDetails = (ticket: Ticket) => {
-    setSelectedTicket(ticket);
-    setIsDetailOpen(true);
+  const openTicketDetails = async (ticket: Ticket) => {
+    try {
+      const detailed = await ticketService.getTicketDetail(ticket.id);
+      setSelectedTicket(mapDtoToTicket(detailed));
+      setIsDetailOpen(true);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const getTicketStats = () => {
-    const roleFiltered = getRoleFilteredTickets();
-    const active = roleFiltered.filter(t => t.status === 'NEW' || t.status === 'IN_PROGRESS').length;
-    const resolved = roleFiltered.filter(t => t.status === 'RESOLVED').length;
-    const total = roleFiltered.length;
+    const active = tickets.filter(t => t.status === 'NEW' || t.status === 'IN_PROGRESS').length;
+    const resolved = tickets.filter(t => t.status === 'RESOLVED').length;
+    const total = totalTicketsCount;
     return { active, resolved, total };
   };
 

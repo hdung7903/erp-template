@@ -36,13 +36,17 @@ interface CalendarEvent {
   participants: number;
 }
 
+import { calendarService, EventDto } from '@/services/calendar';
+
 export default function CalendarPage() {
   const [open, setOpen] = useState(false);
   const [selectedRoomFilter, setSelectedRoomFilter] = useState('ALL');
   const [currentMonth, setCurrentMonth] = useState('2026-06');
   const [selectedDate, setSelectedDate] = useState('2026-06-01');
   const [upcomingViewMode, setUpcomingViewMode] = useState<'DAY' | 'ALL'>('DAY');
-  const [selectedDetailEvent, setSelectedDetailEvent] = useState<CalendarEvent | null>(null);
+  const [selectedDetailEvent, setSelectedDetailEvent] = useState<any | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -53,98 +57,82 @@ export default function CalendarPage() {
   const [participants, setParticipants] = useState('5');
 
   // State for events
-  const [events, setEvents] = useState<CalendarEvent[]>([
-    {
-      id: 'e1',
-      title: 'Họp Daily Standup Sprint 6',
-      type: 'PROJECT_MEETING',
-      room: 'Phòng họp A',
-      date: '2026-06-01',
-      time: '09:00 - 09:30',
-      participants: 6,
-    },
-    {
-      id: 'e2',
-      title: 'Workshop: Giới thiệu Antigravity AI SDK',
-      type: 'COMPANY_EVENT',
-      room: 'Hội trường Lớn',
-      date: '2026-06-03',
-      time: '14:00 - 16:00',
-      participants: 40,
-    },
-    {
-      id: 'e3',
-      title: 'Review Dự án & Demo Sprint 5',
-      type: 'PROJECT_MEETING',
-      room: 'Phòng họp B',
-      date: '2026-06-01',
-      time: '10:00 - 11:30',
-      participants: 8,
-    },
-    {
-      id: 'e4',
-      title: 'Họp khẩn cấp: Review Pipeline AWS',
-      type: 'PROJECT_MEETING',
-      room: 'Phòng họp A',
-      date: '2026-06-01',
-      time: '14:00 - 14:30',
-      participants: 4,
-    },
-    {
-      id: 'e5',
-      title: 'Thảo luận UI/UX Figma Review',
-      type: 'PERSONAL',
-      room: 'Phòng họp B',
-      date: '2026-06-01',
-      time: '16:00 - 17:00',
-      participants: 3,
-    },
-  ]);
+  const [events, setEvents] = useState<any[]>([]);
 
-  const handleBooking = (e: React.FormEvent) => {
+  // Load events from database via API
+  const loadEvents = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const [year, month] = currentMonth.split('-').map(Number);
+      const startStr = `${year}-${month < 10 ? '0' + month : month}-01T00:00:00`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const endStr = `${year}-${month < 10 ? '0' + month : month}-${lastDay < 10 ? '0' + lastDay : lastDay}T23:59:59`;
+
+      const data = await calendarService.getEvents(startStr, endStr, selectedRoomFilter);
+      
+      const mapped = data.map(evt => {
+        const startT = evt.startTime.split('T')[1].substring(0, 5);
+        const endT = evt.endTime.split('T')[1].substring(0, 5);
+        return {
+          id: evt.id,
+          title: evt.title,
+          type: evt.eventType,
+          room: evt.location || 'Phòng họp A',
+          date: evt.startTime.split('T')[0],
+          time: `${startT} - ${endT}`,
+          participants: evt.participants ? evt.participants.length : 1,
+          description: evt.description
+        };
+      });
+
+      setEvents(mapped);
+    } catch (err) {
+      console.error('Failed to load events', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentMonth, selectedRoomFilter]);
+
+  // Fetch events when month or room filter changes
+  React.useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
+
+  const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !date || !time) {
       toast.error('Vui lòng điền đầy đủ tiêu đề, ngày họp và giờ họp.');
       return;
     }
 
-    // CHECK CONFLICT
-    const hasConflict = events.some(
-      (evt) =>
-        evt.date === date &&
-        evt.room === room &&
-        ((evt.time.includes('10:00') && time.includes('10:00')) ||
-          (evt.time.includes('09:00') && time.includes('09:00')))
-    );
+    const [startHour, endHour] = time.split(' - ');
+    const startTime = `${date}T${startHour}:00`;
+    const endTime = `${date}T${endHour}:00`;
 
-    if (hasConflict) {
-      toast.error(
-        `Không thể đặt lịch: Đã phát hiện TRÙNG LỊCH họp tại ${room} vào khung giờ ${time} ngày ${date}! Vui lòng đổi phòng hoặc thay đổi thời gian.`,
-        {
-          duration: 6000,
-          icon: <ShieldAlert className="h-5 w-5 text-rose-500 animate-bounce" />,
-        }
-      );
-      return;
+    try {
+      setIsSubmitting(true);
+      await calendarService.createEvent({
+        title,
+        description: 'Thảo luận tiến độ dự án, đồng bộ các phân hệ Agile Sprint Planning.',
+        location: room,
+        eventType,
+        startTime,
+        endTime,
+        participantIds: []
+      });
+
+      toast.success('Đặt phòng và đặt lịch họp thành công!', {
+        icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" />,
+      });
+
+      setOpen(false);
+      setTitle('');
+      loadEvents(); // Reload actual database events
+    } catch (err: any) {
+      // Error is already toasted by apiFetch
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const newEvent: CalendarEvent = {
-      id: `e-${Math.random().toString(36).substr(2, 9)}`,
-      title,
-      type: eventType,
-      room,
-      date,
-      time,
-      participants: parseInt(participants) || 2,
-    };
-
-    setEvents((prev) => [...prev, newEvent]);
-    setOpen(false);
-    toast.success('Đặt phòng và đặt lịch họp thành công!', {
-      icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" />,
-    });
-
-    setTitle('');
   };
 
   const getEventBadge = (type: CalendarEvent['type']) => {
@@ -616,10 +604,13 @@ export default function CalendarPage() {
               <div className="flex justify-between gap-3 border-t border-zinc-900/60 pt-4 mt-2">
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setEvents(prev => prev.filter(e => e.id !== selectedDetailEvent.id));
-                    setSelectedDetailEvent(null);
-                    toast.success("Đã hủy lịch họp thành công!");
+                  onClick={async () => {
+                    try {
+                      await calendarService.deleteEvent(selectedDetailEvent.id);
+                      toast.success("Đã hủy lịch họp thành công!");
+                      setSelectedDetailEvent(null);
+                      loadEvents();
+                    } catch (err) {}
                   }}
                   className="rounded-xl px-4 text-xxs h-9 bg-rose-950/20 text-rose-400 border-rose-900/50 hover:bg-rose-900/30 font-bold transition-all border"
                 >
