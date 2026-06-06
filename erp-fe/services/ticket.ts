@@ -48,6 +48,8 @@ export interface TicketDto {
   targetSystemRole?: string;
   targetLevel?: string;
   targetUserId?: string;
+  fileUrl?: string;
+  fileName?: string;
 
   comments: TicketCommentDto[];
   timeline: TicketTimelineDto[];
@@ -65,6 +67,8 @@ export interface CreateTicketRequest {
   targetSystemRole?: string;
   targetLevel?: string;
   targetUserId?: string;
+  fileUrl?: string;
+  fileName?: string;
 }
 
 export interface UpdateTicketStatusRequest {
@@ -105,6 +109,15 @@ export const ticketService = {
     return apiFetch<TicketCommentDto>(`/api/tickets/${id}/comments`, {
       method: 'POST',
       body: JSON.stringify({ content }),
+    });
+  },
+
+  uploadFile: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<{ fileUrl: string; fileName: string }>('/api/tickets/upload', {
+      method: 'POST',
+      body: formData,
     });
   },
 };

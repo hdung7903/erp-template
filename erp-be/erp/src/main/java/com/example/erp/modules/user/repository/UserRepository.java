@@ -10,4 +10,6 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
     Optional<User> findByEmail(String email);
+    long countByStatus(String status);
+    java.util.List<User> findByRole_NameIn(java.util.Collection<String> roleNames);
 }

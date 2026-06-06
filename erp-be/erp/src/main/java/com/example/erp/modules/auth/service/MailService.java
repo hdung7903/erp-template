@@ -6,11 +6,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import com.example.erp.modules.setting.service.SystemConfigService;
+
+import java.util.Properties;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +23,7 @@ public class MailService {
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
+    private final SystemConfigService systemConfigService;
 
     @Value("${spring.mail.username:noreply@erp.com}")
     private String fromEmail;
@@ -28,6 +33,46 @@ public class MailService {
 
     @Value("${app.company-name:ERP Company}")
     private String companyName;
+
+    /**
+     * Builds a mail sender from the runtime `smtp_*` system settings when configured;
+     * otherwise falls back to the Spring-configured default sender (application.properties).
+     */
+    private JavaMailSender resolveMailSender() {
+        String host = systemConfigService.getConfigValue("smtp_host");
+        if (host == null || host.isBlank()) {
+            return mailSender;
+        }
+        JavaMailSenderImpl impl = new JavaMailSenderImpl();
+        impl.setHost(host.trim());
+
+        String port = systemConfigService.getConfigValue("smtp_port");
+        if (port != null && !port.isBlank()) {
+            try { impl.setPort(Integer.parseInt(port.trim())); } catch (NumberFormatException ignored) {}
+        }
+        String user = systemConfigService.getConfigValue("smtp_user");
+        String pass = systemConfigService.getConfigValue("smtp_pass");
+        if (user != null) impl.setUsername(user.trim());
+        if (pass != null) impl.setPassword(pass);
+
+        Properties props = impl.getJavaMailProperties();
+        props.put("mail.transport.protocol", "smtp");
+        props.put("mail.smtp.auth", "true");
+        String secure = systemConfigService.getConfigValue("smtp_secure");
+        if ("SSL_TLS".equalsIgnoreCase(secure)) {
+            props.put("mail.smtp.ssl.enable", "true");
+        } else if ("NONE".equalsIgnoreCase(secure)) {
+            props.put("mail.smtp.auth", "false");
+        } else {
+            props.put("mail.smtp.starttls.enable", "true");
+        }
+        return impl;
+    }
+
+    private String resolveFromAddress() {
+        String user = systemConfigService.getConfigValue("smtp_user");
+        return (user != null && !user.isBlank()) ? user.trim() : fromEmail;
+    }
 
     // ─── OTP Email ────────────────────────────────────────────────────────────
 
@@ -41,14 +86,15 @@ public class MailService {
 
             String htmlContent = templateEngine.process("otp-email", context);
 
-            MimeMessage message = mailSender.createMimeMessage();
+            JavaMailSender sender = resolveMailSender();
+            MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail);
+            helper.setFrom(resolveFromAddress());
             helper.setTo(to);
             helper.setSubject("Mã xác nhận (OTP) đặt lại mật khẩu");
             helper.setText(htmlContent, true);
 
-            mailSender.send(message);
+            sender.send(message);
             log.info("OTP email sent to {}", to);
         } catch (Exception e) {
             log.error("Failed to send OTP email to {}: {}", to, e.getMessage());
@@ -85,14 +131,15 @@ public class MailService {
 
             String htmlContent = templateEngine.process("welcome-employee", context);
 
-            MimeMessage message = mailSender.createMimeMessage();
+            JavaMailSender sender = resolveMailSender();
+            MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail);
+            helper.setFrom(resolveFromAddress());
             helper.setTo(to);
             helper.setSubject("[ERP] Chào mừng " + fullName + " — Thông tin đăng nhập tài khoản");
             helper.setText(htmlContent, true);
 
-            mailSender.send(message);
+            sender.send(message);
             log.info("Welcome email sent to new employee: {}", to);
         } catch (Exception e) {
             // Log lỗi nhưng không throw để không fail toàn bộ onboarding nếu SMTP chưa config

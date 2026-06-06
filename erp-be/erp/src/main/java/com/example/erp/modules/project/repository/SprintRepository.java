@@ -7,4 +7,6 @@ import java.util.UUID;
 
 @Repository
 public interface SprintRepository extends JpaRepository<Sprint, UUID> {
+    java.util.List<Sprint> findByProjectId(UUID projectId);
+    java.util.Optional<Sprint> findFirstByProjectIdAndStatus(UUID projectId, String status);
 }

@@ -51,6 +51,7 @@ import {
 import { toast } from 'sonner';
 import { Role, Permission } from '@/types/user';
 import { rolePermissionService } from '@/services/role-permission';
+import { settingsService } from '@/services/settings';
 
 export default function SettingsPage() {
   const { 
@@ -142,6 +143,31 @@ export default function SettingsPage() {
         }
       }
     }
+  }, [isAdmin]);
+
+  // Load system configs from backend (source of truth) for admins
+  useEffect(() => {
+    if (!isAdmin) return;
+    settingsService.getConfigs()
+      .then((cfg) => {
+        if (!cfg) return;
+        if (cfg.company_name) setCompanyName(cfg.company_name);
+        if (cfg.session_timeout) setSessionTimeout(cfg.session_timeout);
+        if (cfg.maintenance_mode) setMaintenanceMode(cfg.maintenance_mode);
+        if (cfg.allowed_ip) setAllowedIp(cfg.allowed_ip);
+        if (cfg.working_config) {
+          try { setWorkingConfig(JSON.parse(cfg.working_config)); } catch { /* ignore */ }
+        }
+        if (cfg.smtp_host) setSmtpHost(cfg.smtp_host);
+        if (cfg.smtp_port) setSmtpPort(cfg.smtp_port);
+        if (cfg.smtp_user) setSmtpUser(cfg.smtp_user);
+        if (cfg.smtp_secure) setSmtpSecure(cfg.smtp_secure);
+        if (cfg.server_port) setServerPort(cfg.server_port);
+        if (cfg.max_upload) setMaxUpload(cfg.max_upload);
+        if (cfg.force_ssl !== undefined) setForceSsl(cfg.force_ssl === 'true');
+      })
+      .catch((e) => console.error('Không thể tải cấu hình hệ thống từ máy chủ', e));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
   useEffect(() => {
@@ -407,7 +433,7 @@ export default function SettingsPage() {
     toast.success('Lưu cấu hình cá nhân thành công.');
   };
 
-  const handleSaveGeneral = (e: React.FormEvent) => {
+  const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
@@ -416,20 +442,36 @@ export default function SettingsPage() {
     localStorage.setItem('erp_system_company_name', companyName);
     localStorage.setItem('erp_system_session_timeout', sessionTimeout);
     localStorage.setItem('erp_system_maintenance_mode', maintenanceMode);
-    toast.success('Cập nhật cấu hình Vận hành & Doanh nghiệp thành công.');
+    try {
+      await settingsService.updateConfigs({
+        company_name: companyName,
+        session_timeout: sessionTimeout,
+        maintenance_mode: maintenanceMode,
+      });
+      toast.success('Cập nhật cấu hình Vận hành & Doanh nghiệp thành công.');
+    } catch (err) {
+      console.error('Lưu cấu hình thất bại', err);
+    }
   };
 
-  const handleSaveWorkingHours = (e: React.FormEvent) => {
+  const handleSaveWorkingHours = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
       return;
     }
     localStorage.setItem('erp_system_working_config', JSON.stringify(workingConfig));
-    toast.success('Cập nhật khung giờ làm việc và ma trận lịch tuần thành công.');
+    try {
+      await settingsService.updateConfigs({
+        working_config: JSON.stringify(workingConfig),
+      });
+      toast.success('Cập nhật khung giờ làm việc và ma trận lịch tuần thành công.');
+    } catch (err) {
+      console.error('Lưu cấu hình thất bại', err);
+    }
   };
 
-  const handleSaveNetworkSecurity = (e: React.FormEvent) => {
+  const handleSaveNetworkSecurity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
@@ -437,37 +479,48 @@ export default function SettingsPage() {
     }
     localStorage.setItem('erp_system_allowed_ip', allowedIp);
     const serverConfig = {
-      smtpHost,
-      smtpPort,
-      smtpUser,
-      smtpPass,
-      smtpSecure,
-      serverPort,
-      maxUpload,
-      forceSsl
+      smtpHost, smtpPort, smtpUser, smtpPass, smtpSecure, serverPort, maxUpload, forceSsl
     };
     localStorage.setItem('erp_system_server_config', JSON.stringify(serverConfig));
-    toast.success('Cập nhật cấu hình Mạng & Bảo mật máy chủ thành công.');
+    try {
+      await settingsService.updateConfigs({
+        allowed_ip: allowedIp,
+        server_port: serverPort,
+        max_upload: maxUpload,
+        force_ssl: String(forceSsl),
+      });
+      toast.success('Cập nhật cấu hình Mạng & Bảo mật máy chủ thành công.');
+    } catch (err) {
+      console.error('Lưu cấu hình thất bại', err);
+    }
   };
 
-  const handleSaveSmtp = (e: React.FormEvent) => {
+  const handleSaveSmtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
       return;
     }
     const serverConfig = {
-      smtpHost,
-      smtpPort,
-      smtpUser,
-      smtpPass,
-      smtpSecure,
-      serverPort,
-      maxUpload,
-      forceSsl
+      smtpHost, smtpPort, smtpUser, smtpPass, smtpSecure, serverPort, maxUpload, forceSsl
     };
     localStorage.setItem('erp_system_server_config', JSON.stringify(serverConfig));
-    toast.success('Cập nhật cấu hình Máy chủ Gửi thư (SMTP) thành công.');
+    try {
+      const payload: Record<string, string> = {
+        smtp_host: smtpHost,
+        smtp_port: smtpPort,
+        smtp_user: smtpUser,
+        smtp_secure: smtpSecure,
+      };
+      // Only persist the password if it was actually changed (not the masked placeholder)
+      if (smtpPass && !smtpPass.includes('•')) {
+        payload.smtp_pass = smtpPass;
+      }
+      await settingsService.updateConfigs(payload);
+      toast.success('Cập nhật cấu hình Máy chủ Gửi thư (SMTP) thành công.');
+    } catch (err) {
+      console.error('Lưu cấu hình thất bại', err);
+    }
   };
 
   return (

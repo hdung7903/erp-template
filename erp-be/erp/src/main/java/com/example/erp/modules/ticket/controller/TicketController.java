@@ -15,6 +15,17 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/tickets")
@@ -70,5 +81,77 @@ public class TicketController {
         String content = body.get("content");
         TicketCommentDto comment = ticketService.addComment(id, content, userDetails.getUser());
         return ResponseEntity.ok(comment);
+    }
+
+    private final Path fileStorageLocation = Paths.get("uploads").toAbsolutePath().normalize();
+
+    @PostMapping("/upload")
+    public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("Tệp tin tải lên không được để trống.");
+        }
+
+        // 1. Giới hạn dung lượng: 10MB
+        long maxSizeBytes = 10 * 1024 * 1024; // 10MB
+        if (file.getSize() > maxSizeBytes) {
+            throw new IllegalArgumentException("Kích thước tệp tin vượt quá giới hạn cho phép (tối đa 10MB).");
+        }
+
+        // 2. Giới hạn loại file
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            throw new IllegalArgumentException("Tên tệp tin không hợp lệ.");
+        }
+        String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        List<String> allowedExtensions = List.of(
+            ".jpg", ".jpeg", ".png", ".gif", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".zip", ".rar", ".7z", ".txt"
+        );
+        if (!allowedExtensions.contains(extension)) {
+            throw new IllegalArgumentException("Định dạng tệp tin không được hỗ trợ. Chỉ cho phép: .jpg, .jpeg, .png, .gif, .pdf, .doc, .docx, .xls, .xlsx, .zip, .rar, .7z, .txt");
+        }
+
+        try {
+            // Tạo thư mục nếu chưa tồn tại
+            Files.createDirectories(this.fileStorageLocation);
+
+            // Tạo tên file ngẫu nhiên để tránh trùng lặp và bảo mật
+            String savedFileName = UUID.randomUUID().toString() + extension;
+            Path targetLocation = this.fileStorageLocation.resolve(savedFileName);
+            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+
+            String fileUrl = "/api/tickets/files/" + savedFileName;
+
+            return ResponseEntity.ok(Map.of(
+                "fileUrl", fileUrl,
+                "fileName", originalFilename
+            ));
+        } catch (IOException ex) {
+            throw new RuntimeException("Không thể lưu trữ tệp tin. Vui lòng thử lại sau.", ex);
+        }
+    }
+
+    @GetMapping("/files/{fileName:.+}")
+    public ResponseEntity<Resource> downloadFile(@PathVariable String fileName) {
+        try {
+            Path filePath = this.fileStorageLocation.resolve(fileName).normalize();
+            Resource resource = new UrlResource(filePath.toUri());
+
+            if (!resource.exists()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            // Xác định mime type
+            String contentType = Files.probeContentType(filePath);
+            if (contentType == null) {
+                contentType = "application/octet-stream";
+            }
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                    .body(resource);
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 }

@@ -3,6 +3,8 @@ package com.example.erp.modules.hrm.service;
 import com.example.erp.modules.hrm.dto.*;
 import com.example.erp.modules.hrm.entity.*;
 import com.example.erp.modules.hrm.repository.*;
+import com.example.erp.modules.notification.service.NotificationService;
+import com.example.erp.modules.setting.service.SystemConfigService;
 import com.example.erp.modules.user.entity.User;
 import com.example.erp.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,8 @@ public class LeaveService {
     private final LeaveBalanceRepository leaveBalanceRepository;
     private final LeaveRequestApprovalRepository leaveRequestApprovalRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final SystemConfigService systemConfigService;
 
     @Transactional
     public LeaveBalanceDto getMyBalance(UUID userId, Integer year) {
@@ -159,6 +163,32 @@ public class LeaveService {
         leaveRequestApprovalRepository.save(approvalLog);
         LeaveRequest savedRequest = leaveRequestRepository.save(request);
 
+        // Notify the requester about the approval/rejection outcome
+        try {
+            String typeLabel = switch (savedRequest.getStatus()) {
+                case "APPROVED" -> "đã được HR phê duyệt";
+                case "APPROVED_BY_PM" -> "đã được PM duyệt sơ bộ, đang chờ HR duyệt cuối";
+                case "REJECTED" -> "đã bị từ chối";
+                default -> "đã được cập nhật trạng thái";
+            };
+            String content = String.format("Đơn xin nghỉ phép (%s) từ %s %s.",
+                    savedRequest.getLeaveType(),
+                    savedRequest.getStartDate().toLocalDate(),
+                    typeLabel);
+            if (approvalRequest.getComment() != null && !approvalRequest.getComment().isBlank()) {
+                content += " Ghi chú: " + approvalRequest.getComment().trim();
+            }
+            notificationService.createNotification(
+                    savedRequest.getUser(),
+                    "Cập nhật đơn nghỉ phép",
+                    content,
+                    "LEAVE_STATUS",
+                    savedRequest.getId()
+            );
+        } catch (Exception e) {
+            log.error("Failed to send leave status notification for request {}", savedRequest.getId(), e);
+        }
+
         return mapToLeaveRequestDto(savedRequest);
     }
 
@@ -167,11 +197,12 @@ public class LeaveService {
             return BigDecimal.ZERO;
         }
 
-        // Configuration: Corporate admin hours
-        LocalTime workStart = LocalTime.of(8, 30);
-        LocalTime workEnd = LocalTime.of(17, 30);
-        LocalTime lunchStart = LocalTime.of(12, 0);
-        LocalTime lunchEnd = LocalTime.of(13, 0);
+        // Configuration: Corporate admin hours (driven by system settings)
+        SystemConfigService.WorkingHoursConfig wh = systemConfigService.getWorkingHours();
+        LocalTime workStart = wh.getStartHour();
+        LocalTime workEnd = wh.getEndHour();
+        LocalTime lunchStart = wh.getLunchStart();
+        LocalTime lunchEnd = wh.getLunchEnd();
         
         long totalWorkingMinutes = 0;
         LocalDateTime cursor = start;

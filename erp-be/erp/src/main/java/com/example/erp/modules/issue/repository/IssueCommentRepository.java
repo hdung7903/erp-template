@@ -7,4 +7,5 @@ import java.util.UUID;
 
 @Repository
 public interface IssueCommentRepository extends JpaRepository<IssueComment, UUID> {
+    java.util.List<IssueComment> findByIssueIdOrderByCreatedAtAsc(UUID issueId);
 }

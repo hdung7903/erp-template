@@ -7,4 +7,5 @@ import java.util.UUID;
 
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, UUID> {
+    java.util.Optional<Project> findByProjectKey(String projectKey);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,32 +10,60 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { User, Phone, Mail, Building, Briefcase, Calendar, Shield, CreditCard, Lock, Save, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiFetch } from '@/lib/api-client';
 
 export default function ProfilePage() {
   const { user, currentRole } = useAuth();
 
   // Profile Edit State
-  const [fullName, setFullName] = useState(user?.fullName || 'Nguyễn Minh Hoàng');
-  const [phone, setPhone] = useState('0988777666');
-  const [bankAccount, setBankAccount] = useState('19024857201015');
+  const [fullName, setFullName] = useState(user?.fullName || '');
+  const [phone, setPhone] = useState('');
+  const [bankAccount, setBankAccount] = useState('');
   const [bankName, setBankName] = useState('Techcombank');
-  const [nationalId] = useState('001193005829'); // Read-only for security
+  const [nationalId, setNationalId] = useState(''); // Read-only for security
+  const [joinDate, setJoinDate] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Password Change State
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
-  const handleUpdateProfile = (e: React.FormEvent) => {
+  useEffect(() => {
+    apiFetch<any>('/api/auth/me', { showErrorToast: false })
+      .then((p) => {
+        if (!p) return;
+        setFullName(p.fullName || '');
+        setPhone(p.phoneNumber || '');
+        setBankAccount(p.bankAccount || '');
+        setNationalId(p.identityNumber || '');
+        setJoinDate(p.joinDate || '');
+      })
+      .catch((e) => console.error('Không thể tải hồ sơ cá nhân', e));
+  }, []);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !phone || !bankAccount) {
       toast.error('Vui lòng nhập đầy đủ các thông tin cá nhân bắt buộc.');
       return;
     }
-    toast.success('Cập nhật hồ sơ cá nhân thành công.');
+    try {
+      setIsSavingProfile(true);
+      await apiFetch('/api/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify({ fullName, phoneNumber: phone, bankAccount }),
+      });
+      toast.success('Cập nhật hồ sơ cá nhân thành công.');
+    } catch (err) {
+      console.error('Cập nhật hồ sơ thất bại', err);
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword || !newPassword || !confirmPassword) {
       toast.error('Vui lòng điền đầy đủ thông tin đổi mật khẩu.');
@@ -50,10 +78,22 @@ export default function ProfilePage() {
       return;
     }
 
-    toast.success('Thay đổi mật khẩu tài khoản thành công. Vui lòng ghi nhớ mật khẩu mới.');
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+    try {
+      setIsChangingPassword(true);
+      await apiFetch('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      toast.success('Thay đổi mật khẩu tài khoản thành công. Vui lòng ghi nhớ mật khẩu mới.');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      // error toast already shown by apiFetch
+      console.error('Đổi mật khẩu thất bại', err);
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   return (
@@ -102,7 +142,7 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center text-zinc-500 dark:text-zinc-400 gap-2">
                 <Calendar className="h-4 w-4 text-zinc-400 shrink-0" />
-                <span>Ngày vào làm: <strong className="text-zinc-700 dark:text-zinc-300">2024-03-15</strong></span>
+                <span>Ngày vào làm: <strong className="text-zinc-700 dark:text-zinc-300">{joinDate || '—'}</strong></span>
               </div>
             </div>
           </CardContent>
@@ -161,8 +201,8 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
-                    <Save className="h-4 w-4" /> Lưu thông tin thay đổi
+                  <Button type="submit" disabled={isSavingProfile} className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
+                    <Save className="h-4 w-4" /> {isSavingProfile ? 'Đang lưu...' : 'Lưu thông tin thay đổi'}
                   </Button>
                 </div>
               </form>
@@ -215,8 +255,8 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
-                    <KeyRound className="h-4 w-4" /> Xác nhận đổi mật khẩu
+                  <Button type="submit" disabled={isChangingPassword} className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
+                    <KeyRound className="h-4 w-4" /> {isChangingPassword ? 'Đang xử lý...' : 'Xác nhận đổi mật khẩu'}
                   </Button>
                 </div>
               </form>

@@ -1,5 +1,8 @@
 package com.example.erp.modules.hrm.entity;
 
+import com.example.erp.shared.audit.AuditListener;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import com.example.erp.modules.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -14,10 +17,17 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@SQLDelete(sql = "UPDATE contracts SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
+@EntityListeners(AuditListener.class)
 public class Contract {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
+
+    @Column(name = "deleted", nullable = false)
+    @Builder.Default
+    private Boolean deleted = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

@@ -1,0 +1,102 @@
+'use client';
+
+import { apiFetch } from '@/lib/api-client';
+
+export interface IssueCommentDto {
+  id: string;
+  senderName: string;
+  senderEmail: string;
+  senderAvatar?: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface IssueDto {
+  id: string;
+  projectId: string;
+  projectKey: string;
+  sprintId?: string;
+  sprintName?: string;
+  issueKey: string;
+  title: string;
+  description?: string;
+  issueType: 'EPIC' | 'STORY' | 'TASK' | 'BUG';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
+  storyPoints?: number;
+  dueDate?: string;
+  estimatedHours?: number;
+  actualHours?: number;
+  
+  reporterName: string;
+  reporterEmail: string;
+  
+  assigneeId?: string;
+  assigneeName?: string;
+  assigneeEmail?: string;
+  assigneeAvatar?: string;
+  
+  parentId?: string;
+  parentKey?: string;
+  
+  createdAt: string;
+  updatedAt: string;
+  
+  comments: IssueCommentDto[];
+}
+
+export interface CreateIssueRequest {
+  projectId: string;
+  sprintId?: string;
+  title: string;
+  description?: string;
+  issueType: string;
+  priority?: string;
+  storyPoints?: number;
+  dueDate?: string;
+  estimatedHours?: number;
+  assigneeId?: string;
+  parentId?: string;
+}
+
+export const issueService = {
+  createIssue: (request: CreateIssueRequest) => {
+    return apiFetch<IssueDto>('/api/issues', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  },
+
+  getIssuesByProject: (projectId: string, sprintId?: string, status?: string, issueType?: string) => {
+    return apiFetch<IssueDto[]>(`/api/issues/project/${projectId}`, {
+      method: 'GET',
+      params: { sprintId, status, issueType },
+    });
+  },
+
+  getIssuesByProjectKey: (key: string) => {
+    return apiFetch<IssueDto[]>(`/api/issues/project/key/${key}`, {
+      method: 'GET',
+    });
+  },
+
+  getIssueDetail: (id: string) => {
+    return apiFetch<IssueDto>(`/api/issues/${id}`, {
+      method: 'GET',
+    });
+  },
+
+  updateIssueStatus: (id: string, status: string) => {
+    return apiFetch<IssueDto>(`/api/issues/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  addComment: (id: string, content: string) => {
+    return apiFetch<IssueCommentDto>(`/api/issues/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+  },
+};

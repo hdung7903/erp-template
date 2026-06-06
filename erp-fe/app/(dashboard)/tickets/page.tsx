@@ -92,6 +92,8 @@ interface Ticket {
   targetSystemRole?: string;
   targetLevel?: string;
   targetUserId?: string;
+  fileUrl?: string;
+  fileName?: string;
 }
 
 const INITIAL_TICKETS: Ticket[] = [
@@ -449,6 +451,12 @@ export default function TicketsPage() {
   // Submitting state
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // File upload states
+  const [uploadedFileUrl, setUploadedFileUrl] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
   const [totalTicketsCount, setTotalTicketsCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -475,6 +483,8 @@ export default function TicketsPage() {
       targetSystemRole: dto.targetSystemRole || undefined,
       targetLevel: dto.targetLevel || undefined,
       targetUserId: dto.targetUserId || undefined,
+      fileUrl: dto.fileUrl || undefined,
+      fileName: dto.fileName || undefined,
       comments: (dto.comments || []).map((c: any) => ({
         id: c.id,
         senderName: c.senderName,
@@ -535,6 +545,41 @@ export default function TicketsPage() {
   const paginatedTickets = tickets;
 
   // 5. EVENT HANDLERS
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Giới hạn dung lượng client-side (10MB)
+    const maxSizeBytes = 10 * 1024 * 1024;
+    if (file.size > maxSizeBytes) {
+      toast.error('Kích thước tệp tin không được vượt quá 10MB.');
+      return;
+    }
+
+    // Giới hạn định dạng file
+    const allowedExtensions = [
+      'jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'rar', '7z', 'txt'
+    ];
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!extension || !allowedExtensions.includes(extension)) {
+      toast.error('Định dạng tệp tin không được hỗ trợ. Chỉ nhận ảnh, tài liệu hoặc file nén.');
+      return;
+    }
+
+    try {
+      setIsUploadingFile(true);
+      const res = await ticketService.uploadFile(file);
+      setUploadedFileUrl(res.fileUrl);
+      setUploadedFileName(res.fileName);
+      toast.success(`Tải lên tệp ${res.fileName} thành công!`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Tải lên tệp tin thất bại.');
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
+
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -582,6 +627,8 @@ export default function TicketsPage() {
         description: desc,
         category: newCategory,
         priority: newPriority,
+        fileUrl: uploadedFileUrl || undefined,
+        fileName: uploadedFileName || undefined,
       };
 
       if (newCategory === 'ACCOUNT_REQUEST') {
@@ -604,6 +651,8 @@ export default function TicketsPage() {
       setTargetFullName('');
       setTargetEmail('');
       setTargetUserId('');
+      setUploadedFileUrl('');
+      setUploadedFileName('');
       setIsCreateOpen(false);
 
       toast.success(`Khởi tạo Ticket ${res.id} thành công! Quản trị viên đã được thông báo.`);
@@ -979,7 +1028,7 @@ export default function TicketsPage() {
           MODAL: CREATE NEW SUPPORT TICKET
          ========================================== */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-xl dark:bg-zinc-950 dark:border-zinc-900 rounded-2xl p-6 shadow-2xl border-zinc-800">
+        <DialogContent className="sm:max-w-3xl dark:bg-zinc-950 dark:border-zinc-900 rounded-2xl p-6 shadow-2xl border-zinc-800">
           <form onSubmit={handleCreateTicket}>
             <DialogHeader className="mb-4">
               <DialogTitle className="text-base font-extrabold text-zinc-100 flex items-center gap-2">
@@ -1013,7 +1062,7 @@ export default function TicketsPage() {
                     <SelectTrigger id="tCategory" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                    <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                       <SelectItem value="HARDWARE">Lỗi phần cứng (Màn hình, PC, dây cáp)</SelectItem>
                       <SelectItem value="SOFTWARE">Lỗi phần mềm (Hệ điều hành, Docker, VPN)</SelectItem>
                       <SelectItem value="ACCESS_REQUEST">Cấp quyền truy cập hệ thống</SelectItem>
@@ -1032,7 +1081,7 @@ export default function TicketsPage() {
                     <SelectTrigger id="tPriority" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                    <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                       <SelectItem value="LOW">Thấp (Xử lý khi rảnh)</SelectItem>
                       <SelectItem value="MEDIUM">Trung bình (Bình thường)</SelectItem>
                       <SelectItem value="HIGH">Cao (Gián đoạn công việc cá nhân)</SelectItem>
@@ -1049,7 +1098,7 @@ export default function TicketsPage() {
                     <SelectTrigger id="tAssign" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                    <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                       <SelectItem value="UNASSIGNED">Chưa phân công (Người phụ trách tiếp nhận sau)</SelectItem>
                       <SelectItem value="MINH">Phạm Văn Minh (Support Specialist)</SelectItem>
                       <SelectItem value="NAM">Nguyễn Hoàng Nam (System Admin)</SelectItem>
@@ -1066,7 +1115,7 @@ export default function TicketsPage() {
                       <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                      <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                         <SelectItem value="CREATE">Tạo mới tài khoản nhân viên</SelectItem>
                         <SelectItem value="LOCK">Khóa tài khoản nhân viên hiện tại</SelectItem>
                       </SelectContent>
@@ -1116,7 +1165,7 @@ export default function TicketsPage() {
                             <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                            <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                               <SelectItem value="DEVELOPER">DEVELOPER (Nhân viên)</SelectItem>
                               <SelectItem value="PROJECT_MANAGER">PROJECT_MANAGER (Quản lý dự án)</SelectItem>
                               <SelectItem value="HR_MANAGER">HR_MANAGER (Quản lý nhân sự)</SelectItem>
@@ -1130,7 +1179,7 @@ export default function TicketsPage() {
                             <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                            <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                               <SelectItem value="Director">Director</SelectItem>
                               <SelectItem value="HR Manager">HR Manager</SelectItem>
                               <SelectItem value="Technical Leader">Technical Leader</SelectItem>
@@ -1149,7 +1198,7 @@ export default function TicketsPage() {
                         <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                           <SelectValue placeholder="Chọn nhân viên..." />
                         </SelectTrigger>
-                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                           {employeesList.map((emp) => (
                             <SelectItem key={emp.id} value={emp.id}>{emp.fullName} ({emp.id})</SelectItem>
                           ))}
@@ -1171,9 +1220,26 @@ export default function TicketsPage() {
                 />
               </div>
 
-              <div className="border border-dashed border-zinc-800 p-4 rounded-xl flex items-center justify-center gap-2 text-xxs text-zinc-500 cursor-pointer hover:bg-zinc-900/30 hover:border-zinc-700 transition-all">
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileChange} 
+                className="hidden" 
+                accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.7z,.txt"
+              />
+
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className="border border-dashed border-zinc-800 p-4 rounded-xl flex items-center justify-center gap-2 text-xxs text-zinc-500 cursor-pointer hover:bg-zinc-900/30 hover:border-zinc-700 transition-all"
+              >
                 <Paperclip className="h-3.5 w-3.5 text-zinc-400" />
-                <span>Kéo thả hoặc nhấn để chọn tệp tin đính kèm (Hình ảnh, tài liệu, file cấu hình)</span>
+                {isUploadingFile ? (
+                  <span className="animate-pulse text-indigo-400 font-bold">Đang tải tệp tin lên hệ thống...</span>
+                ) : uploadedFileName ? (
+                  <span className="text-emerald-400 font-bold">Đã đính kèm: {uploadedFileName} (Nhấn để chọn lại)</span>
+                ) : (
+                  <span>Kéo thả hoặc nhấn để chọn tệp tin đính kèm (Hình ảnh, tài liệu, file cấu hình)</span>
+                )}
               </div>
             </div>
 
@@ -1209,7 +1275,7 @@ export default function TicketsPage() {
           MODAL: TICKET DETAILS & COMMENTS & TIMELINE
          ========================================== */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl dark:bg-zinc-950 dark:border-zinc-900 rounded-2xl p-6 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl border-zinc-800">
+        <DialogContent className="sm:max-w-4xl dark:bg-zinc-950 dark:border-zinc-900 rounded-2xl p-6 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl border-zinc-800">
           {selectedTicket && (
             <>
               <DialogHeader className="mb-4 shrink-0 border-b border-zinc-900 pb-4">
@@ -1239,6 +1305,23 @@ export default function TicketsPage() {
                     <p className="text-xs text-zinc-200 leading-relaxed whitespace-pre-line">
                       {selectedTicket.description}
                     </p>
+                    {selectedTicket.fileUrl && (
+                      <div className="mt-3 pt-3 border-t border-zinc-900/80 flex flex-col gap-2">
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                          <Paperclip className="h-3 w-3 text-indigo-400" /> Tệp tin đính kèm:
+                        </span>
+                        <div className="flex items-center gap-2 bg-zinc-950/40 p-2 rounded-lg border border-zinc-800/80 w-fit max-w-full">
+                          <a 
+                            href={(selectedTicket.fileUrl.startsWith('http') ? '' : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080')) + selectedTicket.fileUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-xs text-indigo-400 hover:text-indigo-300 font-bold truncate hover:underline"
+                          >
+                            {selectedTicket.fileName || 'Tải xuống tệp đính kèm'}
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {selectedTicket.category === 'ACCOUNT_REQUEST' && (

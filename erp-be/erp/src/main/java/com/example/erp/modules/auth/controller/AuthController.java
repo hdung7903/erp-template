@@ -32,6 +32,16 @@ public class AuthController {
         authService.changePassword(authentication.getName(), request);
         return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công"));
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<ProfileDto> getMyProfile(Authentication authentication) {
+        return ResponseEntity.ok(authService.getProfile(authentication.getName()));
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<ProfileDto> updateMyProfile(@Valid @RequestBody UpdateProfileRequest request, Authentication authentication) {
+        return ResponseEntity.ok(authService.updateProfile(authentication.getName(), request));
+    }
     
     @PostMapping("/first-time-change")
     public ResponseEntity<?> firstTimeChangePassword(@Valid @RequestBody FirstTimeChangePasswordRequest request, Authentication authentication) {

@@ -1,6 +1,7 @@
 package com.example.erp.modules.auth.service;
 
 import com.example.erp.modules.auth.dto.*;
+import com.example.erp.modules.setting.service.SystemConfigService;
 import com.example.erp.modules.user.entity.User;
 import com.example.erp.modules.user.repository.UserRepository;
 import com.example.erp.shared.security.JwtTokenProvider;
@@ -27,14 +28,21 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MailService mailService;
+    private final SystemConfigService systemConfigService;
 
     @Transactional
-    public LoginResponse authenticateUser(LoginRequest loginRequest) {
-        User user = userRepository.findByEmail(loginRequest.getEmail())
+    public LoginResponse authenticateUser(LoginRequest loginRequest) {        User user = userRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new RuntimeException("Tài khoản hoặc mật khẩu không chính xác"));
 
         if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
-            throw new RuntimeException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
+            throw new IllegalArgumentException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
+        }
+
+        // Maintenance mode: only ADMIN can sign in while the system is under maintenance
+        String maintenanceMode = systemConfigService.getConfigValue("maintenance_mode");
+        boolean isAdmin = user.getRole() != null && "ADMIN".equalsIgnoreCase(user.getRole().getName());
+        if ("MAINTENANCE".equalsIgnoreCase(maintenanceMode) && !isAdmin) {
+            throw new IllegalArgumentException("Hệ thống đang trong chế độ bảo trì. Vui lòng quay lại sau hoặc liên hệ Quản trị viên.");
         }
 
         Authentication authentication = authenticationManager.authenticate(
@@ -55,6 +63,47 @@ public class AuthService {
                 .fullName(user.getFullName())
                 .role(user.getRole() != null ? user.getRole().getName() : "")
                 .requirePasswordChange(user.getRequirePasswordChange())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileDto getProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
+        return mapToProfileDto(user);
+    }
+
+    @Transactional
+    public ProfileDto updateProfile(String email, UpdateProfileRequest request) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
+
+        if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
+            user.setFullName(request.getFullName().trim());
+        }
+        if (request.getPhoneNumber() != null) {
+            user.setPhoneNumber(request.getPhoneNumber().trim());
+        }
+        if (request.getBankAccount() != null) {
+            user.setBankAccount(request.getBankAccount().trim());
+        }
+
+        return mapToProfileDto(userRepository.save(user));
+    }
+
+    private ProfileDto mapToProfileDto(User user) {
+        return ProfileDto.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .fullName(user.getFullName())
+                .phoneNumber(user.getPhoneNumber())
+                .bankAccount(user.getBankAccount())
+                .identityNumber(user.getIdentityNumber())
+                .avatarUrl(user.getAvatarUrl())
+                .joinDate(user.getJoinDate())
+                .roleName(user.getRole() != null ? user.getRole().getName() : null)
+                .departmentName(user.getDepartment() != null ? user.getDepartment().getName() : null)
+                .levelName(user.getLevel() != null ? user.getLevel().getName() : null)
                 .build();
     }
 

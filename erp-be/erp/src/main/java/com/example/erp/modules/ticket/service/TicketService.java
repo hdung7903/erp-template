@@ -39,6 +39,7 @@ public class TicketService {
     private final DepartmentRepository departmentRepository;
     private final JobLevelRepository jobLevelRepository;
     private final EmployeeService employeeService;
+    private final com.example.erp.modules.notification.service.NotificationService notificationService;
 
     @Transactional
     public TicketDto createTicket(CreateTicketRequest request, User creator) {
@@ -72,6 +73,8 @@ public class TicketService {
                 .targetSystemRole(request.getTargetSystemRole() != null ? request.getTargetSystemRole().toUpperCase() : null)
                 .targetLevel(request.getTargetLevel())
                 .targetUser(targetUser)
+                .fileUrl(request.getFileUrl())
+                .fileName(request.getFileName())
                 .build();
 
         Ticket savedTicket = ticketRepository.save(ticket);
@@ -130,11 +133,32 @@ public class TicketService {
         if (request.getAssigneeId() != null) {
             User assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() -> new NoSuchElementException("Không tìm thấy kỹ thuật viên được gán với ID cung cấp."));
-            ticket.setAssignee(assignee);
+            if (ticket.getAssignee() == null || !ticket.getAssignee().getId().equals(assignee.getId())) {
+                ticket.setAssignee(assignee);
+                // Notify assignee
+                notificationService.createNotification(
+                        assignee,
+                        "Phân công yêu cầu hỗ trợ",
+                        String.format("Bạn đã được gán xử lý yêu cầu hỗ trợ '%s'.", ticket.getTitle()),
+                        "TICKET",
+                        ticket.getId()
+                );
+            }
         }
 
         ticket.setStatus(newStatus);
         ticket.setUpdatedAt(LocalDateTime.now());
+
+        // Notify ticket creator
+        if (!ticket.getCreator().getId().equals(currentUser.getId())) {
+            notificationService.createNotification(
+                    ticket.getCreator(),
+                    "Cập nhật yêu cầu hỗ trợ",
+                    String.format("Yêu cầu '%s' của bạn đã được cập nhật trạng thái sang %s.", ticket.getTitle(), newStatus),
+                    "TICKET",
+                    ticket.getId()
+            );
+        }
 
         // Save timeline event
         String desc = String.format("Trạng thái chuyển đổi từ %s sang %s. Chú thích: %s",
@@ -296,6 +320,8 @@ public class TicketService {
                 .targetSystemRole(ticket.getTargetSystemRole())
                 .targetLevel(ticket.getTargetLevel())
                 .targetUserId(ticket.getTargetUser() != null ? ticket.getTargetUser().getId() : null)
+                .fileUrl(ticket.getFileUrl())
+                .fileName(ticket.getFileName())
                 .comments(commentDtos)
                 .timeline(timelineDtos)
                 .build();

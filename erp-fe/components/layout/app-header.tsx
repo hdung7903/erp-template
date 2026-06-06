@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -34,59 +34,107 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-
-interface MockNotification {
-  id: string;
-  title: string;
-  content: string;
-  time: string;
-  icon: React.ReactNode;
-  unread: boolean;
-}
+import { toast } from 'sonner';
+import { notificationService, NotificationDto } from '@/services/notification';
+import { useWebSocket } from '@/hooks/use-websocket';
 
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const { user, currentRole } = useAuth();
-  const [notifications, setNotifications] = useState<MockNotification[]>([
-    {
-      id: '1',
-      title: 'Đơn xin nghỉ phép mới',
-      content: 'Nhân viên Phạm Văn Minh vừa gửi đơn xin nghỉ phép năm 2 ngày.',
-      time: '10 phút trước',
-      icon: <CalendarDays className="h-4 w-4 text-sky-500" />,
-      unread: true,
-    },
-    {
-      id: '2',
-      title: 'Công việc mới được giao',
-      content: 'Bạn được gán vào Task "Thiết kế cơ sở dữ liệu chat" của dự án ERP.',
-      time: '1 giờ trước',
-      icon: <CheckCircle2 className="h-4 w-4 text-emerald-500" />,
-      unread: true,
-    },
-    {
-      id: '3',
-      title: 'Nhắc lịch họp Daily Standup',
-      content: 'Daily Standup dự án ERP-Template bắt đầu sau 15 phút nữa.',
-      time: '15 phút nữa',
-      icon: <Bell className="h-4 w-4 text-amber-500" />,
-      unread: false,
-    },
-    {
-      id: '4',
-      title: 'Tin nhắn chat mới',
-      content: 'Trần Thị Bích đã tag bạn trong kênh #general.',
-      time: '3 giờ trước',
-      icon: <MessageSquareDiff className="h-4 w-4 text-purple-500" />,
-      unread: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  const loadNotifications = useCallback(async () => {
+    try {
+      const list = await notificationService.getNotifications();
+      setNotifications(list || []);
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+    }
+  }, [user, loadNotifications]);
+
+  const onNotification = useCallback((notif: any) => {
+    setNotifications(prev => [
+      {
+        id: notif.id,
+        userId: user?.id || '',
+        title: notif.title,
+        content: notif.content,
+        notificationType: notif.notificationType,
+        isRead: false,
+        referenceId: notif.referenceId,
+        createdAt: notif.createdAt
+      },
+      ...prev
+    ]);
+
+    toast(notif.title, {
+      description: notif.content,
+    });
+  }, [user?.id]);
+
+  useWebSocket({
+    onNotification
+  });
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      toast.success('Đã đánh dấu đọc toàn bộ thông báo.');
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
   };
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error);
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const getNotificationIcon = (type: string) => {
+    switch (type?.toUpperCase()) {
+      case 'LEAVE':
+        return <CalendarDays className="h-4 w-4 text-sky-500" />;
+      case 'KANBAN':
+      case 'ISSUE':
+        return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+      case 'TICKET':
+        return <Bell className="h-4 w-4 text-amber-500" />;
+      case 'CHAT':
+      default:
+        return <MessageSquareDiff className="h-4 w-4 text-purple-500" />;
+    }
+  };
+
+  const getFriendlyTime = (dateStr: string) => {
+    try {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 1) return 'Vừa xong';
+      if (diffMins < 60) return `${diffMins} phút trước`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours} giờ trước`;
+      return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
 
   // Breadcrumb generator
   const getBreadcrumbs = () => {
@@ -222,7 +270,7 @@ export const AppHeader: React.FC = () => {
               <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Thông báo</h4>
               {unreadCount > 0 && (
                 <button
-                  onClick={markAllRead}
+                  onClick={handleMarkAllRead}
                   className="text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400"
                 >
                   Đánh dấu đã đọc
@@ -230,29 +278,36 @@ export const AppHeader: React.FC = () => {
               )}
             </div>
             <div className="max-h-80 overflow-y-auto">
-              {notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className={`flex gap-3 border-b border-zinc-50 p-4 last:border-0 hover:bg-zinc-50 dark:border-zinc-900/50 dark:hover:bg-zinc-900/20 ${
-                    notif.unread ? 'bg-zinc-50/50 dark:bg-zinc-900/10' : ''
-                  }`}
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900">
-                    {notif.icon}
-                  </div>
-                  <div className="space-y-1">
-                    <p className={`text-xs font-semibold ${notif.unread ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}`}>
-                      {notif.title}
-                    </p>
-                    <p className="text-xxs text-zinc-500 dark:text-zinc-400 leading-normal">
-                      {notif.content}
-                    </p>
-                    <p className="text-xxxxs text-zinc-400 dark:text-zinc-500 font-mono">
-                      {notif.time}
-                    </p>
-                  </div>
+              {notifications.length === 0 ? (
+                <div className="p-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
+                  Không có thông báo mới
                 </div>
-              ))}
+              ) : (
+                notifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    onClick={() => !notif.isRead && handleMarkAsRead(notif.id)}
+                    className={`flex gap-3 border-b border-zinc-50 p-4 last:border-0 hover:bg-zinc-50 dark:border-zinc-900/50 dark:hover:bg-zinc-900/20 cursor-pointer transition-colors ${
+                      !notif.isRead ? 'bg-zinc-50/50 dark:bg-zinc-900/10' : ''
+                    }`}
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900">
+                      {getNotificationIcon(notif.notificationType)}
+                    </div>
+                    <div className="space-y-1">
+                      <p className={`text-xs font-semibold ${!notif.isRead ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}`}>
+                        {notif.title}
+                      </p>
+                      <p className="text-xxs text-zinc-500 dark:text-zinc-400 leading-normal">
+                        {notif.content}
+                      </p>
+                      <p className="text-xxxxs text-zinc-400 dark:text-zinc-500 font-mono">
+                        {getFriendlyTime(notif.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
             <div className="border-t border-zinc-100 p-3 text-center dark:border-zinc-800">
               <Link href="/notifications" className="text-xs font-semibold text-zinc-500 hover:text-zinc-700 dark:text-zinc-400">

@@ -1,24 +1,48 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { AppShell } from '@/components/layout/app-shell';
 import { Spinner } from '@/components/ui/spinner';
+import { ForcePasswordChange } from '@/components/auth/force-password-change';
+import { toast } from 'sonner';
+
+/**
+ * Routes that require a specific permission to access.
+ * Matched by path prefix; routes not listed are available to any authenticated user.
+ * Kept consistent with the sidebar nav gating.
+ */
+const ROUTE_PERMISSIONS: { prefix: string; permission: string }[] = [
+  { prefix: '/hrm/employees', permission: 'USER_VIEW' },
+  { prefix: '/hrm/contracts', permission: 'CONTRACT_VIEW' },
+];
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, requirePasswordChange, hasPermission } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
+  // 1. Authentication guard
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/auth/login');
+      router.replace('/auth/login');
     }
   }, [user, loading, router]);
+
+  // 2. Authorization (permission) guard per route
+  useEffect(() => {
+    if (loading || !user || requirePasswordChange) return;
+    const match = ROUTE_PERMISSIONS.find((r) => pathname.startsWith(r.prefix));
+    if (match && !hasPermission(match.permission)) {
+      toast.error('Bạn không có quyền truy cập trang này.');
+      router.replace('/dashboard');
+    }
+  }, [pathname, user, loading, requirePasswordChange, hasPermission, router]);
 
   if (loading) {
     return (
@@ -35,6 +59,17 @@ export default function DashboardLayout({
 
   if (!user) {
     return null; // will redirect in useEffect
+  }
+
+  // Force first-time password change before granting access to the system
+  if (requirePasswordChange) {
+    return <ForcePasswordChange />;
+  }
+
+  // Block rendering of a restricted page while the redirect is in flight
+  const restricted = ROUTE_PERMISSIONS.find((r) => pathname.startsWith(r.prefix));
+  if (restricted && !hasPermission(restricted.permission)) {
+    return null;
   }
 
   return <AppShell>{children}</AppShell>;

@@ -1,5 +1,8 @@
 package com.example.erp.modules.ticket.entity;
 
+import com.example.erp.shared.audit.AuditListener;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import com.example.erp.modules.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -13,11 +16,18 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@SQLDelete(sql = "UPDATE tickets SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
+@EntityListeners(AuditListener.class)
 public class Ticket {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
+
+    @Column(name = "deleted", nullable = false)
+    @Builder.Default
+    private Boolean deleted = false;
 
     @Column(nullable = false, length = 255)
     private String title;
@@ -74,4 +84,10 @@ public class Ticket {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "target_user_id")
     private User targetUser; // For LOCK action
+
+    @Column(name = "file_url", length = 255)
+    private String fileUrl;
+
+    @Column(name = "file_name", length = 150)
+    private String fileName;
 }

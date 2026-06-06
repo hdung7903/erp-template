@@ -4,6 +4,7 @@ import com.example.erp.modules.hrm.dto.PunchTimeRequest;
 import com.example.erp.modules.hrm.dto.TimekeepingDto;
 import com.example.erp.modules.hrm.entity.Timekeeping;
 import com.example.erp.modules.hrm.repository.TimekeepingRepository;
+import com.example.erp.modules.setting.service.SystemConfigService;
 import com.example.erp.modules.user.entity.User;
 import com.example.erp.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class TimekeepingService {
 
     private final TimekeepingRepository timekeepingRepository;
     private final UserRepository userRepository;
+    private final SystemConfigService systemConfigService;
 
     // Corporate office geofencing coordinates (e.g., Hanoi main building)
     private static final double OFFICE_LAT = 21.0278;
@@ -54,9 +56,10 @@ public class TimekeepingService {
         LocalDate today = LocalDate.now();
         LocalTime nowTime = LocalTime.now();
 
-        // Fetch standard office shift config bounds (08:30 AM and 05:30 PM)
-        LocalTime shiftStart = LocalTime.of(8, 30);
-        LocalTime shiftEnd = LocalTime.of(17, 30);
+        // Fetch office shift bounds from system settings (fallback 08:30 - 17:30)
+        SystemConfigService.WorkingHoursConfig wh = systemConfigService.getWorkingHours();
+        LocalTime shiftStart = wh.getStartHour();
+        LocalTime shiftEnd = wh.getEndHour();
 
         Optional<Timekeeping> existingLogOpt = timekeepingRepository.findByUserIdAndWorkDate(userId, today);
         Timekeeping timekeeping;
@@ -109,9 +112,25 @@ public class TimekeepingService {
 
     private boolean isOfficeIp(String clientIp) {
         if (clientIp == null) return false;
-        // Direct matching
+
+        // Admin-configured IP whitelist takes precedence when present
+        List<String> configuredIps = systemConfigService.getAllowedIps();
+        if (!configuredIps.isEmpty()) {
+            for (String ip : configuredIps) {
+                if (ip.endsWith(".*")) {
+                    // simple subnet prefix match, e.g. "192.168.1.*"
+                    String prefix = ip.substring(0, ip.length() - 1); // keep trailing dot
+                    if (clientIp.startsWith(prefix)) return true;
+                } else if (clientIp.equals(ip)) {
+                    return true;
+                }
+            }
+            // Always allow loopback so on-prem/local admin access is never locked out
+            return "127.0.0.1".equals(clientIp) || "0:0:0:0:0:0:0:1".equals(clientIp);
+        }
+
+        // Fallback: built-in default office IPs / subnets
         if (ALLOWED_OFFICE_IPS.contains(clientIp)) return true;
-        // Office subnet simulation (e.g. 192.168.1.* or 172.16.8.*)
         return clientIp.startsWith("192.168.1.") || clientIp.startsWith("172.16.8.");
     }
 

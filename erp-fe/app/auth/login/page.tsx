@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { setSessionCookie } from '@/lib/session';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -40,6 +41,10 @@ export default function LoginPage() {
     const success = await login(email, password);
     
     if (success) {
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('erp_auth_token');
+        if (token) await setSessionCookie(token);
+      }
       router.push('/');
     } else {
       setIsLoading(false);
@@ -53,6 +58,10 @@ export default function LoginPage() {
     
     const success = await login(roleEmail, '123456789');
     if (success) {
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('erp_auth_token');
+        if (token) await setSessionCookie(token);
+      }
       router.push('/');
     } else {
       setIsLoading(false);

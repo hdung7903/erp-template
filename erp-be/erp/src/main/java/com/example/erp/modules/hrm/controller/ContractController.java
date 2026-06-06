@@ -3,6 +3,7 @@ package com.example.erp.modules.hrm.controller;
 import com.example.erp.modules.hrm.dto.ContractDto;
 import com.example.erp.modules.hrm.dto.CreateContractRequest;
 import com.example.erp.modules.hrm.service.ContractService;
+import com.example.erp.modules.hrm.service.ContractExpiryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -19,6 +21,7 @@ import java.util.UUID;
 public class ContractController {
 
     private final ContractService contractService;
+    private final ContractExpiryService contractExpiryService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('HRM_WRITE')")
@@ -39,5 +42,16 @@ public class ContractController {
     public ResponseEntity<List<ContractDto>> getContractsByUserId(@PathVariable UUID userId) {
         List<ContractDto> contracts = contractService.getContractsByUserId(userId);
         return ResponseEntity.ok(contracts);
+    }
+
+    /** Manually trigger the contract-expiry warning scan (also runs daily via scheduler). */
+    @PostMapping("/run-expiry-check")
+    @PreAuthorize("hasAuthority('HRM_VIEW')")
+    public ResponseEntity<Map<String, Object>> runExpiryCheck() {
+        int created = contractExpiryService.runExpiryCheck();
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã quét hợp đồng sắp hết hạn.",
+                "notificationsCreated", created
+        ));
     }
 }

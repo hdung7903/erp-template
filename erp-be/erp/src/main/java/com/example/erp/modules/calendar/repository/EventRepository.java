@@ -1,6 +1,7 @@
 package com.example.erp.modules.calendar.repository;
 
 import com.example.erp.modules.calendar.entity.Event;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.UUID;
@@ -9,7 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, UUID> {
@@ -27,5 +27,10 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
                                          @Param("endTime") LocalDateTime endTime,
                                          @Param("eventId") UUID eventId);
 
+    @EntityGraph(attributePaths = {"project", "createdBy"})
     List<Event> findByStartTimeBetween(LocalDateTime start, LocalDateTime end);
+
+    @Override
+    @EntityGraph(attributePaths = {"project", "createdBy"})
+    List<Event> findAll();
 }

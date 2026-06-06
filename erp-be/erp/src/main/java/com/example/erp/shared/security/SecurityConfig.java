@@ -74,6 +74,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> 
                 auth.requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api/util/**").permitAll()
+                    .requestMatchers("/api/tickets/files/**").permitAll()
+                    .requestMatchers("/ws/**").permitAll()
                     .requestMatchers("/actuator/**").permitAll()
                     .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()

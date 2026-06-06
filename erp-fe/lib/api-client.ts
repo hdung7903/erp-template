@@ -43,9 +43,10 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
   }
 
   // 3. Build request headers
-  const defaultHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
+  const defaultHeaders: Record<string, string> = {};
+  if (!(options.body instanceof FormData)) {
+    defaultHeaders['Content-Type'] = 'application/json';
+  }
 
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
@@ -141,7 +142,15 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
           localStorage.removeItem('erp_refresh_token');
           localStorage.removeItem('erp_mock_role');
           localStorage.removeItem('erp_user_session');
-          
+          localStorage.removeItem('erp_require_pwd_change');
+
+          // Clear the server-side httpOnly session cookie used by middleware
+          try {
+            await fetch('/api/session', { method: 'DELETE' });
+          } catch (_) {
+            // best-effort
+          }
+
           if (!window.location.pathname.startsWith('/auth/')) {
             window.location.href = '/auth/login?expired=true';
           }

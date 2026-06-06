@@ -243,6 +243,9 @@ const authSlice = createSlice({
       const token = localStorage.getItem('erp_auth_token');
       const savedRole = localStorage.getItem('erp_mock_role') || 'ADMIN';
 
+      // Restore first-time password-change flag
+      state.requirePasswordChange = localStorage.getItem('erp_require_pwd_change') === 'true';
+
       if (token) {
         state.accessToken = token;
         state.currentRole = savedRole;
@@ -280,8 +283,16 @@ const authSlice = createSlice({
         localStorage.removeItem('erp_refresh_token');
         localStorage.removeItem('erp_mock_role');
         localStorage.removeItem('erp_user_session');
+        localStorage.removeItem('erp_require_pwd_change');
       }
       toast.success('Đăng xuất thành công');
+    },
+
+    clearRequirePasswordChange: (state) => {
+      state.requirePasswordChange = false;
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('erp_require_pwd_change');
+      }
     },
 
     switchRole: (state, action: PayloadAction<string>) => {
@@ -514,6 +525,7 @@ const authSlice = createSlice({
         // Persist real user to localStorage so initializeAuth can restore it on reload
         if (typeof window !== 'undefined') {
           localStorage.setItem('erp_user_session', JSON.stringify(state.user));
+          localStorage.setItem('erp_require_pwd_change', String(response.requirePasswordChange));
         }
 
         state.loading = false;
@@ -552,6 +564,7 @@ export const {
   addPermission,
   updatePermission,
   deletePermission,
+  clearRequirePasswordChange,
 } = authSlice.actions;
 
 export default authSlice.reducer;

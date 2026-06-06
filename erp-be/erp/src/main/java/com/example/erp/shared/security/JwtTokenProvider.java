@@ -4,9 +4,11 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
+import com.example.erp.modules.setting.service.SystemConfigService;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
@@ -15,6 +17,9 @@ import java.util.UUID;
 @Component
 @Slf4j
 public class JwtTokenProvider {
+
+    @Autowired
+    private SystemConfigService systemConfigService;
 
     @Value("${app.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
     private String jwtSecret;
@@ -30,13 +35,29 @@ public class JwtTokenProvider {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    /**
+     * Access-token lifetime in ms. Driven by the `session_timeout` system setting (minutes)
+     * when configured; otherwise falls back to the static property value.
+     */
+    private long resolveAccessExpirationMs() {
+        try {
+            Long minutes = systemConfigService.getSessionTimeoutMinutes();
+            if (minutes != null) {
+                return minutes * 60_000L;
+            }
+        } catch (Exception e) {
+            log.warn("Could not read session_timeout config, using default JWT expiration: {}", e.getMessage());
+        }
+        return jwtExpirationMs;
+    }
+
     public String generateAccessToken(Authentication authentication) {
         CustomUserDetails userPrincipal = (CustomUserDetails) authentication.getPrincipal();
-        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), jwtExpirationMs);
+        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), resolveAccessExpirationMs());
     }
     
     public String generateAccessTokenFromEmail(String email, String userId) {
-        return generateToken(email, userId, jwtExpirationMs);
+        return generateToken(email, userId, resolveAccessExpirationMs());
     }
 
     public String generateRefreshToken(Authentication authentication) {

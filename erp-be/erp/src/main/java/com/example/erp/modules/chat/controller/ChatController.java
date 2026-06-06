@@ -1,0 +1,47 @@
+package com.example.erp.modules.chat.controller;
+
+import com.example.erp.modules.chat.dto.ChatChannelDto;
+import com.example.erp.modules.chat.dto.ChatMessageDto;
+import com.example.erp.modules.chat.service.ChatService;
+import com.example.erp.shared.security.CustomUserDetails;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/chat")
+@RequiredArgsConstructor
+public class ChatController {
+
+    private final ChatService chatService;
+
+    @GetMapping("/channels")
+    public ResponseEntity<List<ChatChannelDto>> getChannels(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<ChatChannelDto> channels = chatService.getChannels(userDetails.getUser().getId());
+        return ResponseEntity.ok(channels);
+    }
+
+    @GetMapping("/channels/{id}/messages")
+    public ResponseEntity<List<ChatMessageDto>> getChannelMessages(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<ChatMessageDto> messages = chatService.getChannelMessages(id, userDetails.getUser().getId());
+        return ResponseEntity.ok(messages);
+    }
+
+    @GetMapping("/dms/{targetUserId}/messages")
+    public ResponseEntity<List<ChatMessageDto>> getDirectMessages(
+            @PathVariable UUID targetUserId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<ChatMessageDto> messages = chatService.getDirectMessages(userDetails.getUser().getId(), targetUserId);
+        return ResponseEntity.ok(messages);
+    }
+}

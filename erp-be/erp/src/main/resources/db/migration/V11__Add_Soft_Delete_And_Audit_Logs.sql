@@ -1,0 +1,20 @@
+-- Add deleted column to main tables
+ALTER TABLE users ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE projects ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE sprints ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE issues ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE tickets ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE leave_requests ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE contracts ADD COLUMN deleted BOOLEAN DEFAULT FALSE NOT NULL;
+
+-- Create audit_logs table
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY,
+    user_id UUID,
+    user_email VARCHAR(100),
+    action VARCHAR(20) NOT NULL,
+    entity_name VARCHAR(100) NOT NULL,
+    entity_id UUID NOT NULL,
+    details TEXT,
+    created_at TIMESTAMP NOT NULL
+);

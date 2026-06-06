@@ -28,6 +28,8 @@ import { Plus, ArrowRight, FolderDot, CalendarDays, Sparkles, User, ShieldAlert,
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
+import { projectService } from '@/services/project';
+import { employeeService } from '@/services/hrm';
 
 interface ProjectItem {
   id: string;
@@ -52,154 +54,81 @@ export default function ProjectsPage() {
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [scrumMaster, setScrumMaster] = useState('Phạm Minh Trí');
-  const [productOwner, setProductOwner] = useState('Nguyễn Thu Trang');
+  const [scrumMasterId, setScrumMasterId] = useState('');
+  const [productOwnerId, setProductOwnerId] = useState('');
   const [sprintCycle, setSprintCycle] = useState('2');
   const [methodology, setMethodology] = useState<'SCRUM' | 'KANBAN'>('SCRUM');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
 
-  const [projects, setProjects] = useState<ProjectItem[]>([
-    {
-      id: 'p1',
-      key: 'ERP',
-      name: 'Hệ thống Quản lý Doanh nghiệp ERP',
-      description: 'Dự án tích hợp Quản trị nhân sự HRM, Agile Sprint Planning, Kanban board, Calendar, Chat nội bộ trực tuyến và Push Notification.',
-      startDate: '2026-03-01',
-      endDate: '2026-09-30',
-      status: 'ACTIVE',
-      memberCount: 8,
-      scrumMaster: 'Phạm Minh Trí',
-      productOwner: 'Nguyễn Thu Trang',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p2',
-      key: 'MOBILE',
-      name: 'Ứng dụng ERP trên thiết bị di động (Tauri/iOS)',
-      description: 'Lập trình phiên bản ERP di động phục vụ chấm công GPS từ xa và xem báo cáo dành cho Ban Giám Đốc.',
-      startDate: '2026-06-01',
-      endDate: '2026-12-31',
-      status: 'PLANNING',
-      memberCount: 3,
-      scrumMaster: 'Trần Hoàng Long',
-      productOwner: 'Lê Mỹ Linh',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p3',
-      key: 'AGY',
-      name: 'Tích hợp AI Agent Antigravity SDK',
-      description: 'Đồng bộ AI Agent tự động phân chia công việc trong Product Backlog và trả lời tự động hỗ trợ nhân viên mới nhập môn.',
-      startDate: '2026-01-10',
-      endDate: '2026-05-15',
-      status: 'COMPLETED',
-      memberCount: 4,
-      scrumMaster: 'Nguyễn Văn Đạt',
-      productOwner: 'Trần Thị Thu',
-      sprintCycle: '1 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p4',
-      key: 'CRM',
-      name: 'Hệ thống Chăm sóc Khách hàng CRM',
-      description: 'Module tối ưu hóa luồng tư vấn, tiếp cận khách hàng tiềm năng và tích hợp trợ lý ảo AI chăm sóc tự động.',
-      startDate: '2026-04-15',
-      endDate: '2026-10-15',
-      status: 'ACTIVE',
-      memberCount: 5,
-      scrumMaster: 'Lê Hoàng Hải',
-      productOwner: 'Lê Mỹ Linh',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p5',
-      key: 'PORTAL',
-      name: 'Cổng thông tin Nhân sự HR-Portal',
-      description: 'Xây dựng website tự phục vụ cho nhân sự tra cứu bảng lương, nộp đơn phép trực tiếp trên nền tảng di động.',
-      startDate: '2026-05-01',
-      endDate: '2026-08-30',
-      status: 'ACTIVE',
-      memberCount: 4,
-      scrumMaster: 'Trần Hoàng Long',
-      productOwner: 'Phạm Văn Minh',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p6',
-      key: 'LAKE',
-      name: 'Hạ tầng Kho dữ liệu DataLake',
-      description: 'Thu thập và phân tích dữ liệu đa nguồn phục vụ việc lập biểu đồ tăng trưởng và dự báo doanh số thực tế.',
-      startDate: '2026-02-10',
-      endDate: '2026-08-20',
-      status: 'ON_HOLD',
-      memberCount: 3,
-      scrumMaster: 'Nguyễn Văn Đạt',
-      productOwner: 'Trần Thị Thu',
-      sprintCycle: '4 tuần',
-      methodology: 'KANBAN',
-    },
-    {
-      id: 'p7',
-      key: 'DEVOPS',
-      name: 'Tự động hóa CI/CD Cloud AWS',
-      description: 'Chuẩn hóa quy trình đóng gói docker, deploy tự động lên Kubernetes cluster của Amazon Web Services.',
-      startDate: '2026-06-10',
-      endDate: '2026-12-10',
-      status: 'PLANNING',
-      memberCount: 2,
-      scrumMaster: 'Trần Hoàng Long',
-      productOwner: 'Nguyễn Thu Trang',
-      sprintCycle: '1 tuần',
-      methodology: 'KANBAN',
-    },
-    {
-      id: 'p8',
-      key: 'FINANCE',
-      name: 'Phân hệ Quản trị Tài chính Doanh nghiệp',
-      description: 'Phát triển kế toán dòng tiền, hóa đơn điện tử tự động kết nối chi cục thuế và kiểm soát quỹ thu chi nội bộ.',
-      startDate: '2026-05-15',
-      endDate: '2026-11-15',
-      status: 'ACTIVE',
-      memberCount: 6,
-      scrumMaster: 'Phạm Minh Trí',
-      productOwner: 'Lê Mỹ Linh',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-    {
-      id: 'p9',
-      key: 'ALUMNI',
-      name: 'Mạng lưới kết nối cựu nhân sự Alumni',
-      description: 'Kênh thông tin duy trì mối liên kết và khai thác giới thiệu ứng viên tài năng từ cựu cán bộ nhân viên.',
-      startDate: '2026-03-20',
-      endDate: '2026-07-20',
-      status: 'COMPLETED',
-      memberCount: 3,
-      scrumMaster: 'Phạm Minh Trí',
-      productOwner: 'Phạm Văn Minh',
-      sprintCycle: '2 tuần',
-      methodology: 'SCRUM',
-    },
-  ]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [totalProjectsCount, setTotalProjectsCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Pagination States
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(6); // Default to 6 projects per page (perfect for 3-column layout)
+  const [pageSize, setPageSize] = useState(6); // Default to 6 projects per page
+
+  const loadProjects = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await projectService.getProjects(currentPage - 1, pageSize);
+      const mapped = (res.content || []).map((p: any) => ({
+        id: p.id,
+        key: p.projectKey,
+        name: p.name,
+        description: p.description || '',
+        startDate: p.startDate,
+        endDate: p.endDate || 'Không xác định',
+        status: p.status,
+        memberCount: p.memberCount || 1,
+        scrumMaster: p.scrumMaster || 'Chưa phân công',
+        productOwner: p.productOwner || 'Chưa phân công',
+        sprintCycle: p.sprintCycle || '2 tuần',
+        methodology: p.methodology || 'SCRUM',
+      }));
+      setProjects(mapped);
+      setTotalProjectsCount(res.totalElements);
+    } catch (err) {
+      console.error('Không thể tải danh sách dự án', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentPage, pageSize]);
+
+  React.useEffect(() => {
+    loadProjects();
+  }, [loadProjects]);
+
+  React.useEffect(() => {
+    const fetchEmployeesList = async () => {
+      try {
+        const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
+        const mapped = (res.content || []).map(e => ({ id: e.id, fullName: e.fullName }));
+        setEmployeesList(mapped);
+        if (mapped.length > 0) {
+          setScrumMasterId(mapped[0].id);
+          if (mapped.length > 1) {
+            setProductOwnerId(mapped[1].id);
+          } else {
+            setProductOwnerId(mapped[0].id);
+          }
+        }
+      } catch (error) {
+        console.error('Không thể tải danh sách nhân viên', error);
+      }
+    };
+    if (open) {
+      fetchEmployeesList();
+    }
+  }, [open]);
 
   // Reset page to 1 when total items count changes
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [projects.length]);
+  }, [totalProjectsCount]);
 
-  const paginatedProjects = projects.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
+  const paginatedProjects = projects;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,27 +139,21 @@ export default function ProjectsPage() {
 
     try {
       setIsSubmitting(true);
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 800));
-
-      const newProject: ProjectItem = {
-        id: `p-${Math.random().toString(36).substr(2, 9)}`,
-        key: projectKey.toUpperCase(),
+      await projectService.createProject({
         name: projectName,
+        projectKey: projectKey,
         description,
-        startDate: startDate || new Date().toISOString().split('T')[0],
-        endDate: endDate || 'Không xác định',
-        status: 'PLANNING',
-        memberCount: 1,
-        scrumMaster,
-        productOwner,
-        sprintCycle: `${sprintCycle} tuần`,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
         methodology,
-      };
+        scrumMasterId: scrumMasterId || undefined,
+        productOwnerId: productOwnerId || undefined,
+        sprintCycle: sprintCycle,
+      });
 
-      setProjects((prev) => [...prev, newProject]);
       setOpen(false);
       toast.success(`Khởi tạo dự án Agile ${projectName} thành công.`);
+      loadProjects();
 
       // Reset Form
       setProjectName('');
@@ -238,12 +161,12 @@ export default function ProjectsPage() {
       setDescription('');
       setStartDate('');
       setEndDate('');
-      setScrumMaster('Phạm Minh Trí');
-      setProductOwner('Nguyễn Thu Trang');
+      setScrumMasterId('');
+      setProductOwnerId('');
       setSprintCycle('2');
       setMethodology('SCRUM');
     } catch (err) {
-      toast.error('Có lỗi xảy ra khi tạo dự án.');
+      // already toasted by apiFetch
     } finally {
       setIsSubmitting(false);
     }
@@ -281,7 +204,7 @@ export default function ProjectsPage() {
                 <Plus className="h-4 w-4" /> Khởi tạo dự án mới
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg rounded-2xl dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0">
+            <DialogContent className="sm:max-w-3xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0">
               <form onSubmit={handleSubmit}>
                 <div className="p-6 pb-4 border-b border-zinc-100 dark:border-zinc-900/60">
                   <DialogHeader>
@@ -323,29 +246,27 @@ export default function ProjectsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
                       <Label htmlFor="proj-sm" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Scrum Master</Label>
-                      <Select value={scrumMaster} onValueChange={setScrumMaster} disabled={isSubmitting}>
+                      <Select value={scrumMasterId} onValueChange={setScrumMasterId} disabled={isSubmitting}>
                         <SelectTrigger id="proj-sm" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
-                          <SelectValue />
+                          <SelectValue placeholder="Chọn Scrum Master..." />
                         </SelectTrigger>
-                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                          <SelectItem value="Phạm Minh Trí">Phạm Minh Trí (PM/SM)</SelectItem>
-                          <SelectItem value="Trần Hoàng Long">Trần Hoàng Long (Tech Lead)</SelectItem>
-                          <SelectItem value="Nguyễn Văn Đạt">Nguyễn Văn Đạt (Senior Dev)</SelectItem>
-                          <SelectItem value="Lê Hoàng Hải">Lê Hoàng Hải (QA Lead)</SelectItem>
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
+                          {employeesList.map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id}>{emp.fullName}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="proj-po" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Product Owner</Label>
-                      <Select value={productOwner} onValueChange={setProductOwner} disabled={isSubmitting}>
+                      <Select value={productOwnerId} onValueChange={setProductOwnerId} disabled={isSubmitting}>
                         <SelectTrigger id="proj-po" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
-                          <SelectValue />
+                          <SelectValue placeholder="Chọn Product Owner..." />
                         </SelectTrigger>
-                        <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                          <SelectItem value="Nguyễn Thu Trang">Nguyễn Thu Trang (PO)</SelectItem>
-                          <SelectItem value="Lê Mỹ Linh">Lê Mỹ Linh (BA Lead)</SelectItem>
-                          <SelectItem value="Trần Thị Thu">Trần Thị Thu (PM Asst)</SelectItem>
-                          <SelectItem value="Phạm Văn Minh">Phạm Văn Minh (HR Lead)</SelectItem>
+                        <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
+                          {employeesList.map((emp) => (
+                            <SelectItem key={emp.id} value={emp.id}>{emp.fullName}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>

@@ -33,6 +33,9 @@ public class TicketDto {
     private String targetLevel;
     private UUID targetUserId;
 
+    private String fileUrl;
+    private String fileName;
+
     private List<TicketCommentDto> comments;
     private List<TicketTimelineDto> timeline;
 }

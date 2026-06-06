@@ -1,0 +1,2 @@
+ALTER TABLE tickets ADD COLUMN file_url VARCHAR(255);
+ALTER TABLE tickets ADD COLUMN file_name VARCHAR(150);

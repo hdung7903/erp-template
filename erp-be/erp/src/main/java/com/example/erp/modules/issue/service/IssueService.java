@@ -1,0 +1,252 @@
+package com.example.erp.modules.issue.service;
+
+import com.example.erp.modules.issue.dto.*;
+import com.example.erp.modules.issue.entity.Issue;
+import com.example.erp.modules.issue.entity.IssueComment;
+import com.example.erp.modules.issue.repository.IssueCommentRepository;
+import com.example.erp.modules.issue.repository.IssueRepository;
+import com.example.erp.modules.project.entity.Project;
+import com.example.erp.modules.project.entity.Sprint;
+import com.example.erp.modules.project.repository.ProjectRepository;
+import com.example.erp.modules.project.repository.SprintRepository;
+import com.example.erp.modules.user.entity.User;
+import com.example.erp.modules.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class IssueService {
+
+    private final IssueRepository issueRepository;
+    private final IssueCommentRepository issueCommentRepository;
+    private final ProjectRepository projectRepository;
+    private final SprintRepository sprintRepository;
+    private final UserRepository userRepository;
+    private final com.example.erp.modules.notification.service.NotificationService notificationService;
+
+    @Transactional
+    public IssueDto createIssue(CreateIssueRequest request, User reporter) {
+        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+            throw new IllegalArgumentException("Tiêu đề công việc không được để trống.");
+        }
+        if (request.getProjectId() == null) {
+            throw new IllegalArgumentException("ID dự án không được để trống.");
+        }
+
+        Project project = projectRepository.findById(request.getProjectId())
+                .orElseThrow(() -> new NoSuchElementException("Dự án không tồn tại."));
+
+        Sprint sprint = null;
+        if (request.getSprintId() != null) {
+            sprint = sprintRepository.findById(request.getSprintId())
+                    .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));
+        } else {
+            // Tự động gán vào Sprint ACTIVE hiện tại nếu có
+            sprint = sprintRepository.findFirstByProjectIdAndStatus(project.getId(), "ACTIVE").orElse(null);
+        }
+
+        User assignee = null;
+        if (request.getAssigneeId() != null) {
+            assignee = userRepository.findById(request.getAssigneeId())
+                    .orElseThrow(() -> new NoSuchElementException("Nhân sự được gán không tồn tại."));
+        }
+
+        Issue parent = null;
+        if (request.getParentId() != null) {
+            parent = issueRepository.findById(request.getParentId()).orElse(null);
+        }
+
+        // Tự động sinh mã Issue Key
+        long count = issueRepository.countByProjectId(project.getId());
+        String issueKey = project.getProjectKey().toUpperCase() + "-" + (count + 1);
+
+        String priority = request.getPriority() != null ? request.getPriority().toUpperCase() : "MEDIUM";
+        String issueType = request.getIssueType() != null ? request.getIssueType().toUpperCase() : "TASK";
+
+        Issue issue = Issue.builder()
+                .project(project)
+                .sprint(sprint)
+                .issueKey(issueKey)
+                .title(request.getTitle().trim())
+                .description(request.getDescription())
+                .issueType(issueType)
+                .priority(priority)
+                .status("TODO") // Mặc định là TODO khi tạo
+                .storyPoints(request.getStoryPoints())
+                .dueDate(request.getDueDate())
+                .estimatedHours(request.getEstimatedHours())
+                .reporter(reporter)
+                .assignee(assignee)
+                .parent(parent)
+                .build();
+
+        Issue savedIssue = issueRepository.save(issue);
+        
+        // Notify assignee if assigned
+        if (assignee != null && !assignee.getId().equals(reporter.getId())) {
+            notificationService.createNotification(
+                    assignee,
+                    "Phân công công việc mới",
+                    String.format("Bạn đã được gán công việc '%s' (%s) trong dự án %s.", 
+                            savedIssue.getTitle(), savedIssue.getIssueKey(), project.getName()),
+                    "ISSUE",
+                    savedIssue.getId()
+            );
+        }
+
+        return mapToDto(savedIssue);
+    }
+
+    @Transactional(readOnly = true)
+    public List<IssueDto> getIssuesByProject(UUID projectId, UUID sprintId, String status, String issueType) {
+        List<Issue> issues;
+        if (sprintId != null) {
+            issues = issueRepository.findByProjectIdAndSprintId(projectId, sprintId);
+        } else {
+            issues = issueRepository.findByProjectId(projectId);
+        }
+
+        return issues.stream()
+                .filter(i -> status == null || status.trim().isEmpty() || status.equalsIgnoreCase(i.getStatus()))
+                .filter(i -> issueType == null || issueType.trim().isEmpty() || issueType.equalsIgnoreCase(i.getIssueType()))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<IssueDto> getIssuesByProjectKey(String key) {
+        Project project = projectRepository.findByProjectKey(key.trim().toUpperCase())
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy dự án với Key: " + key));
+        return issueRepository.findByProjectId(project.getId()).stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public IssueDto updateIssueStatus(UUID issueId, UpdateIssueStatusRequest request, User currentUser) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+
+        if (request.getStatus() == null || request.getStatus().trim().isEmpty()) {
+            throw new IllegalArgumentException("Trạng thái chuyển đổi không hợp lệ.");
+        }
+
+        String oldStatus = issue.getStatus();
+        String newStatus = request.getStatus().trim().toUpperCase();
+        issue.setStatus(newStatus);
+        issue.setUpdatedAt(LocalDateTime.now());
+
+        Issue savedIssue = issueRepository.save(issue);
+
+        // Notify reporter and assignee
+        if (issue.getAssignee() != null && !issue.getAssignee().getId().equals(currentUser.getId())) {
+            notificationService.createNotification(
+                    issue.getAssignee(),
+                    "Cập nhật trạng thái công việc",
+                    String.format("Công việc '%s' (%s) đã được chuyển từ %s sang %s.", 
+                            issue.getTitle(), issue.getIssueKey(), oldStatus, newStatus),
+                    "ISSUE",
+                    issue.getId()
+            );
+        }
+        if (!issue.getReporter().getId().equals(currentUser.getId()) && 
+            (issue.getAssignee() == null || !issue.getReporter().getId().equals(issue.getAssignee().getId()))) {
+            notificationService.createNotification(
+                    issue.getReporter(),
+                    "Cập nhật trạng thái công việc",
+                    String.format("Công việc '%s' (%s) đã được chuyển từ %s sang %s.", 
+                            issue.getTitle(), issue.getIssueKey(), oldStatus, newStatus),
+                    "ISSUE",
+                    issue.getId()
+            );
+        }
+
+        return mapToDto(savedIssue);
+    }
+
+    @Transactional
+    public IssueCommentDto addComment(UUID issueId, String content, User author) {
+        if (content == null || content.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nội dung thảo luận không được để trống.");
+        }
+
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+
+        IssueComment comment = IssueComment.builder()
+                .issue(issue)
+                .author(author)
+                .content(content.trim())
+                .build();
+
+        IssueComment savedComment = issueCommentRepository.save(comment);
+
+        return IssueCommentDto.builder()
+                .id(savedComment.getId())
+                .senderName(savedComment.getAuthor().getFullName())
+                .senderEmail(savedComment.getAuthor().getEmail())
+                .senderAvatar("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100")
+                .content(savedComment.getContent())
+                .createdAt(savedComment.getCreatedAt())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public IssueDto getIssueDetail(UUID id) {
+        Issue issue = issueRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+        
+        List<IssueComment> comments = issueCommentRepository.findByIssueIdOrderByCreatedAtAsc(id);
+        IssueDto dto = mapToDto(issue);
+        
+        dto.setComments(comments.stream().map(c -> IssueCommentDto.builder()
+                .id(c.getId())
+                .senderName(c.getAuthor().getFullName())
+                .senderEmail(c.getAuthor().getEmail())
+                .senderAvatar("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100")
+                .content(c.getContent())
+                .createdAt(c.getCreatedAt())
+                .build()).collect(Collectors.toList()));
+                
+        return dto;
+    }
+
+    private IssueDto mapToDto(Issue issue) {
+        return IssueDto.builder()
+                .id(issue.getId())
+                .projectId(issue.getProject().getId())
+                .projectKey(issue.getProject().getProjectKey())
+                .sprintId(issue.getSprint() != null ? issue.getSprint().getId() : null)
+                .sprintName(issue.getSprint() != null ? issue.getSprint().getName() : "Backlog")
+                .issueKey(issue.getIssueKey())
+                .title(issue.getTitle())
+                .description(issue.getDescription())
+                .issueType(issue.getIssueType())
+                .priority(issue.getPriority())
+                .status(issue.getStatus())
+                .storyPoints(issue.getStoryPoints())
+                .dueDate(issue.getDueDate())
+                .estimatedHours(issue.getEstimatedHours())
+                .actualHours(issue.getActualHours())
+                .reporterName(issue.getReporter().getFullName())
+                .reporterEmail(issue.getReporter().getEmail())
+                .assigneeId(issue.getAssignee() != null ? issue.getAssignee().getId() : null)
+                .assigneeName(issue.getAssignee() != null ? issue.getAssignee().getFullName() : "Chưa phân công")
+                .assigneeEmail(issue.getAssignee() != null ? issue.getAssignee().getEmail() : null)
+                .assigneeAvatar(issue.getAssignee() != null ? "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100" : null)
+                .parentId(issue.getParent() != null ? issue.getParent().getId() : null)
+                .parentKey(issue.getParent() != null ? issue.getParent().getIssueKey() : null)
+                .createdAt(issue.getCreatedAt())
+                .updatedAt(issue.getUpdatedAt())
+                .comments(Collections.emptyList())
+                .build();
+    }
+}

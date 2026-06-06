@@ -25,25 +25,37 @@ import {
 } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { apiFetch } from '@/lib/api-client';
 
-const chartData = [
-  { month: 'T1', taskCompleted: 45, storyPoints: 120 },
-  { month: 'T2', taskCompleted: 52, storyPoints: 145 },
-  { month: 'T3', taskCompleted: 49, storyPoints: 130 },
-  { month: 'T4', taskCompleted: 63, storyPoints: 180 },
-  { month: 'T5', taskCompleted: 78, storyPoints: 210 },
-  { month: 'T6', taskCompleted: 85, storyPoints: 240 },
-];
+interface VelocityMonth {
+  month: string;
+  storyPoints: number;
+  taskCompleted: number;
+}
+
+interface DashboardSummary {
+  activeEmployees: number;
+  totalProjects: number;
+  pendingLeaves: number;
+  sprintCompletionRate: number;
+  velocity: VelocityMonth[];
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const [checkedIn, setCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    apiFetch<DashboardSummary>('/api/dashboard/summary', { showErrorToast: false })
+      .then(setSummary)
+      .catch((e) => console.error('Không thể tải số liệu dashboard', e));
   }, []);
+
+  const chartData = summary?.velocity ?? [];
 
   const handleTimecheck = () => {
     if (!checkedIn) {
@@ -123,27 +135,27 @@ export default function DashboardPage() {
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Nhân viên Hoạt động"
-          value="142"
+          value={summary ? String(summary.activeEmployees) : '—'}
           icon={<Users className="h-5 w-5 text-indigo-500" />}
-          trend={{ value: '+4% tháng này', type: 'up' }}
+          description="Tài khoản đang ACTIVE"
         />
         <StatCard
-          title="Dự án Scrum"
-          value="18"
+          title="Dự án"
+          value={summary ? String(summary.totalProjects) : '—'}
           icon={<FolderKanban className="h-5 w-5 text-sky-500" />}
-          trend={{ value: '2 mới khởi tạo', type: 'up' }}
+          description="Tổng số dự án đang quản lý"
         />
         <StatCard
           title="Yêu cầu Nghỉ phép"
-          value="5"
+          value={summary ? String(summary.pendingLeaves) : '—'}
           icon={<CalendarDays className="h-5 w-5 text-amber-500" />}
-          description="Đang chờ bạn phê duyệt"
+          description="Đang chờ phê duyệt"
         />
         <StatCard
           title="Tỷ lệ hoàn thành Sprint"
-          value="94.2%"
+          value={summary ? `${summary.sprintCompletionRate}%` : '—'}
           icon={<FileSpreadsheet className="h-5 w-5 text-emerald-500" />}
-          trend={{ value: '+1.5% sprint trước', type: 'up' }}
+          description="Story Points đã hoàn thành"
         />
       </div>
 

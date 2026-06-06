@@ -17,9 +17,11 @@ import {
   fetchRolesThunk,
   fetchPermissionsThunk,
   fetchMatrixThunk,
+  clearRequirePasswordChange as authClearRequirePasswordChange,
   MockRoleName,
 } from '@/store/auth-slice';
 import { User, Role, Permission } from '@/types/user';
+import { setSessionCookie, clearSessionCookie } from '@/lib/session';
 
 export type { MockRoleName };
 
@@ -50,6 +52,7 @@ export function useAuth() {
   }, [dispatch]);
 
   const logout = useCallback(() => {
+    clearSessionCookie();
     dispatch(authLogout());
   }, [dispatch]);
 
@@ -113,6 +116,10 @@ export function useAuth() {
     return dispatch(fetchMatrixThunk());
   }, [dispatch]);
 
+  const clearRequirePasswordChange = useCallback(() => {
+    dispatch(authClearRequirePasswordChange());
+  }, [dispatch]);
+
   return {
     user,
     currentRole,
@@ -138,5 +145,6 @@ export function useAuth() {
     fetchRoles,
     fetchPermissions,
     fetchMatrix,
+    clearRequirePasswordChange,
   };
 }

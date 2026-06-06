@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
@@ -29,6 +29,10 @@ import {
   FolderOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+import { chatService, ChatChannelDto, ChatMessageDto } from '@/services/chat';
+import { employeeService, EmployeeDto } from '@/services/hrm';
+import { useWebSocket } from '@/hooks/use-websocket';
 
 interface Message {
   id: string;
@@ -68,153 +72,210 @@ export default function ChatPage() {
   // Form State
   const [typedMessage, setTypedMessage] = useState('');
 
-  // Mock Active Rooms
-  const [rooms, setRooms] = useState<ChatRoom[]>([
-    {
-      id: 'general',
-      name: 'general',
-      type: 'CHANNEL',
-      unreadCount: 2,
-      subtext: 'Trần Thị Bích: Chào cả nhà! Lịch...',
-      lastMessageTime: '09:15',
-      messages: [
-        {
-          id: 'm1',
-          sender: {
-            name: 'Trần Thị Bích',
-            avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-            email: 'hr@company.com',
-          },
-          content: 'Chào cả nhà! Lịch nghỉ lễ Quốc Khánh mùng 2 tháng 9 đã có rồi nhé. Mọi người kiểm tra email để nắm chi tiết nha.',
-          time: '09:15',
-          isSelf: false,
-        },
-        {
-          id: 'm2',
-          sender: {
-            name: 'Lê Hoàng Nam',
-            avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-            email: 'pm@company.com',
-          },
-          content: 'Cảm ơn HR. Sprint 6 của chúng ta cũng đã khởi chạy thành công. Anh em DEV tập trung làm việc nhé!',
-          time: '09:30',
-          isSelf: false,
-        },
-      ],
-    },
-    {
-      id: 'proj-erp',
-      name: 'proj-erp',
-      type: 'CHANNEL',
-      subtext: 'Phạm Văn Minh: Dạ, em đã làm...',
-      lastMessageTime: 'Hôm qua',
-      messages: [
-        {
-          id: 'm3',
-          sender: {
-            name: 'Lê Hoàng Nam',
-            avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-            email: 'pm@company.com',
-          },
-          content: 'Phạm Văn Minh ơi, tiến độ Task "ERP-101" thế nào rồi? Đã code review xong chưa em?',
-          time: 'Hôm qua',
-          isSelf: false,
-        },
-        {
-          id: 'm4',
-          sender: {
-            name: 'Phạm Văn Minh',
-            avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
-            email: 'dev@company.com',
-          },
-          content: 'Dạ, em đã làm xong và chuyển sang DONE rồi anh. Đã tích hợp cấu trúc DB PostgreSQL rất đẹp ạ.',
-          time: 'Hôm qua',
-          isSelf: false,
-        },
-      ],
-    },
-    {
-      id: 'bich',
-      name: 'Trần Thị Bích',
-      type: 'DM',
-      presence: 'online',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-      subtext: 'Bích: Đơn xin nghỉ phép của...',
-      lastMessageTime: '2 ngày trước',
-      roleDescription: 'Trưởng phòng Nhân sự (HRM)',
-      messages: [
-        {
-          id: 'm5',
-          sender: {
-            name: 'Trần Thị Bích',
-            avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-            email: 'hr@company.com',
-          },
-          content: 'Đơn xin nghỉ phép của bạn đã được duyệt rồi nhé. Nhớ hoàn thành nốt công việc bàn giao trước khi nghỉ nha.',
-          time: '2 ngày trước',
-          isSelf: false,
-        },
-      ],
-    },
-    {
-      id: 'minh',
-      name: 'Phạm Văn Minh',
-      type: 'DM',
-      presence: 'busy',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-      subtext: 'Minh: Đơn đã duyệt chưa ạ?',
-      lastMessageTime: '1 giờ trước',
-      roleDescription: 'Lập trình viên Backend (Developer)',
-      messages: [
-        {
-          id: 'm-minh-1',
-          sender: {
-            name: 'Phạm Văn Minh',
-            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-            email: 'dev@company.com',
-          },
-          content: 'Đơn đã duyệt chưa ạ? Em gửi từ hôm kia nhưng chưa thấy HR phản hồi.',
-          time: '1 giờ trước',
-          isSelf: false,
-        },
-      ],
-    },
-    {
-      id: 'nam',
-      name: 'Nguyễn Hoàng Nam',
-      type: 'DM',
-      presence: 'offline',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80',
-      subtext: 'Nam: Hôm nay em xin đi muộn',
-      lastMessageTime: '3 giờ trước',
-      roleDescription: 'Kiểm thử viên phần mềm (QA)',
-      messages: [
-        {
-          id: 'm-nam-1',
-          sender: {
-            name: 'Nguyễn Hoàng Nam',
-            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80',
-            email: 'qa@company.com',
-          },
-          content: 'Hôm nay em xin đi muộn chút nhé anh, em có lịch hẹn nha sĩ lúc 8:30 ạ.',
-          time: '3 giờ trước',
-          isSelf: false,
-        },
-      ],
-    },
-  ]);
+  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [activeRoomId, setActiveRoomId] = useState<string>('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [messagesLoading, setMessagesLoading] = useState(false);
 
-  const initialRoomId = channelId || userId || 'general';
-  const [activeRoomId, setActiveRoomId] = useState(initialRoomId);
+  const loadRooms = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [channelsData, employeesPage] = await Promise.all([
+        chatService.getChannels().catch(() => [] as ChatChannelDto[]),
+        employeeService.getEmployees(undefined, undefined, undefined, 0, 100).catch(() => ({ content: [] }) as any)
+      ]);
 
-  // Sync route param change
-  useEffect(() => {
-    if (userId) {
-      setActiveRoomId(userId);
-    } else if (channelId) {
-      setActiveRoomId(channelId);
+      // Map channels to ChatRoom
+      const channelRooms: ChatRoom[] = (channelsData || []).map(ch => ({
+        id: ch.id,
+        name: ch.name,
+        type: 'CHANNEL',
+        unreadCount: 0,
+        subtext: 'Kênh chat nhóm',
+        lastMessageTime: '',
+        messages: []
+      }));
+
+      // Map employees to ChatRoom (excluding current user)
+      const dmRooms: ChatRoom[] = (employeesPage.content || [])
+        .filter((emp: EmployeeDto) => emp.id !== user?.id && emp.email !== user?.email)
+        .map((emp: EmployeeDto, index: number) => {
+          const presences: ('online' | 'offline' | 'away' | 'busy')[] = ['online', 'busy', 'away', 'offline'];
+          const presence = presences[index % presences.length];
+          const avatarSeed = index + 10;
+          const avatar = `https://images.unsplash.com/photo-${1500000000000 + avatarSeed * 10000}?w=100&auto=format&fit=crop&q=80`;
+          return {
+            id: emp.id,
+            name: emp.fullName,
+            type: 'DM',
+            presence,
+            avatar,
+            subtext: 'Nhấp để chat trực tiếp...',
+            lastMessageTime: '',
+            roleDescription: emp.role || 'Lập trình viên',
+            messages: []
+          };
+        });
+
+      const combinedRooms = [...channelRooms, ...dmRooms];
+      setRooms(combinedRooms);
+
+      // Select activeRoomId
+      if (combinedRooms.length > 0) {
+        const initialRoomId = channelId || userId || combinedRooms[0].id;
+        setActiveRoomId(initialRoomId);
+      }
+    } catch (error) {
+      console.error('Failed to load chat rooms:', error);
+      toast.error('Không thể tải danh sách cuộc trò chuyện.');
+    } finally {
+      setIsLoading(false);
     }
-  }, [userId, channelId]);
+  }, [user, channelId, userId]);
+
+  useEffect(() => {
+    if (user) {
+      loadRooms();
+    }
+  }, [user, loadRooms]);
+
+  const loadMessages = useCallback(async (roomId: string, roomType: 'CHANNEL' | 'DM') => {
+    setMessagesLoading(true);
+    try {
+      let rawMessages: ChatMessageDto[] = [];
+      if (roomType === 'CHANNEL') {
+        rawMessages = await chatService.getChannelMessages(roomId);
+      } else {
+        rawMessages = await chatService.getDirectMessages(roomId);
+      }
+
+      const mapped: Message[] = (rawMessages || []).map((msg) => {
+        const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        const isSelf = msg.senderId === user?.id;
+        return {
+          id: msg.id,
+          sender: {
+            name: msg.senderName || 'User',
+            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            email: ''
+          },
+          content: msg.content,
+          time: msgTime,
+          isSelf
+        };
+      });
+      setMessages(mapped);
+    } catch (error) {
+      console.error('Failed to load messages:', error);
+    } finally {
+      setMessagesLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    const active = rooms.find(r => r.id === activeRoomId);
+    if (active) {
+      loadMessages(active.id, active.type);
+    }
+  }, [activeRoomId, rooms, loadMessages]);
+
+  const onChannelMessage = useCallback((msg: any) => {
+    if (activeRoomId === msg.channelId) {
+      const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      const isSelf = msg.senderId === user?.id;
+      setMessages(prev => [
+        ...prev,
+        {
+          id: msg.id,
+          sender: {
+            name: msg.senderName,
+            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            email: ''
+          },
+          content: msg.content,
+          time: msgTime,
+          isSelf
+        }
+      ]);
+    }
+
+    setRooms(prevRooms =>
+      prevRooms.map(r => {
+        if (r.id === msg.channelId) {
+          const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          const isSelf = msg.senderId === user?.id;
+          const senderPrefix = isSelf ? 'Bạn: ' : `${msg.senderName}: `;
+          return {
+            ...r,
+            subtext: `${senderPrefix}${msg.content.substring(0, 15)}${msg.content.length > 15 ? '...' : ''}`,
+            lastMessageTime: msgTime,
+            unreadCount: activeRoomId === msg.channelId ? 0 : (r.unreadCount || 0) + 1
+          };
+        }
+        return r;
+      })
+    );
+  }, [activeRoomId, user?.id]);
+
+  const onDirectMessage = useCallback((msg: any) => {
+    const isSelf = msg.senderId === user?.id;
+    const targetId = isSelf ? msg.recipientId : msg.senderId;
+
+    if (activeRoomId === targetId) {
+      const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      setMessages(prev => [
+        ...prev,
+        {
+          id: msg.id,
+          sender: {
+            name: msg.senderName,
+            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            email: ''
+          },
+          content: msg.content,
+          time: msgTime,
+          isSelf
+        }
+      ]);
+    }
+
+    setRooms(prevRooms =>
+      prevRooms.map(r => {
+        if (r.id === targetId) {
+          const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          const senderPrefix = isSelf ? 'Bạn: ' : '';
+          return {
+            ...r,
+            subtext: `${senderPrefix}${msg.content.substring(0, 15)}${msg.content.length > 15 ? '...' : ''}`,
+            lastMessageTime: msgTime,
+            unreadCount: activeRoomId === targetId ? 0 : (r.unreadCount || 0) + 1
+          };
+        }
+        return r;
+      })
+    );
+  }, [activeRoomId, user?.id]);
+
+  const { isConnected, send } = useWebSocket({
+    onChannelMessage,
+    onDirectMessage
+  });
 
   // Scroll chat window to bottom
   const scrollToBottom = () => {
@@ -223,48 +284,42 @@ export default function ChatPage() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [activeRoomId, rooms]);
+  }, [activeRoomId, messages]);
 
-  const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0];
+  const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0] || {
+    id: '',
+    name: 'Không có phòng',
+    type: 'CHANNEL',
+    messages: []
+  };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typedMessage.trim()) return;
 
-    const currentLocalTime = new Date().toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    if (!isConnected) {
+      toast.error('Kết nối WebSocket đang gián đoạn, vui lòng thử lại sau.');
+      return;
+    }
 
-    const newMsg: Message = {
-      id: `m-${Math.random().toString(36).substr(2, 9)}`,
-      sender: {
-        name: user?.fullName || 'Me',
-        avatar: user?.avatarUrl || '',
-        email: user?.email || '',
-      },
-      content: typedMessage,
-      time: currentLocalTime,
-      isSelf: true,
-    };
+    const active = rooms.find(r => r.id === activeRoomId);
+    if (!active) return;
 
-    // Update messages & last message preview inside room list
-    setRooms((prev) =>
-      prev.map((r) => {
-        if (r.id === activeRoomId) {
-          return {
-            ...r,
-            subtext: `Bạn: ${typedMessage.substring(0, 15)}${typedMessage.length > 15 ? '...' : ''}`,
-            lastMessageTime: currentLocalTime,
-            messages: [...r.messages, newMsg],
-          };
-        }
-        return r;
-      })
-    );
+    if (active.type === 'CHANNEL') {
+      send({
+        type: 'SEND_CHANNEL_MSG',
+        channelId: active.id,
+        content: typedMessage
+      });
+    } else {
+      send({
+        type: 'SEND_DM_MSG',
+        recipientId: active.id,
+        content: typedMessage
+      });
+    }
 
     setTypedMessage('');
-    toast.success('Gửi tin nhắn thành công qua Socket real-time (Giả lập)');
   };
 
   const getPresenceColor = (presence?: string) => {
@@ -276,6 +331,17 @@ export default function ChatPage() {
       default: return 'bg-zinc-400 ring-2 ring-white dark:ring-zinc-950';
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-600 border-t-transparent" />
+          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Đang tải cuộc trò chuyện...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Card className="overflow-hidden bg-white dark:bg-zinc-950 flex flex-row gap-0 w-full h-full border-none rounded-none shadow-none">
@@ -494,7 +560,7 @@ export default function ChatPage() {
 
         {/* Messages Body Scroll Area */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-zinc-50/50 dark:bg-zinc-950/10">
-          {activeRoom.messages.map((msg, idx) => {
+          {messages.map((msg, idx) => {
             const isSelf = msg.isSelf;
             return (
               <div
