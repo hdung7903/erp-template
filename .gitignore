@@ -1,0 +1,15 @@
+# Local-only documentation / working notes (kept on disk, excluded from repo)
+# The general README.md at the repo root is intentionally NOT ignored.
+erp-fe/AGENTS.md
+erp-fe/CLAUDE.md
+erp-fe/README.md
+erp-fe/features/README.md
+implementation_plan.md
+system_analysis_report.md
+tailieu_nghiepvu.md
+task.md
+walkthrough.md
+
+# Editor
+.vscode/
+.idea/
