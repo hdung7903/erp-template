@@ -1,0 +1,305 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { addWeeks, format, startOfWeek } from 'date-fns';
+import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useAuth } from '@/hooks/use-auth';
+import { projectService, type ProjectDto } from '@/services/project';
+import {
+  resourceService,
+  type AllocationDto,
+  type UtilizationCell,
+  type UtilizationDto,
+} from '@/services/resource';
+
+const ISO = 'yyyy-MM-dd';
+const WEEKS = 8;
+
+/** Heat level from load ratio. Text always carries the value, so colour is never the only cue. */
+function cellClass(cell: UtilizationCell) {
+  if (cell.overbooked) return 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200 font-semibold';
+  if (cell.allocatedPercent === 0) return 'bg-zinc-50 text-zinc-400 dark:bg-zinc-900';
+  const ratio = cell.allocatedPercent / Math.max(cell.capacityPercent, 1);
+  if (ratio >= 0.8) return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200';
+  return 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200';
+}
+
+function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onNext: () => void }) {
+  const [data, setData] = useState<UtilizationDto | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    resourceService
+      .getUtilization(format(from, ISO), WEEKS)
+      .then((d) => !cancelled && setData(d))
+      .catch(() => !cancelled && setData(null))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [from]);
+
+  const overbookedCount = data?.rows.filter((r) => r.cells.some((c) => c.overbooked)).length ?? 0;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle>Mức độ sử dụng nhân sự</CardTitle>
+          <CardDescription>
+            % công suất đã phân bổ theo tuần (đã trừ ngày nghỉ phép được duyệt).
+            {overbookedCount > 0 && (
+              <span className="ml-2 inline-flex items-center gap-1 text-red-600">
+                <AlertTriangle className="h-3.5 w-3.5" /> {overbookedCount} người bị quá tải
+              </span>
+            )}
+          </CardDescription>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" onClick={onPrev} aria-label="Tuần trước">
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="icon" onClick={onNext} aria-label="Tuần sau">
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        {loading ? (
+          <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
+        ) : !data || data.rows.length === 0 ? (
+          <p className="py-8 text-center text-sm text-zinc-500">Chưa có dữ liệu.</p>
+        ) : (
+          <table className="w-full border-separate border-spacing-1 text-sm">
+            <thead>
+              <tr>
+                <th className="text-left font-medium text-zinc-500 pr-3">Nhân sự</th>
+                {data.weeks.map((w) => (
+                  <th key={w} className="font-medium text-zinc-500 text-xs min-w-16">
+                    {format(new Date(`${w}T00:00:00`), 'dd/MM')}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((row) => (
+                <tr key={row.userId}>
+                  <td className="pr-3 whitespace-nowrap">
+                    <div className="font-medium">{row.userName}</div>
+                    <div className="text-xs text-zinc-500">{[row.level, row.department].filter(Boolean).join(' · ')}</div>
+                  </td>
+                  {row.cells.map((c) => (
+                    <td
+                      key={c.weekStart}
+                      className={`rounded text-center py-2 ${cellClass(c)}`}
+                      title={
+                        c.projects.length
+                          ? `${c.projects.join(', ')} — công suất ${c.capacityPercent}%`
+                          : `Rảnh — công suất ${c.capacityPercent}%`
+                      }
+                    >
+                      {c.allocatedPercent > 0 ? `${c.allocatedPercent}%` : '–'}
+                      {c.overbooked && <span className="sr-only"> (quá tải)</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const [items, setItems] = useState<AllocationDto[]>([]);
+  const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
+  const [form, setForm] = useState({
+    userId: '',
+    projectId: '',
+    percent: '50',
+    startDate: format(new Date(), ISO),
+    endDate: format(addWeeks(new Date(), 4), ISO),
+    role: '',
+  });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(() => {
+    resourceService.getAllocations().then(setItems).catch(() => setItems([]));
+  }, []);
+
+  useEffect(() => {
+    load();
+    projectService.getProjects(0, 100).then((p) => setProjects(p.content)).catch(() => {});
+    resourceService
+      .getUtilization(format(new Date(), ISO), 1)
+      .then((d) => setPeople(d.rows.map((r) => ({ id: r.userId, name: r.userName }))))
+      .catch(() => {});
+  }, [load]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.userId || !form.projectId) {
+      toast.error('Chọn nhân sự và dự án');
+      return;
+    }
+    setSaving(true);
+    try {
+      await resourceService.createAllocation({
+        userId: form.userId,
+        projectId: form.projectId,
+        percent: Number(form.percent),
+        startDate: form.startDate,
+        endDate: form.endDate,
+        role: form.role || undefined,
+      });
+      toast.success('Đã thêm phân bổ');
+      load();
+      onChanged();
+    } catch {
+      /* apiFetch already toasts */
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    await resourceService.deleteAllocation(id);
+    load();
+    onChanged();
+  };
+
+  const selectCls = 'h-9 rounded-md border bg-transparent px-2 text-sm';
+
+  return (
+    <div className="space-y-4">
+      {canManage && (
+        <Card>
+          <CardHeader><CardTitle>Thêm phân bổ</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={submit} className="grid gap-3 md:grid-cols-6 items-end">
+              <div className="grid gap-1.5 md:col-span-1">
+                <Label htmlFor="alloc-user">Nhân sự</Label>
+                <select id="alloc-user" className={selectCls} value={form.userId}
+                  onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+                  <option value="">—</option>
+                  {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="alloc-project">Dự án</Label>
+                <select id="alloc-project" className={selectCls} value={form.projectId}
+                  onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
+                  <option value="">—</option>
+                  {projects.map((p) => <option key={p.id} value={p.id}>{p.projectKey} · {p.name}</option>)}
+                </select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="alloc-pct">% công suất</Label>
+                <Input id="alloc-pct" type="number" min={1} max={100} value={form.percent}
+                  onChange={(e) => setForm({ ...form, percent: e.target.value })} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="alloc-start">Từ ngày</Label>
+                <Input id="alloc-start" type="date" value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="alloc-end">Đến ngày</Label>
+                <Input id="alloc-end" type="date" value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+              </div>
+              <Button type="submit" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Thêm
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardContent className="pt-6">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nhân sự</TableHead>
+                <TableHead>Dự án</TableHead>
+                <TableHead>Vai trò</TableHead>
+                <TableHead className="text-right">%</TableHead>
+                <TableHead>Thời gian</TableHead>
+                {canManage && <TableHead className="w-10" />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.length === 0 && (
+                <TableRow><TableCell colSpan={6} className="text-center text-zinc-500">Chưa có phân bổ nào.</TableCell></TableRow>
+              )}
+              {items.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell className="font-medium">{a.userName}</TableCell>
+                  <TableCell>{a.projectKey}</TableCell>
+                  <TableCell>{a.role ?? '—'}</TableCell>
+                  <TableCell className="text-right font-mono">{a.percent}%</TableCell>
+                  <TableCell className="text-sm text-zinc-500">
+                    {format(new Date(`${a.startDate}T00:00:00`), 'dd/MM/yyyy')} – {format(new Date(`${a.endDate}T00:00:00`), 'dd/MM/yyyy')}
+                  </TableCell>
+                  {canManage && (
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label="Xoá phân bổ">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function ResourcesPage() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission('RESOURCE_MANAGE');
+  const [from, setFrom] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const [version, setVersion] = useState(0);
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Kế hoạch nguồn lực</h1>
+        <p className="text-sm text-zinc-500">Phân bổ nhân sự vào dự án và phát hiện quá tải trước khi nó xảy ra.</p>
+      </div>
+      <Tabs defaultValue="heatmap">
+        <TabsList>
+          <TabsTrigger value="heatmap">Heatmap theo tuần</TabsTrigger>
+          <TabsTrigger value="allocations">Phân bổ</TabsTrigger>
+        </TabsList>
+        <TabsContent value="heatmap" className="mt-4">
+          <Heatmap
+            key={version}
+            from={from}
+            onPrev={() => setFrom((d) => addWeeks(d, -4))}
+            onNext={() => setFrom((d) => addWeeks(d, 4))}
+          />
+        </TabsContent>
+        <TabsContent value="allocations" className="mt-4">
+          <Allocations canManage={canManage} onChanged={() => setVersion((v) => v + 1)} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

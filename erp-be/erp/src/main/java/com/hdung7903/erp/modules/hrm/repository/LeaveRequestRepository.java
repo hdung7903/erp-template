@@ -18,4 +18,11 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
     @Override
     @EntityGraph(attributePaths = {"user", "handoverPerson", "approvedBy"})
     List<LeaveRequest> findAll();
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT l FROM LeaveRequest l JOIN FETCH l.user
+            WHERE l.status = 'APPROVED' AND l.startDate <= :to AND l.endDate >= :from""")
+    List<LeaveRequest> findApprovedOverlapping(
+            @org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from,
+            @org.springframework.data.repository.query.Param("to") java.time.LocalDateTime to);
 }

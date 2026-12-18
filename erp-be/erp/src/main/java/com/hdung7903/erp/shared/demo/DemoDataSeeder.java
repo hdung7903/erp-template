@@ -12,6 +12,8 @@ import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.ProjectMemberRepository;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
 import com.hdung7903.erp.modules.project.repository.SprintRepository;
+import com.hdung7903.erp.modules.resource.entity.Allocation;
+import com.hdung7903.erp.modules.resource.repository.AllocationRepository;
 import com.hdung7903.erp.modules.user.entity.Department;
 import com.hdung7903.erp.modules.user.entity.JobLevel;
 import com.hdung7903.erp.modules.user.entity.User;
@@ -62,13 +64,15 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final JobLevelRepository jobLevelRepository;
     private final ChatChannelRepository channelRepository;
     private final ChatChannelMemberRepository channelMemberRepository;
+    private final AllocationRepository allocationRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         if (projectRepository.count() > 0) {
-            log.info("Demo seeder skipped: projects already exist");
+            seedAllocations(LocalDate.now());
+            log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
         User pm = userRepository.findByEmail("pm@hdung7903.com").orElse(null);
@@ -182,6 +186,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
         issueRepository.saveAll(worked);
 
+        seedAllocations(today);
+
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {
             ChatChannel ch = channelRepository.save(ChatChannel.builder().name(p.getProjectKey().toLowerCase() + "-general").project(p).build());
@@ -190,6 +196,32 @@ public class DemoDataSeeder implements ApplicationRunner {
             for (User u : members) channelMemberRepository.save(ChatChannelMember.builder().channel(ch).user(u).build());
         }
         log.info("Demo data seeded: 2 projects, {} issues, {} worklogs", all.size() + acm.size(), logs.size());
+    }
+
+    /** Idempotent: only runs when no allocations exist and the demo projects/users are present. */
+    private void seedAllocations(LocalDate today) {
+        if (allocationRepository.count() > 0) return;
+        Project hdw = projectRepository.findByProjectKey("HDW").orElse(null);
+        Project shop = projectRepository.findByProjectKey("ACM").orElse(null);
+        User dev = userRepository.findByEmail("dev@hdung7903.com").orElse(null);
+        User linh = userRepository.findByEmail("linh.tran@hdung7903.com").orElse(null);
+        User nam = userRepository.findByEmail("nam.le@hdung7903.com").orElse(null);
+        User an = userRepository.findByEmail("an.pham@hdung7903.com").orElse(null);
+        User huy = userRepository.findByEmail("huy.vo@hdung7903.com").orElse(null);
+        if (hdw == null || shop == null || dev == null || linh == null || nam == null || an == null || huy == null) return;
+        LocalDate from = today.minusWeeks(2), to = today.plusWeeks(6);
+        allocate(dev, hdw, 80, from, to, "Backend");
+        allocate(linh, hdw, 60, from, to, "Tech Lead");
+        allocate(linh, shop, 60, from, to, "Tech Lead"); // intentionally overbooked
+        allocate(nam, hdw, 100, from, to, "Frontend");
+        allocate(an, hdw, 50, from, to, "QA");
+        allocate(an, shop, 40, from, to, "QA");
+        allocate(huy, shop, 70, from, to, "Developer");
+    }
+
+    private void allocate(User u, Project p, int pct, LocalDate from, LocalDate to, String role) {
+        allocationRepository.save(Allocation.builder().user(u).project(p).percent(pct)
+                .startDate(from).endDate(to).role(role).build());
     }
 
     private User ensureUser(String email, String name, Department dept, JobLevel level) {

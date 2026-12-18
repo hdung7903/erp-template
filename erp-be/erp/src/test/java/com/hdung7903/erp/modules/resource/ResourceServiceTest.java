@@ -1,0 +1,99 @@
+package com.hdung7903.erp.modules.resource;
+
+import com.hdung7903.erp.modules.hrm.entity.LeaveRequest;
+import com.hdung7903.erp.modules.hrm.repository.LeaveRequestRepository;
+import com.hdung7903.erp.modules.project.entity.Project;
+import com.hdung7903.erp.modules.project.repository.ProjectRepository;
+import com.hdung7903.erp.modules.resource.dto.CreateAllocationRequest;
+import com.hdung7903.erp.modules.resource.dto.UtilizationDto;
+import com.hdung7903.erp.modules.resource.entity.Allocation;
+import com.hdung7903.erp.modules.resource.repository.AllocationRepository;
+import com.hdung7903.erp.modules.resource.service.ResourceService;
+import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.modules.user.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ResourceServiceTest {
+
+    @Mock AllocationRepository allocationRepository;
+    @Mock UserRepository userRepository;
+    @Mock ProjectRepository projectRepository;
+    @Mock LeaveRequestRepository leaveRequestRepository;
+    @InjectMocks ResourceService service;
+
+    User user;
+    Project project;
+    // 2030-01-07 is a Monday
+    static final LocalDate MONDAY = LocalDate.of(2030, 1, 7);
+
+    @BeforeEach
+    void setUp() {
+        user = User.builder().id(UUID.randomUUID()).fullName("Dev A").build();
+        project = Project.builder().id(UUID.randomUUID()).projectKey("HDW").name("P").build();
+    }
+
+    @Test
+    void overbookedWhenAllocationsExceedCapacity() {
+        Allocation a1 = Allocation.builder().user(user).project(project).percent(70)
+                .startDate(MONDAY).endDate(MONDAY.plusDays(13)).build();
+        Allocation a2 = Allocation.builder().user(user).project(project).percent(50)
+                .startDate(MONDAY).endDate(MONDAY.plusDays(6)).build();
+        when(userRepository.findAll()).thenReturn(List.of(user));
+        when(allocationRepository.findOverlapping(any(), any())).thenReturn(List.of(a1, a2));
+        when(leaveRequestRepository.findApprovedOverlapping(any(), any())).thenReturn(List.of());
+
+        UtilizationDto dto = service.utilization(MONDAY.plusDays(2), 2);
+
+        assertEquals(MONDAY, dto.getWeeks().get(0));
+        List<UtilizationDto.Cell> cells = dto.getRows().get(0).getCells();
+        assertEquals(120, cells.get(0).getAllocatedPercent());
+        assertTrue(cells.get(0).isOverbooked());
+        assertEquals(70, cells.get(1).getAllocatedPercent());
+        assertFalse(cells.get(1).isOverbooked());
+    }
+
+    @Test
+    void leaveReducesCapacity() {
+        Allocation a = Allocation.builder().user(user).project(project).percent(100)
+                .startDate(MONDAY).endDate(MONDAY.plusDays(6)).build();
+        LeaveRequest leave = LeaveRequest.builder().user(user).status("APPROVED")
+                .startDate(MONDAY.plusDays(1).atStartOfDay()).endDate(MONDAY.plusDays(2).atStartOfDay())
+                .totalDays(BigDecimal.valueOf(2)).reason("x").leaveType("ANNUAL").build();
+        when(userRepository.findAll()).thenReturn(List.of(user));
+        when(allocationRepository.findOverlapping(any(), any())).thenReturn(List.of(a));
+        when(leaveRequestRepository.findApprovedOverlapping(any(), any())).thenReturn(List.of(leave));
+
+        UtilizationDto.Cell cell = service.utilization(MONDAY, 1).getRows().get(0).getCells().get(0);
+
+        assertEquals(60, cell.getCapacityPercent());
+        assertTrue(cell.isOverbooked());
+    }
+
+    @Test
+    void rejectsBadWeekCountAndDateRange() {
+        assertThrows(IllegalArgumentException.class, () -> service.utilization(MONDAY, 0));
+        assertThrows(IllegalArgumentException.class, () -> service.utilization(MONDAY, 27));
+        CreateAllocationRequest req = new CreateAllocationRequest();
+        req.setUserId(user.getId());
+        req.setProjectId(project.getId());
+        req.setPercent(50);
+        req.setStartDate(MONDAY);
+        req.setEndDate(MONDAY.minusDays(1));
+        assertThrows(IllegalArgumentException.class, () -> service.create(req));
+    }
+}

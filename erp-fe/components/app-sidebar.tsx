@@ -38,6 +38,7 @@ import {
   Briefcase,
   Terminal,
   Ticket,
+  Gauge,
 } from "lucide-react"
 import {
   Select,
@@ -142,6 +143,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           url: "/timesheet",
           icon: <Timer className="h-4 w-4" />,
           allowedPermissions: ["WORKLOG_LOG"],
+        },
+        {
+          title: "Kế hoạch nguồn lực",
+          url: "/resources",
+          icon: <Gauge className="h-4 w-4" />,
+          allowedPermissions: ["RESOURCE_VIEW"],
         },
       ]
     },

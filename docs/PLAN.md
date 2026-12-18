@@ -11,7 +11,7 @@
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, tìm kiếm, UI thành viên |
-| 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn Resource, Clients, Releases, GitHub |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn Clients, Releases, GitHub |
 | 4 | Realtime nâng cao | ⏳ |
 | 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy Coolify (erp.hdung7903.id.vn); còn demo data, ảnh/GIF, SMTP |
@@ -60,7 +60,7 @@
 - [ ] Kiểm tra quyền theo **thành viên dự án** (hiện quyền là global theo role).
 
 ### Phase 3 — đặc thù công ty phần mềm
-- [ ] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization, tự trừ ngày nghỉ phép, tìm người theo skill.
+- [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Còn: tìm người theo skill.
 - [ ] **Clients & Billing**: khách hàng, hợp đồng dự án Fixed-price / T&M, milestone, báo cáo doanh thu – chi phí – margin (dùng dữ liệu timesheet đã có).
 - [ ] Duyệt timesheet theo tuần (submit → PM approve).
 - [ ] **Releases**: version + release notes tự sinh từ issue Done.
