@@ -1,0 +1,83 @@
+# hdung7903 Workspace — Review & Roadmap
+
+> Mục tiêu: biến ERP template thành **hệ thống quản lý dự án cho công ty phần mềm** chạy thật end-to-end, dùng làm demo portfolio fullstack (Spring Boot + Next.js).
+>
+> Cập nhật: 2026-12-18
+
+## 1. Trạng thái tổng quan
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
+| 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
+| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 API xong, UI còn backlog/planning view |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn Resource, Clients, Releases, GitHub |
+| 4 | Realtime nâng cao | ⏳ |
+| 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
+| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 README/CI/Docker xong; chưa deploy |
+
+## 2. Đã thực hiện
+
+### Rebrand
+- Package `com.hdung7903.erp`, groupId `com.hdung7903`, toàn bộ branding UI/email → **hdung7903 Workspace**.
+- Tài khoản demo chuyển từ `@gmail.com` (địa chỉ của người khác — OTP có thể gửi nhầm) sang `@hdung7903.com` (V12).
+
+### Bảo mật (Phase 0)
+- **Gỡ mật khẩu SMTP bị commit** trong `application.properties` và `docker-compose.yml` → đọc từ `.env`.
+- JWT tách loại `access`/`refresh` (trước đây refresh token 7 ngày dùng được như access token), có `jti`, không còn secret mặc định hard-code.
+- Logout thu hồi refresh token; reset mật khẩu thu hồi mọi phiên.
+- OTP: `SecureRandom`, so sánh constant-time, tối đa 5 lần sai, cooldown 60s/email, không lộ email tồn tại.
+- Chỉ các endpoint auth công khai được `permitAll`; Actuator chỉ public `health`/`info`.
+- Chấm công không còn tin header `X-Forwarded-For` do client gửi (chống giả IP văn phòng).
+- Chặn path traversal khi tải file đính kèm; CORS cấu hình qua env.
+- **Dependabot: 100 alert npm đã đóng** (Next.js 16.2.6 → 16.5.3 vá nhiều lỗ hổng RCE/SSRF; `shadcn` CLI chuyển sang devDependencies). `dependabot.yml` cho npm/maven/docker/actions.
+
+### Hạ tầng
+- GitHub Actions: test backend với Postgres/Redis thật (kiểm chứng toàn bộ Flyway migration), FE typecheck/test/lint/build, `npm audit`.
+- Dockerfile FE (Next standalone), BE chạy non-root, compose có frontend + volume upload.
+- Swagger UI (springdoc).
+
+### Nghiệp vụ (Phase 2–3)
+- Sprint lifecycle: tạo → bắt đầu (1 sprint ACTIVE/dự án) → hoàn thành (chuyển issue dở dang sang backlog/sprint khác).
+- Issue: sửa từng phần, soft delete, whitelist trạng thái, **sửa bug sinh key trùng** (`count+1` gặp soft-delete).
+- Dự án: cập nhật, thêm/xóa thành viên đồng bộ kênh chat; lưu `methodology` thật (trước đây suy ra từ "có sprint hay không"), bỏ tên SM/PO giả.
+- **Worklog/Timesheet**: log giờ theo issue, đồng bộ `actualHours`, timesheet tuần cá nhân, timesheet tháng theo dự án + chi phí theo đơn giá cấp bậc.
+- Quyền mới `WORKLOG_LOG`, `TIMESHEET_VIEW_ALL`; PM được tạo dự án, Dev được tạo issue.
+
+## 3. Việc tiếp theo (ưu tiên giảm dần)
+
+### Phase 1 — nợ kỹ thuật FE
+- [ ] Chuyển data fetching sang **TanStack Query** (xóa 25 warning `set-state-in-effect`, cache + retry chuẩn).
+- [ ] Sinh type TS từ OpenAPI (`openapi-typescript`) để thay 53 chỗ `any`; sau đó nâng 2 rule ESLint về `error`.
+- [ ] Tách các page 600–1.500 dòng (`settings`, `tickets`, `employees`, `board`) vào `features/<module>`.
+- [ ] Access token đang ở `localStorage` → cân nhắc refresh token qua cookie httpOnly.
+
+### Phase 2 — UI lõi dự án
+- [ ] Màn **Backlog & Sprint planning**: kéo issue từ backlog vào sprint (API `PUT /api/issues/{id}` đã hỗ trợ `sprintId`/`clearSprint`).
+- [ ] Form sửa issue (assignee, estimate, priority…) và quản lý thành viên dự án trên UI.
+- [ ] Sắp xếp thứ tự backlog (rank), sub-task, liên kết issue (blocks/relates).
+- [ ] Tìm kiếm/lọc issue (Postgres full-text + JPA Specification).
+- [ ] Kiểm tra quyền theo **thành viên dự án** (hiện quyền là global theo role).
+
+### Phase 3 — đặc thù công ty phần mềm
+- [ ] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization, tự trừ ngày nghỉ phép, tìm người theo skill.
+- [ ] **Clients & Billing**: khách hàng, hợp đồng dự án Fixed-price / T&M, milestone, báo cáo doanh thu – chi phí – margin (dùng dữ liệu timesheet đã có).
+- [ ] Duyệt timesheet theo tuần (submit → PM approve).
+- [ ] **Releases**: version + release notes tự sinh từ issue Done.
+- [ ] **GitHub webhook**: liên kết commit/PR với `HDW-123`, tự chuyển trạng thái khi merge.
+- [ ] Biến trang Tickets thành **Service desk** cho khách hàng → tạo issue.
+
+### Phase 4–5
+- [ ] Board cập nhật realtime qua WebSocket, presence.
+- [ ] Dashboard theo vai trò (CEO: tài chính dự án; PM: sức khỏe sprint; Dev: việc của tôi), Cumulative Flow, cycle time.
+
+### Phase 6 — portfolio
+- [ ] Deploy (VPS/Coolify cho BE + DB + Redis, Vercel hoặc container cho FE), domain + HTTPS.
+- [ ] Demo mode: seed dữ liệu phong phú (Flyway `R__demo_data` hoặc profile `demo`), nút đăng nhập nhanh theo vai trò, reset dữ liệu hàng đêm.
+- [ ] Ảnh chụp/GIF + sơ đồ kiến trúc & ERD trong README, ADR cho các quyết định chính.
+- [ ] Testcontainers thay cho DB local khi chạy `contextLoads`; Spring Modulith/ArchUnit kiểm soát ranh giới module.
+
+## 4. Lưu ý vận hành
+- **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.
+- Đặt `APP_JWT_SECRET` cố định khi deploy (nếu không, mọi phiên đăng nhập mất khi restart).
+- Không sửa các migration Flyway đã chạy (V1–V14); luôn thêm version mới.
