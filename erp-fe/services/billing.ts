@@ -1,0 +1,87 @@
+'use client';
+
+import { apiFetch } from '@/lib/api-client';
+
+export interface ClientDto {
+  id: string;
+  name: string;
+  contactPerson?: string;
+  email?: string;
+  phone?: string;
+  taxCode?: string;
+  address?: string;
+  contractCount: number;
+}
+
+export type ClientRequest = Omit<ClientDto, 'id' | 'contractCount'>;
+
+export interface MilestoneDto {
+  id: string;
+  name: string;
+  amount: number;
+  dueDate?: string;
+  status: 'PLANNED' | 'INVOICED' | 'PAID';
+}
+
+export interface ContractDto {
+  id: string;
+  clientId: string;
+  clientName: string;
+  projectId: string;
+  projectKey: string;
+  name: string;
+  contractType: 'FIXED_PRICE' | 'TIME_MATERIALS';
+  fixedValue?: number;
+  hourlyRate?: number;
+  startDate?: string;
+  endDate?: string;
+  status: string;
+  milestones: MilestoneDto[];
+}
+
+export interface CreateContractRequest {
+  clientId: string;
+  projectId: string;
+  name: string;
+  contractType: 'FIXED_PRICE' | 'TIME_MATERIALS';
+  fixedValue?: number;
+  hourlyRate?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface ProfitabilityDto {
+  projectId: string;
+  projectKey: string;
+  projectName: string;
+  clientName: string;
+  contractType: string;
+  contractValue: number;
+  revenue: number;
+  outstanding: number;
+  hours: number;
+  cost: number;
+  margin: number;
+  marginPercent?: number | null;
+}
+
+const B = '/api/v1/billing';
+
+export const billingService = {
+  getClients: () => apiFetch<ClientDto[]>(`${B}/clients`, { method: 'GET' }),
+  createClient: (r: ClientRequest) => apiFetch<ClientDto>(`${B}/clients`, { method: 'POST', body: JSON.stringify(r) }),
+  deleteClient: (id: string) => apiFetch<void>(`${B}/clients/${id}`, { method: 'DELETE' }),
+
+  getContracts: () => apiFetch<ContractDto[]>(`${B}/contracts`, { method: 'GET' }),
+  createContract: (r: CreateContractRequest) =>
+    apiFetch<ContractDto>(`${B}/contracts`, { method: 'POST', body: JSON.stringify(r) }),
+  deleteContract: (id: string) => apiFetch<void>(`${B}/contracts/${id}`, { method: 'DELETE' }),
+
+  addMilestone: (contractId: string, r: { name: string; amount: number; dueDate?: string }) =>
+    apiFetch<ContractDto>(`${B}/contracts/${contractId}/milestones`, { method: 'POST', body: JSON.stringify(r) }),
+  setMilestoneStatus: (id: string, status: string) =>
+    apiFetch<void>(`${B}/milestones/${id}/status`, { method: 'PATCH', params: { status } }),
+  deleteMilestone: (id: string) => apiFetch<void>(`${B}/milestones/${id}`, { method: 'DELETE' }),
+
+  getProfitability: () => apiFetch<ProfitabilityDto[]>(`${B}/profitability`, { method: 'GET' }),
+};

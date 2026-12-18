@@ -39,6 +39,7 @@ import {
   Terminal,
   Ticket,
   Gauge,
+  Receipt,
 } from "lucide-react"
 import {
   Select,
@@ -149,6 +150,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           url: "/resources",
           icon: <Gauge className="h-4 w-4" />,
           allowedPermissions: ["RESOURCE_VIEW"],
+        },
+        {
+          title: "Khách hàng & Doanh thu",
+          url: "/billing",
+          icon: <Receipt className="h-4 w-4" />,
+          allowedPermissions: ["BILLING_VIEW"],
         },
       ]
     },

@@ -1,5 +1,11 @@
 package com.hdung7903.erp.shared.demo;
 
+import com.hdung7903.erp.modules.billing.entity.Client;
+import com.hdung7903.erp.modules.billing.entity.ClientContract;
+import com.hdung7903.erp.modules.billing.entity.ContractMilestone;
+import com.hdung7903.erp.modules.billing.repository.ClientContractRepository;
+import com.hdung7903.erp.modules.billing.repository.ClientRepository;
+import com.hdung7903.erp.modules.billing.repository.ContractMilestoneRepository;
 import com.hdung7903.erp.modules.chat.entity.ChatChannel;
 import com.hdung7903.erp.modules.chat.entity.ChatChannelMember;
 import com.hdung7903.erp.modules.chat.repository.ChatChannelMemberRepository;
@@ -65,6 +71,9 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ChatChannelRepository channelRepository;
     private final ChatChannelMemberRepository channelMemberRepository;
     private final AllocationRepository allocationRepository;
+    private final ClientRepository clientRepository;
+    private final ClientContractRepository contractRepository;
+    private final ContractMilestoneRepository milestoneRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -72,6 +81,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (projectRepository.count() > 0) {
             seedAllocations(LocalDate.now());
+            seedBilling(LocalDate.now());
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
@@ -187,6 +197,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         issueRepository.saveAll(worked);
 
         seedAllocations(today);
+        seedBilling(today);
 
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {
@@ -196,6 +207,35 @@ public class DemoDataSeeder implements ApplicationRunner {
             for (User u : members) channelMemberRepository.save(ChatChannelMember.builder().channel(ch).user(u).build());
         }
         log.info("Demo data seeded: 2 projects, {} issues, {} worklogs", all.size() + acm.size(), logs.size());
+    }
+
+    /** Idempotent: only runs when no clients exist and the demo projects are present. */
+    private void seedBilling(LocalDate today) {
+        if (clientRepository.count() > 0) return;
+        Project hdw = projectRepository.findByProjectKey("HDW").orElse(null);
+        Project shop = projectRepository.findByProjectKey("ACM").orElse(null);
+        if (hdw == null || shop == null) return;
+        Client acme = clientRepository.save(Client.builder().name("Acme Retail JSC").contactPerson("Nguyễn Minh Châu")
+                .email("chau.nguyen@acme-retail.example").phone("0901234567").taxCode("0312345678")
+                .address("Quận 1, TP. Hồ Chí Minh").build());
+        Client beta = clientRepository.save(Client.builder().name("Beta Logistics Co.").contactPerson("Trần Quốc Bảo")
+                .email("bao.tran@beta-logistics.example").phone("0907654321").taxCode("0109876543")
+                .address("Cầu Giấy, Hà Nội").build());
+        ClientContract fixed = contractRepository.save(ClientContract.builder().client(acme).project(shop)
+                .name("Xây dựng website thương mại điện tử").contractType("FIXED_PRICE")
+                .fixedValue(java.math.BigDecimal.valueOf(300_000_000L))
+                .startDate(today.minusWeeks(3)).endDate(today.plusWeeks(6)).build());
+        milestone(fixed, "Đặt cọc 30%", 90_000_000L, today.minusWeeks(3), "PAID");
+        milestone(fixed, "Hoàn thành giỏ hàng", 120_000_000L, today.minusDays(3), "INVOICED");
+        milestone(fixed, "Nghiệm thu và bàn giao", 90_000_000L, today.plusWeeks(6), "PLANNED");
+        contractRepository.save(ClientContract.builder().client(beta).project(hdw)
+                .name("Phát triển nền tảng quản lý (T&M)").contractType("TIME_MATERIALS")
+                .hourlyRate(java.math.BigDecimal.valueOf(450_000L)).startDate(today.minusWeeks(8)).build());
+    }
+
+    private void milestone(ClientContract c, String name, long amount, LocalDate due, String status) {
+        milestoneRepository.save(ContractMilestone.builder().contract(c).name(name)
+                .amount(java.math.BigDecimal.valueOf(amount)).dueDate(due).status(status).build());
     }
 
     /** Idempotent: only runs when no allocations exist and the demo projects/users are present. */
