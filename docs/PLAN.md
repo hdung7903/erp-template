@@ -10,7 +10,7 @@
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
-| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Xong; còn áp quyền thành viên cho releases/reports/worklog |
+| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
 | 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn hoá đơn PDF, đa tiền tệ |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
@@ -58,7 +58,7 @@
 - [x] Quản lý thành viên dự án trên UI (`/projects/{key}/members`, thêm/đổi vai trò/gỡ).
 - [x] Sắp xếp thứ tự backlog (`PUT /issues/{id}/rank`, nút ↑↓), sub-task một cấp (`parentId`, `GET /issues/{id}/subtasks`), liên kết BLOCKS/RELATES (`/issues/{id}/relations`).
 - [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Chưa dùng Postgres full-text.
-- [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Còn: áp dụng cho releases/reports/worklog theo dự án.
+- [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Đã áp dụng cho releases, reports và worklog theo dự án.
 
 ### Phase 3 — đặc thù công ty phần mềm
 - [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Tìm người theo kỹ năng + năng lực còn trống (`/resources/people`).
@@ -82,23 +82,23 @@
 
 ### Ấn tượng cho người xem demo (ưu tiên cao)
 - [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
-- [ ] Banner "Demo mode" + tour hướng dẫn lần đầu (mỗi vai trò 3–5 bước).
+- [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
 - [ ] Trang `/status` hoặc footer hiển thị version/commit SHA đang chạy.
 - [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
-- [ ] Reset toàn bộ dữ liệu nghiệp vụ theo lịch (hiện chỉ reset tài khoản) — tránh khách phá dữ liệu demo.
+- [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
 - [ ] E2E Playwright cho 3–4 luồng chính (login → tạo issue → kéo board → log giờ → duyệt timesheet), chạy trong CI.
-- [ ] Báo cáo coverage (JaCoCo + Vitest) và ngưỡng tối thiểu.
+- [~] Báo cáo coverage JaCoCo (BE ≈ 47%) + Vitest (FE ≈ 0,4%) đã chạy trong CI; chưa đặt ngưỡng tối thiểu vì FE quá thấp.
 - [ ] Testcontainers cho integration test chạy được ở máy local.
-- [ ] Contract check: CI fail nếu `types/api.generated.ts` lệch OpenAPI.
+- [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (chưa chạy thử trên GitHub Actions).
 
 ### Bảo mật & vận hành
-- [ ] Rate limit endpoint auth/OTP (Bucket4j + Redis).
+- [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
 - [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
 - [ ] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
 - [ ] Backup Postgres tự động trên Coolify.
-- [ ] Security headers (CSP, HSTS) ở Next.js.
+- [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
 ### Tính năng nghiệp vụ đáng thêm
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
@@ -106,7 +106,7 @@
 - [ ] Xuất hoá đơn PDF, xuất Excel timesheet.
 - [ ] Postgres full-text search cho issue.
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
-- [ ] Dark mode, responsive mobile cho board/dashboard.
+- [ ] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.
