@@ -109,6 +109,11 @@ public class ReleaseService {
         for (Issue i : items) md.append("- **").append(i.getIssueKey()).append("** ").append(i.getTitle()).append('\n');
     }
 
+    @Transactional(readOnly = true)
+    public UUID projectIdOf(UUID releaseId) {
+        return find(releaseId).getProject().getId();
+    }
+
     private Release find(UUID id) {
         return releaseRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Release không tồn tại."));
     }

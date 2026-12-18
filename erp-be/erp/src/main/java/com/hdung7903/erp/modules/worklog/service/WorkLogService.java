@@ -89,6 +89,13 @@ public class WorkLogService {
         }
     }
     @Transactional(readOnly = true)
+    public UUID projectIdOfIssue(UUID issueId) {
+        return issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."))
+                .getProject().getId();
+    }
+
+    @Transactional(readOnly = true)
     public List<WorkLogDto> getIssueWorkLogs(UUID issueId) {
         if (!issueRepository.existsById(issueId)) {
             throw new NoSuchElementException("Công việc không tồn tại.");

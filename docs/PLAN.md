@@ -9,12 +9,13 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
-| 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
-| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, UI thành viên |
-| 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn GitHub webhook |
+| 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
+| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Xong; còn áp quyền thành viên cho releases/reports/worklog |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn hoá đơn PDF, đa tiền tệ |
 | 4 | Realtime nâng cao | ✅ |
-| 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
-| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy Coolify (erp.hdung7903.id.vn); còn demo data, ảnh/GIF, SMTP |
+| 5 | Báo cáo & Dashboard theo vai trò | ✅ |
+| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy + demo seeder; còn ảnh/GIF, SMTP |
+| 7 | Cải thiện chất lượng demo (mục 3b) | ⏳ |
 
 ## 2. Đã thực hiện
 
@@ -76,6 +77,36 @@
 - [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Nút đăng nhập nhanh theo vai trò đã có ở trang login; job `DemoResetJob` đặt lại mật khẩu/trạng thái 4 tài khoản demo mỗi đêm (dữ liệu nghiệp vụ giữ nguyên).
 - [~] Sơ đồ kiến trúc, ERD và 7 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
 - [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Còn: Testcontainers (cần Docker; CI hiện đã dùng Postgres/Redis service thật) và Spring Modulith.
+
+## 3b. Đề xuất cải thiện (Phase 7)
+
+### Ấn tượng cho người xem demo (ưu tiên cao)
+- [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
+- [ ] Banner "Demo mode" + tour hướng dẫn lần đầu (mỗi vai trò 3–5 bước).
+- [ ] Trang `/status` hoặc footer hiển thị version/commit SHA đang chạy.
+- [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
+- [ ] Reset toàn bộ dữ liệu nghiệp vụ theo lịch (hiện chỉ reset tài khoản) — tránh khách phá dữ liệu demo.
+
+### Chất lượng & kiểm thử
+- [ ] E2E Playwright cho 3–4 luồng chính (login → tạo issue → kéo board → log giờ → duyệt timesheet), chạy trong CI.
+- [ ] Báo cáo coverage (JaCoCo + Vitest) và ngưỡng tối thiểu.
+- [ ] Testcontainers cho integration test chạy được ở máy local.
+- [ ] Contract check: CI fail nếu `types/api.generated.ts` lệch OpenAPI.
+
+### Bảo mật & vận hành
+- [ ] Rate limit endpoint auth/OTP (Bucket4j + Redis).
+- [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
+- [ ] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
+- [ ] Backup Postgres tự động trên Coolify.
+- [ ] Security headers (CSP, HSTS) ở Next.js.
+
+### Tính năng nghiệp vụ đáng thêm
+- [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
+- [ ] Comment + @mention trong issue, đính kèm file.
+- [ ] Xuất hoá đơn PDF, xuất Excel timesheet.
+- [ ] Postgres full-text search cho issue.
+- [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
+- [ ] Dark mode, responsive mobile cho board/dashboard.
 
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.

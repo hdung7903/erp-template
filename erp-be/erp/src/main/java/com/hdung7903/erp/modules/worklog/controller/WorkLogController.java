@@ -26,9 +26,12 @@ public class WorkLogController {
     private static final String VIEW_ALL = "TIMESHEET_VIEW_ALL";
 
     private final WorkLogService workLogService;
+    private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
 
     @GetMapping("/issues/{issueId}/worklogs")
-    public List<WorkLogDto> getIssueWorkLogs(@PathVariable UUID issueId) {
+    public List<WorkLogDto> getIssueWorkLogs(@PathVariable UUID issueId,
+                                             @AuthenticationPrincipal CustomUserDetails principal) {
+        access.assertCanAccess(workLogService.projectIdOfIssue(issueId), principal);
         return workLogService.getIssueWorkLogs(issueId);
     }
 
