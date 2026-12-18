@@ -56,7 +56,9 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 session.getAttributes().put("userName", user.getFullName());
                 session.getAttributes().put("userAvatar", user.getAvatarUrl());
 
+                boolean firstSession = !userSessions.containsKey(userId);
                 userSessions.computeIfAbsent(userId, k -> new CopyOnWriteArraySet<>()).add(session);
+                if (firstSession) broadcastPresence(userId, true);
                 log.info("WebSocket connection established for user: {} (session: {})", user.getEmail(), session.getId());
                 return;
             }
@@ -74,6 +76,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             if (sessions != null) {
                 sessions.remove(session);
                 if (sessions.isEmpty()) {
+                    broadcastPresence(userId, false);
                     userSessions.remove(userId);
                 }
             }
@@ -181,6 +184,18 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         } catch (Exception e) {
             log.error("Error processing WebSocket text message", e);
         }
+    }
+
+    public static Set<UUID> onlineUserIds() {
+        return new HashSet<>(userSessions.keySet());
+    }
+
+    public void broadcastAll(String payload) {
+        for (UUID id : userSessions.keySet()) sendToUser(id, payload);
+    }
+
+    private void broadcastPresence(UUID userId, boolean online) {
+        broadcastAll("{\"type\":\"PRESENCE\",\"userId\":\"" + userId + "\",\"online\":" + online + "}");
     }
 
     public void sendToUser(UUID userId, String payload) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
@@ -30,7 +30,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { chatService, chatMemberService, ChatChannelDto, ChatMessageDto, type ChatMemberDto } from '@/services/chat';
+import { chatService, chatMemberService, chatPresenceService, ChatChannelDto, ChatMessageDto, type ChatMemberDto } from '@/services/chat';
+import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 import { employeeService, EmployeeDto } from '@/services/hrm';
 import { useWebSocket } from '@/hooks/use-websocket';
 
@@ -72,7 +73,13 @@ export default function ChatPage() {
   // Form State
   const [typedMessage, setTypedMessage] = useState('');
 
-  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [rawRooms, setRooms] = useState<ChatRoom[]>([]);
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
+  // DM presence comes from live WebSocket sessions, not from stored data
+  const rooms = useMemo<ChatRoom[]>(
+    () => rawRooms.map((r) => (r.type === 'DM' ? { ...r, presence: onlineIds.has(r.id) ? 'online' : 'offline' } : r)),
+    [rawRooms, onlineIds],
+  );
   const [activeRoomId, setActiveRoomId] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -287,6 +294,19 @@ export default function ChatPage() {
     type: 'CHANNEL',
     messages: []
   };
+
+  useEffect(() => {
+    chatPresenceService.getOnlineUserIds().then((ids) => setOnlineIds(new Set(ids))).catch(() => {});
+  }, []);
+  useRealtimeEvent(['PRESENCE'], (ev) => {
+    const id = String(ev.userId);
+    setOnlineIds((prev) => {
+      const next = new Set(prev);
+      if (String(ev.online) === 'true') next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  });
 
   const activeChannelId = activeRoom.type === 'CHANNEL' ? activeRoom.id : '';
   useEffect(() => {
@@ -539,7 +559,7 @@ export default function ChatPage() {
               <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
                 {activeRoom.type === 'CHANNEL' 
                   ? 'Kênh chung trao đổi nghiệp vụ' 
-                  : (activeRoom.roleDescription || 'Tin nhắn trực tiếp')}
+                  : (activeRoom.presence === 'online' ? 'Đang hoạt động' : (activeRoom.roleDescription || 'Ngoại tuyến'))}
               </p>
             </div>
           </div>

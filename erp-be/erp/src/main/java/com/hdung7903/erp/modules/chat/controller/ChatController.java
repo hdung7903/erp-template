@@ -36,6 +36,12 @@ public class ChatController {
         return ResponseEntity.ok(messages);
     }
 
+    /** Ids of users with at least one open WebSocket session. */
+    @GetMapping("/presence")
+    public ResponseEntity<java.util.Set<UUID>> presence() {
+        return ResponseEntity.ok(com.hdung7903.erp.shared.websocket.ChatWebSocketHandler.onlineUserIds());
+    }
+
     @GetMapping("/channels/{id}/members")
     public ResponseEntity<List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto>> getChannelMembers(
             @PathVariable UUID id,

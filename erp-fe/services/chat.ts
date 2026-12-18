@@ -52,3 +52,7 @@ export const chatMemberService = {
   getChannelMembers: (channelId: string) =>
     apiFetch<ChatMemberDto[]>(`/api/v1/chat/channels/${channelId}/members`, { method: 'GET', showErrorToast: false }),
 };
+
+export const chatPresenceService = {
+  getOnlineUserIds: () => apiFetch<string[]>('/api/v1/chat/presence', { method: 'GET', showErrorToast: false }),
+};

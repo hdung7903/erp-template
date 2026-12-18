@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { REALTIME_EVENT } from '@/hooks/use-realtime-event';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WS_BASE_URL = API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/ws/chat';
@@ -55,6 +56,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
           onChannelMessage(data);
         } else if (data.type === 'DM_MSG' && onDirectMessage) {
           onDirectMessage(data);
+        } else if (data.type === 'ISSUE_CHANGED' || data.type === 'SPRINT_CHANGED' || data.type === 'PRESENCE') {
+          window.dispatchEvent(new CustomEvent(REALTIME_EVENT, { detail: data }));
         } else if (data.type === 'NOTIFICATION' && onNotification) {
           onNotification(data);
         }

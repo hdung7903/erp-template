@@ -19,6 +19,7 @@ import java.util.UUID;
 public class IssueController {
 
     private final IssueService issueService;
+    private final com.hdung7903.erp.shared.websocket.RealtimeBroadcaster realtime;
 
     @PostMapping
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ISSUE_CREATE')")
@@ -27,6 +28,7 @@ public class IssueController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         IssueDto created = issueService.createIssue(request, userDetails.getUser());
+        realtime.issueChanged(created.getProjectId(), created.getId(), "CREATED");
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -60,6 +62,7 @@ public class IssueController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         IssueDto updated = issueService.updateIssueStatus(id, request, userDetails.getUser());
+        realtime.issueChanged(updated.getProjectId(), updated.getId(), "STATUS");
         return ResponseEntity.ok(updated);
     }
 
@@ -69,7 +72,9 @@ public class IssueController {
             @jakarta.validation.Valid @RequestBody UpdateIssueRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return ResponseEntity.ok(issueService.updateIssue(id, request, userDetails.getUser()));
+        IssueDto updated = issueService.updateIssue(id, request, userDetails.getUser());
+        realtime.issueChanged(updated.getProjectId(), updated.getId(), "UPDATED");
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
@@ -79,7 +84,9 @@ public class IssueController {
     ) {
         boolean canEditProject = userDetails.getAuthorities().stream()
                 .anyMatch(a -> "PROJECT_EDIT".equals(a.getAuthority()));
+        UUID projectId = issueService.getIssueDetail(id).getProjectId();
         issueService.deleteIssue(id, userDetails.getUser(), canEditProject);
+        realtime.issueChanged(projectId, id, "DELETED");
         return ResponseEntity.noContent().build();
     }
 

@@ -52,6 +52,7 @@ import { issueService } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
+import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 
 interface KanbanIssue {
   id: string;
@@ -111,9 +112,9 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   const [burndown, setBurndown] = useState<BurndownResponse | null>(null);
   const [isLoadingBurndown, setIsLoadingBurndown] = useState(false);
 
-  const loadBoardData = React.useCallback(async () => {
+  const loadBoardData = React.useCallback(async (silent = false) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       const projDto = await projectService.getProjectDetailByKey(resolvedParams.projectId);
       setProject(projDto);
 
@@ -178,6 +179,19 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   React.useEffect(() => {
     loadBoardData();
   }, [loadBoardData]);
+
+  // Live updates: another user moved/edited an issue or started/completed a sprint
+  const reloadTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  useRealtimeEvent(['ISSUE_CHANGED', 'SPRINT_CHANGED'], (ev) => {
+    if (project && ev.projectId && ev.projectId !== project.id) return;
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(() => {
+      if (!draggedIssueId) void loadBoardData(true);
+    }, 400);
+  });
+  React.useEffect(() => () => {
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+  }, []);
 
   const moveStatus = async (id: string, nextStatus: KanbanIssue['status']) => {
     try {

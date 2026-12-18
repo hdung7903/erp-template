@@ -18,6 +18,7 @@ public class SprintController {
 
     private final SprintReportService sprintReportService;
     private final com.hdung7903.erp.modules.project.service.SprintService sprintService;
+    private final com.hdung7903.erp.shared.websocket.RealtimeBroadcaster realtime;
 
     @PostMapping("/projects/{projectId}/sprints")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
@@ -30,14 +31,18 @@ public class SprintController {
     @PostMapping("/sprints/{sprintId}/start")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
     public ResponseEntity<SprintDto> startSprint(@PathVariable UUID sprintId) {
-        return ResponseEntity.ok(sprintService.startSprint(sprintId));
+        SprintDto s = sprintService.startSprint(sprintId);
+        realtime.sprintChanged(s.getProjectId(), s.getId(), "STARTED");
+        return ResponseEntity.ok(s);
     }
 
     @PostMapping("/sprints/{sprintId}/complete")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
     public ResponseEntity<SprintDto> completeSprint(@PathVariable UUID sprintId,
             @RequestBody(required = false) com.hdung7903.erp.modules.project.dto.CompleteSprintRequest request) {
-        return ResponseEntity.ok(sprintService.completeSprint(sprintId, request));
+        SprintDto s = sprintService.completeSprint(sprintId, request);
+        realtime.sprintChanged(s.getProjectId(), s.getId(), "COMPLETED");
+        return ResponseEntity.ok(s);
     }
 
     @GetMapping("/projects/{projectId}/sprints")
