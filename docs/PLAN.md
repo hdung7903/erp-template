@@ -88,7 +88,7 @@
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
-- [ ] E2E Playwright cho 3–4 luồng chính (login → tạo issue → kéo board → log giờ → duyệt timesheet), chạy trong CI.
+- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo board, log giờ, duyệt timesheet.
 - [~] Báo cáo coverage JaCoCo (BE ≈ 47%) + Vitest (FE ≈ 0,4%) đã chạy trong CI; chưa đặt ngưỡng tối thiểu vì FE quá thấp.
 - [ ] Testcontainers cho integration test chạy được ở máy local.
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (chưa chạy thử trên GitHub Actions).
