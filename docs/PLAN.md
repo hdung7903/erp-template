@@ -10,11 +10,11 @@
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
-| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 API xong, UI còn backlog/planning view |
+| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, tìm kiếm, UI thành viên |
 | 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn Resource, Clients, Releases, GitHub |
 | 4 | Realtime nâng cao | ⏳ |
 | 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
-| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 README/CI/Docker xong; chưa deploy |
+| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy Coolify (erp.hdung7903.id.vn); còn demo data, ảnh/GIF, SMTP |
 
 ## 2. Đã thực hiện
 
@@ -53,8 +53,8 @@
 - [ ] Access token đang ở `localStorage` → cân nhắc refresh token qua cookie httpOnly.
 
 ### Phase 2 — UI lõi dự án
-- [ ] Màn **Backlog & Sprint planning**: kéo issue từ backlog vào sprint (API `PUT /api/issues/{id}` đã hỗ trợ `sprintId`/`clearSprint`).
-- [ ] Form sửa issue (assignee, estimate, priority…) và quản lý thành viên dự án trên UI.
+- [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.
+- [ ] Quản lý thành viên dự án trên UI (API đã có).
 - [ ] Sắp xếp thứ tự backlog (rank), sub-task, liên kết issue (blocks/relates).
 - [ ] Tìm kiếm/lọc issue (Postgres full-text + JPA Specification).
 - [ ] Kiểm tra quyền theo **thành viên dự án** (hiện quyền là global theo role).
@@ -72,7 +72,7 @@
 - [ ] Dashboard theo vai trò (CEO: tài chính dự án; PM: sức khỏe sprint; Dev: việc của tôi), Cumulative Flow, cycle time.
 
 ### Phase 6 — portfolio
-- [ ] Deploy (VPS/Coolify cho BE + DB + Redis, Vercel hoặc container cho FE), domain + HTTPS.
+- [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
 - [ ] Demo mode: seed dữ liệu phong phú (Flyway `R__demo_data` hoặc profile `demo`), nút đăng nhập nhanh theo vai trò, reset dữ liệu hàng đêm.
 - [ ] Ảnh chụp/GIF + sơ đồ kiến trúc & ERD trong README, ADR cho các quyết định chính.
 - [ ] Testcontainers thay cho DB local khi chạy `contextLoads`; Spring Modulith/ArchUnit kiểm soát ranh giới module.

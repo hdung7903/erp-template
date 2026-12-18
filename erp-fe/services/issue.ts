@@ -48,6 +48,8 @@ export interface IssueDto {
 export interface CreateIssueRequest {
   projectId: string;
   sprintId?: string;
+  /** Create in the product backlog rather than the running sprint */
+  backlog?: boolean;
   title: string;
   description?: string;
   issueType: string;

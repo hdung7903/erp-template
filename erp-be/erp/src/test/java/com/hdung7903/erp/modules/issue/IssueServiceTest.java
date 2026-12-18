@@ -2,6 +2,7 @@ package com.hdung7903.erp.modules.issue;
 
 import com.hdung7903.erp.modules.issue.dto.CreateIssueRequest;
 import com.hdung7903.erp.modules.issue.dto.IssueDto;
+import com.hdung7903.erp.modules.issue.dto.UpdateIssueRequest;
 import com.hdung7903.erp.modules.issue.dto.UpdateIssueStatusRequest;
 import com.hdung7903.erp.modules.issue.service.IssueService;
 import com.hdung7903.erp.modules.project.dto.CreateProjectRequest;
@@ -74,5 +75,78 @@ public class IssueServiceTest {
                 .build();
         IssueDto updated = issueService.updateIssueStatus(issue3.getId(), statusRequest, user);
         assertEquals("IN_PROGRESS", updated.getStatus());
+    }
+
+    private ProjectDto newProject(User user, String key) {
+        return projectService.createProject(CreateProjectRequest.builder()
+                .name("Project " + key).projectKey(key).methodology("SCRUM").sprintCycle("2").build(), user);
+    }
+
+    private User anyUser() {
+        return userRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("No users found to act as creator"));
+    }
+
+    @Test
+    public void newIssueGoesToActiveSprintUnlessBacklogRequested() {
+        User user = anyUser();
+        ProjectDto project = newProject(user, "BKL");
+
+        IssueDto inSprint = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Goes to sprint").issueType("TASK").build(), user);
+        assertNotNull(inSprint.getSprintId());
+
+        IssueDto inBacklog = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Goes to backlog").issueType("TASK").backlog(true).build(), user);
+        assertNull(inBacklog.getSprintId());
+        assertEquals("Backlog", inBacklog.getSprintName());
+    }
+
+    @Test
+    public void issueCanBeMovedBetweenSprintAndBacklog() {
+        User user = anyUser();
+        ProjectDto project = newProject(user, "MOV");
+        IssueDto issue = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Movable").issueType("STORY").build(), user);
+        assertNotNull(issue.getSprintId());
+
+        UpdateIssueRequest toBacklog = new UpdateIssueRequest();
+        toBacklog.setClearSprint(true);
+        assertNull(issueService.updateIssue(issue.getId(), toBacklog, user).getSprintId());
+
+        UpdateIssueRequest back = new UpdateIssueRequest();
+        back.setSprintId(issue.getSprintId());
+        back.setTitle("  Renamed  ");
+        IssueDto moved = issueService.updateIssue(issue.getId(), back, user);
+        assertEquals(issue.getSprintId(), moved.getSprintId());
+        assertEquals("Renamed", moved.getTitle());
+    }
+
+    @Test
+    public void issueKeyIsNotReusedAfterDeletion() {
+        User user = anyUser();
+        ProjectDto project = newProject(user, "DEL");
+        IssueDto first = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("One").issueType("TASK").build(), user);
+        IssueDto second = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Two").issueType("TASK").build(), user);
+        assertEquals("DEL-2", second.getIssueKey());
+
+        issueService.deleteIssue(second.getId(), user, true);
+
+        IssueDto third = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Three").issueType("TASK").build(), user);
+        assertEquals("DEL-3", third.getIssueKey());
+        assertNotEquals(first.getIssueKey(), third.getIssueKey());
+    }
+
+    @Test
+    public void invalidStatusIsRejected() {
+        User user = anyUser();
+        ProjectDto project = newProject(user, "STS");
+        IssueDto issue = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(project.getId()).title("Status").issueType("TASK").build(), user);
+        assertThrows(IllegalArgumentException.class, () -> issueService.updateIssueStatus(
+                issue.getId(), UpdateIssueStatusRequest.builder().status("NONSENSE").build(), user));
     }
 }

@@ -434,6 +434,11 @@ export default function ProjectsPage() {
                   </span>
                 </div>
 
+                <Link href={`/projects/${proj.key}/backlog`} className="w-full -mb-1">
+                  <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
+                    Backlog & Sprint planning
+                  </Button>
+                </Link>
                 <Link href={`/projects/${proj.key}/board`} className="w-full">
                   <Button variant="outline" className="w-full rounded-xl border-zinc-200 text-xs font-semibold gap-1 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900">
                     Khám phá Agile Board <ArrowRight className="h-3.5 w-3.5 text-amber-500" />

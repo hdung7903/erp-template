@@ -13,6 +13,8 @@ import java.util.UUID;
 public class CreateIssueRequest {
     private UUID projectId;
     private UUID sprintId;
+    /** When true the issue goes to the product backlog instead of the running sprint. */
+    private Boolean backlog;
     private String title;
     private String description;
     private String issueType; // EPIC, STORY, TASK, BUG

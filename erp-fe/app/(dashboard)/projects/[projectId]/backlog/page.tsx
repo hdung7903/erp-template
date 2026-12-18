@@ -1,0 +1,296 @@
+'use client';
+
+import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { SprintActions } from '@/features/projects/sprint-actions';
+import { EditIssueDialog } from '@/features/projects/edit-issue-dialog';
+import { PermissionGate } from '@/components/shared/permission-gate';
+import { useAuth } from '@/hooks/use-auth';
+import { issueService, type IssueDto } from '@/services/issue';
+import { projectService, type ProjectDto, type SprintDto } from '@/services/project';
+
+const BACKLOG = '__backlog__';
+
+const TYPE_STYLE: Record<IssueDto['issueType'], string> = {
+  EPIC: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+  STORY: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  TASK: 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
+  BUG: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+};
+
+const PRIORITY_LABEL: Record<IssueDto['priority'], string> = {
+  LOW: 'Thấp',
+  MEDIUM: 'Trung bình',
+  HIGH: 'Cao',
+  CRITICAL: 'Khẩn cấp',
+};
+
+interface IssueRowProps {
+  issue: IssueDto;
+  targets: SprintDto[];
+  canEdit: boolean;
+  onMove: (issue: IssueDto, target: string) => void;
+  onEdit: (issue: IssueDto) => void;
+  onDelete: (issue: IssueDto) => void;
+}
+
+function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete }: IssueRowProps) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-zinc-100 dark:border-zinc-900/60 bg-white dark:bg-zinc-950 px-3 py-2 text-xs">
+      <Badge className={`${TYPE_STYLE[issue.issueType]} border-0 shadow-none font-bold text-[9px] shrink-0`}>
+        {issue.issueType}
+      </Badge>
+      <span className="font-mono font-semibold text-zinc-500 shrink-0">{issue.issueKey}</span>
+      <span className="flex-1 truncate font-medium text-zinc-800 dark:text-zinc-100" title={issue.title}>
+        {issue.title}
+      </span>
+      <span className="hidden md:inline text-zinc-400 shrink-0">{PRIORITY_LABEL[issue.priority]}</span>
+      <span className="inline-flex h-5 min-w-5 px-1.5 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 font-mono text-[10px] font-bold shrink-0" title="Story points">
+        {issue.storyPoints ?? '–'}
+      </span>
+      <span className="hidden lg:inline w-32 truncate text-zinc-500 shrink-0">{issue.assigneeName}</span>
+      <span className="hidden sm:inline w-20 text-right text-[10px] font-semibold text-zinc-400 shrink-0">
+        {issue.status.replace('_', ' ')}
+      </span>
+      {canEdit && (
+        <>
+          <select
+            aria-label={`Chuyển ${issue.issueKey} tới`}
+            value={issue.sprintId ?? BACKLOG}
+            onChange={(e) => onMove(issue, e.target.value)}
+            className="h-7 rounded-md border border-input bg-transparent px-1.5 text-[11px] dark:bg-zinc-950 shrink-0"
+          >
+            <option value={BACKLOG}>Backlog</option>
+            {targets.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => onEdit(issue)} className="text-zinc-400 hover:text-indigo-500" aria-label={`Sửa ${issue.issueKey}`}>
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" onClick={() => onDelete(issue)} className="text-zinc-400 hover:text-rose-500" aria-label={`Xóa ${issue.issueKey}`}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </>
+      )}
+    </li>
+  );
+}
+
+export default function BacklogPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId: projectKey } = use(params);
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission('ISSUE_CREATE') || hasPermission('PROJECT_EDIT');
+
+  const [project, setProject] = useState<ProjectDto | null>(null);
+  const [sprints, setSprints] = useState<SprintDto[]>([]);
+  const [issues, setIssues] = useState<IssueDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<IssueDto | null>(null);
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickType, setQuickType] = useState<'STORY' | 'TASK' | 'BUG'>('STORY');
+  const [creating, setCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const proj = await projectService.getProjectDetailByKey(projectKey);
+      const [sprintList, issueList] = await Promise.all([
+        projectService.getSprints(proj.id),
+        issueService.getIssuesByProject(proj.id),
+      ]);
+      setProject(proj);
+      setSprints(sprintList);
+      setIssues(issueList);
+    } catch {
+      // toast shown by apiFetch
+    } finally {
+      setLoading(false);
+    }
+  }, [projectKey]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const openSprints = useMemo(() => sprints.filter((s) => s.status !== 'COMPLETED'), [sprints]);
+  const backlogIssues = useMemo(() => issues.filter((i) => !i.sprintId), [issues]);
+  const issuesOf = (sprintId: string) => issues.filter((i) => i.sprintId === sprintId);
+
+  const handleMove = async (issue: IssueDto, target: string) => {
+    try {
+      await issueService.updateIssue(issue.id, target === BACKLOG ? { clearSprint: true } : { sprintId: target });
+      toast.success(`Đã chuyển ${issue.issueKey}`);
+      await load();
+    } catch {
+      // handled
+    }
+  };
+
+  const handleDelete = async (issue: IssueDto) => {
+    if (!window.confirm(`Xóa ${issue.issueKey} — "${issue.title}"?`)) return;
+    try {
+      await issueService.deleteIssue(issue.id);
+      toast.success(`Đã xóa ${issue.issueKey}`);
+      await load();
+    } catch {
+      // handled
+    }
+  };
+
+  const handleQuickCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!project || !quickTitle.trim()) return;
+    setCreating(true);
+    try {
+      const created = await issueService.createIssue({
+        projectId: project.id,
+        title: quickTitle.trim(),
+        issueType: quickType,
+        backlog: true,
+      });
+      toast.success(`Đã tạo ${created.issueKey} trong Backlog`);
+      setQuickTitle('');
+      await load();
+    } catch {
+      // handled
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const renderList = (list: IssueDto[], emptyText: string) =>
+    list.length === 0 ? (
+      <p className="text-xs text-zinc-400 py-3 text-center">{emptyText}</p>
+    ) : (
+      <ul className="space-y-1.5">
+        {list.map((issue) => (
+          <IssueRow
+            key={issue.id}
+            issue={issue}
+            targets={openSprints}
+            canEdit={canEdit}
+            onMove={handleMove}
+            onEdit={setEditing}
+            onDelete={handleDelete}
+          />
+        ))}
+      </ul>
+    );
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-zinc-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải backlog...
+      </div>
+    );
+  }
+
+  if (!project) {
+    return <p className="text-sm text-zinc-500">Không tìm thấy dự án “{projectKey}”.</p>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Backlog & Sprint planning</h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="font-semibold text-zinc-800 dark:text-zinc-200">{project.projectKey}</span> — {project.name} ·{' '}
+            {issues.length} issue
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/projects/${project.projectKey}/board`}>
+            <Button variant="outline" className="rounded-xl text-xs font-semibold gap-1.5">
+              <KanbanSquare className="h-3.5 w-3.5" /> Kanban board
+            </Button>
+          </Link>
+          {project.methodology === 'SCRUM' && (
+            <SprintActions projectId={project.id} sprints={sprints} onChanged={load} />
+          )}
+        </div>
+      </div>
+
+      {project.methodology === 'SCRUM' &&
+        openSprints.map((sprint) => {
+          const list = issuesOf(sprint.id);
+          const points = list.reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
+          return (
+            <Card key={sprint.id} className="dark:border-zinc-800 dark:bg-zinc-950/40">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex flex-wrap items-center gap-2">
+                  {sprint.name}
+                  <Badge
+                    className={`border-0 shadow-none text-[9px] font-bold ${
+                      sprint.status === 'ACTIVE'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300'
+                    }`}
+                  >
+                    {sprint.status === 'ACTIVE' ? 'Đang chạy' : 'Lên kế hoạch'}
+                  </Badge>
+                  <span className="text-xxs font-normal text-zinc-400">
+                    {list.length} issue · {points} points
+                    {sprint.goal ? ` · ${sprint.goal}` : ''}
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>{renderList(list, 'Sprint trống — chuyển issue từ Backlog vào đây.')}</CardContent>
+            </Card>
+          );
+        })}
+
+      <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Inbox className="h-4 w-4 text-zinc-400" /> Product Backlog
+            <span className="text-xxs font-normal text-zinc-400">{backlogIssues.length} issue</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
+            <form onSubmit={handleQuickCreate} className="flex flex-wrap gap-2">
+              <select
+                aria-label="Loại issue"
+                value={quickType}
+                onChange={(e) => setQuickType(e.target.value as 'STORY' | 'TASK' | 'BUG')}
+                className="h-9 rounded-md border border-input bg-transparent px-2 text-xs dark:bg-zinc-950"
+              >
+                <option value="STORY">Story</option>
+                <option value="TASK">Task</option>
+                <option value="BUG">Bug</option>
+              </select>
+              <Input
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                placeholder="Tiêu đề issue mới vào Backlog…"
+                maxLength={255}
+                className="flex-1 min-w-48 h-9 text-xs"
+              />
+              <Button type="submit" disabled={creating || !quickTitle.trim()} className="h-9 gap-1.5 text-xs">
+                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Thêm
+              </Button>
+            </form>
+          </PermissionGate>
+          {renderList(backlogIssues, 'Backlog trống.')}
+        </CardContent>
+      </Card>
+
+      <EditIssueDialog
+        issue={editing}
+        members={project.members ?? []}
+        onClose={() => setEditing(null)}
+        onSaved={load}
+      />
+    </div>
+  );
+}

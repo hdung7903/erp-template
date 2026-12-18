@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -450,6 +451,11 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         </div>
 
         <div className="flex gap-2">
+          <Link href={`/projects/${resolvedParams.projectId}/backlog`}>
+            <Button variant="outline" className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+              Backlog
+            </Button>
+          </Link>
           <Button variant="outline" className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950">
             Biểu đồ Burndown
           </Button>

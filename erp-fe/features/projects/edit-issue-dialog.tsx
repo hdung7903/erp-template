@@ -1,0 +1,155 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { issueService, type IssueDto, type UpdateIssueRequest } from '@/services/issue';
+import type { ProjectMemberDto } from '@/services/project';
+
+interface EditIssueDialogProps {
+  issue: IssueDto | null;
+  members: ProjectMemberDto[];
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}
+
+const UNASSIGNED = '';
+const selectClass = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-zinc-950';
+
+export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueDialogProps) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [issueType, setIssueType] = useState<IssueDto['issueType']>('TASK');
+  const [priority, setPriority] = useState<IssueDto['priority']>('MEDIUM');
+  const [points, setPoints] = useState('');
+  const [estimate, setEstimate] = useState('');
+  const [assigneeId, setAssigneeId] = useState(UNASSIGNED);
+  const [saving, setSaving] = useState(false);
+
+  // Re-seed the form whenever a different issue is opened
+  useEffect(() => {
+    if (!issue) return;
+    setTitle(issue.title);
+    setDescription(issue.description ?? '');
+    setIssueType(issue.issueType);
+    setPriority(issue.priority);
+    setPoints(issue.storyPoints != null ? String(issue.storyPoints) : '');
+    setEstimate(issue.estimatedHours != null ? String(issue.estimatedHours) : '');
+    setAssigneeId(issue.assigneeId ?? UNASSIGNED);
+  }, [issue]);
+
+  if (!issue) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!issue) return;
+    const request: UpdateIssueRequest = {
+      title: title.trim(),
+      description,
+      issueType,
+      priority,
+    };
+    if (points !== '') request.storyPoints = Number(points);
+    if (estimate !== '') request.estimatedHours = Number(estimate);
+    if (assigneeId === UNASSIGNED) {
+      if (issue.assigneeId) request.clearAssignee = true;
+    } else {
+      request.assigneeId = assigneeId;
+    }
+
+    setSaving(true);
+    try {
+      await issueService.updateIssue(issue.id, request);
+      toast.success(`Đã cập nhật ${issue.issueKey}`);
+      await onSaved();
+      onClose();
+    } catch {
+      // apiFetch shows the error
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Sửa {issue.issueKey}</DialogTitle>
+            <DialogDescription className="text-xs text-zinc-400">Cập nhật thông tin, người thực hiện và ước lượng.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ei-title" className="text-xs">Tiêu đề</Label>
+            <Input id="ei-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ei-desc" className="text-xs">Mô tả</Label>
+            <Textarea id="ei-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="ei-type" className="text-xs">Loại</Label>
+              <select id="ei-type" className={selectClass} value={issueType} onChange={(e) => setIssueType(e.target.value as IssueDto['issueType'])}>
+                <option value="EPIC">Epic</option>
+                <option value="STORY">Story</option>
+                <option value="TASK">Task</option>
+                <option value="BUG">Bug</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ei-prio" className="text-xs">Độ ưu tiên</Label>
+              <select id="ei-prio" className={selectClass} value={priority} onChange={(e) => setPriority(e.target.value as IssueDto['priority'])}>
+                <option value="LOW">Thấp</option>
+                <option value="MEDIUM">Trung bình</option>
+                <option value="HIGH">Cao</option>
+                <option value="CRITICAL">Khẩn cấp</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ei-points" className="text-xs">Story points</Label>
+              <Input id="ei-points" type="number" min={0} max={100} value={points} onChange={(e) => setPoints(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ei-est" className="text-xs">Ước lượng (giờ)</Label>
+              <Input id="ei-est" type="number" min={0} step={0.5} value={estimate} onChange={(e) => setEstimate(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ei-assignee" className="text-xs">Người thực hiện</Label>
+            <select id="ei-assignee" className={selectClass} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              <option value={UNASSIGNED}>Chưa phân công</option>
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.fullName} ({m.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Huỷ</Button>
+            <Button type="submit" disabled={saving || !title.trim()}>
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Lưu thay đổi
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
