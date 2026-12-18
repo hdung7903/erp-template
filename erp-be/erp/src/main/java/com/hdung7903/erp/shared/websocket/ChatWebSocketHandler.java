@@ -54,7 +54,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 session.getAttributes().put("userId", userId);
                 session.getAttributes().put("userEmail", user.getEmail());
                 session.getAttributes().put("userName", user.getFullName());
-                session.getAttributes().put("userAvatar", user.getAvatarUrl());
+                // ConcurrentHashMap-backed attributes reject null values (users without an avatar)
+                if (user.getAvatarUrl() != null) session.getAttributes().put("userAvatar", user.getAvatarUrl());
 
                 boolean firstSession = !userSessions.containsKey(userId);
                 userSessions.computeIfAbsent(userId, k -> new CopyOnWriteArraySet<>()).add(session);
