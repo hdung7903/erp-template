@@ -65,7 +65,14 @@ public class IssueService {
 
         Issue parent = null;
         if (request.getParentId() != null) {
-            parent = issueRepository.findById(request.getParentId()).orElse(null);
+            parent = issueRepository.findById(request.getParentId())
+                    .orElseThrow(() -> new NoSuchElementException("Issue cha không tồn tại."));
+            if (!parent.getProject().getId().equals(project.getId())) {
+                throw new IllegalArgumentException("Sub-task phải cùng dự án với issue cha.");
+            }
+            if (parent.getParent() != null) {
+                throw new IllegalArgumentException("Chỉ hỗ trợ một cấp sub-task.");
+            }
         }
 
         // Tự động sinh mã Issue Key
@@ -90,6 +97,7 @@ public class IssueService {
                 .reporter(reporter)
                 .assignee(assignee)
                 .parent(parent)
+                .rankValue(issueRepository.findMaxRank(project.getId()) + 1000)
                 .build();
 
         Issue savedIssue = issueRepository.save(issue);
@@ -111,10 +119,11 @@ public class IssueService {
     }
     @Transactional(readOnly = true)
     public Map<String, Object> searchIssues(String q, UUID projectId, String status, String type,
-                                            String priority, UUID assigneeId, int page, int size) {
+                                            String priority, UUID assigneeId, java.util.Collection<UUID> visibleProjects,
+                                            int page, int size) {
         int safeSize = Math.min(Math.max(size, 1), 50);
         org.springframework.data.jpa.domain.Specification<Issue> spec = org.springframework.data.jpa.domain.Specification.allOf(
-                java.util.stream.Stream.of(IssueSpecifications.text(q), IssueSpecifications.project(projectId),
+                java.util.stream.Stream.of(IssueSpecifications.text(q), IssueSpecifications.project(projectId), IssueSpecifications.projectIn(visibleProjects),
                         IssueSpecifications.assignee(assigneeId), IssueSpecifications.field("status", status),
                         IssueSpecifications.field("issueType", type), IssueSpecifications.field("priority", priority))
                         .filter(java.util.Objects::nonNull).collect(Collectors.toList()));
@@ -141,10 +150,53 @@ public class IssueService {
         }
 
         return issues.stream()
+                .sorted(java.util.Comparator.comparing(Issue::getRankValue))
                 .filter(i -> status == null || status.trim().isEmpty() || status.equalsIgnoreCase(i.getStatus()))
                 .filter(i -> issueType == null || issueType.trim().isEmpty() || issueType.equalsIgnoreCase(i.getIssueType()))
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public UUID projectIdOf(UUID issueId) {
+        return issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."))
+                .getProject().getId();
+    }
+
+    @Transactional(readOnly = true)
+    public List<IssueDto> getSubtasks(UUID parentId) {
+        return issueRepository.findSubtasks(parentId).stream().map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    /**
+     * Places an issue directly before {@code beforeIssueId} in the project's backlog order,
+     * or at the very end when that is null.
+     */
+    @Transactional
+    public IssueDto rankIssue(UUID issueId, UUID beforeIssueId) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+        if (issueId.equals(beforeIssueId)) {
+            return mapToDto(issue);
+        }
+        List<Issue> ordered = issueRepository.findByProjectOrdered(issue.getProject().getId()).stream()
+                .filter(i -> !i.getId().equals(issueId)).collect(Collectors.toList());
+        double rank;
+        if (beforeIssueId == null) {
+            rank = ordered.isEmpty() ? 1000 : ordered.get(ordered.size() - 1).getRankValue() + 1000;
+        } else {
+            int idx = -1;
+            for (int i = 0; i < ordered.size(); i++) {
+                if (ordered.get(i).getId().equals(beforeIssueId)) { idx = i; break; }
+            }
+            if (idx < 0) throw new IllegalArgumentException("Issue mốc không thuộc cùng dự án.");
+            double next = ordered.get(idx).getRankValue();
+            rank = idx == 0 ? next - 1000 : (ordered.get(idx - 1).getRankValue() + next) / 2;
+        }
+        issue.setRankValue(rank);
+        issue.setUpdatedAt(LocalDateTime.now());
+        return mapToDto(issueRepository.save(issue));
     }
 
     @Transactional(readOnly = true)
@@ -228,7 +280,7 @@ public class IssueService {
                 .id(savedComment.getId())
                 .senderName(savedComment.getAuthor().getFullName())
                 .senderEmail(savedComment.getAuthor().getEmail())
-                .senderAvatar("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100")
+                .senderAvatar(savedComment.getAuthor().getAvatarUrl())
                 .content(savedComment.getContent())
                 .createdAt(savedComment.getCreatedAt())
                 .build();
@@ -313,12 +365,13 @@ public class IssueService {
         
         List<IssueComment> comments = issueCommentRepository.findByIssueIdOrderByCreatedAtAsc(id);
         IssueDto dto = mapToDto(issue);
+        dto.setSubtaskCount((int) issueRepository.countByParentId(id));
         
         dto.setComments(comments.stream().map(c -> IssueCommentDto.builder()
                 .id(c.getId())
                 .senderName(c.getAuthor().getFullName())
                 .senderEmail(c.getAuthor().getEmail())
-                .senderAvatar("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100")
+                .senderAvatar(c.getAuthor().getAvatarUrl())
                 .content(c.getContent())
                 .createdAt(c.getCreatedAt())
                 .build()).collect(Collectors.toList()));
@@ -348,7 +401,8 @@ public class IssueService {
                 .assigneeId(issue.getAssignee() != null ? issue.getAssignee().getId() : null)
                 .assigneeName(issue.getAssignee() != null ? issue.getAssignee().getFullName() : "Chưa phân công")
                 .assigneeEmail(issue.getAssignee() != null ? issue.getAssignee().getEmail() : null)
-                .assigneeAvatar(issue.getAssignee() != null ? "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100" : null)
+                .assigneeAvatar(issue.getAssignee() != null ? issue.getAssignee().getAvatarUrl() : null)
+                .rankValue(issue.getRankValue())
                 .parentId(issue.getParent() != null ? issue.getParent().getId() : null)
                 .parentKey(issue.getParent() != null ? issue.getParent().getIssueKey() : null)
                 .createdAt(issue.getCreatedAt())

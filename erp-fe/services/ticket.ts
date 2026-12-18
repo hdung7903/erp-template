@@ -30,9 +30,12 @@ export interface TicketDto {
   id: string;
   title: string;
   description?: string;
-  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER';
+  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER' | 'CLIENT_REQUEST';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
+  issueId?: string;
+  issueKey?: string;
+  clientId?: string;
   creatorName: string;
   creatorEmail: string;
   assigneeName?: string;
@@ -78,6 +81,12 @@ export interface UpdateTicketStatusRequest {
 }
 
 export const ticketService = {
+  convertToIssue: (id: string, projectId: string, issueType = 'TASK') =>
+    apiFetch<TicketDto>(`/api/v1/tickets/${id}/convert-to-issue`, {
+      method: 'POST',
+      body: JSON.stringify({ projectId, issueType }),
+    }),
+
   createTicket: (request: CreateTicketRequest) => {
     return apiFetch<TicketDto>('/api/v1/tickets', {
       method: 'POST',

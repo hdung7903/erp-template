@@ -146,6 +146,23 @@ public class ProjectService {
         return projectsPage.map(this::mapToDto);
     }
 
+    /** Only the given projects; {@code null} means every project. */
+    @Transactional(readOnly = true)
+    public Page<ProjectDto> getProjects(Pageable pageable, java.util.Collection<UUID> visibleIds) {
+        if (visibleIds == null) return getProjects(pageable);
+        if (visibleIds.isEmpty()) return Page.empty(pageable);
+        return projectRepository.findByIdIn(visibleIds, pageable).map(this::mapToDto);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.hdung7903.erp.modules.project.dto.ProjectMemberDto> assignableUsers() {
+        return userRepository.findAll().stream()
+                .filter(u -> "ACTIVE".equals(u.getStatus()))
+                .sorted(java.util.Comparator.comparing(User::getFullName))
+                .map(u -> ProjectMemberDto.builder().userId(u.getId()).fullName(u.getFullName()).email(u.getEmail()).build())
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public ProjectDto getProjectDetail(UUID id) {
         Project project = projectRepository.findById(id)

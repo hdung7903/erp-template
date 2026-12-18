@@ -85,6 +85,10 @@ public class Issue {
     @JoinColumn(name = "parent_id")
     private Issue parent;
 
+    @Column(name = "rank_value", nullable = false)
+    @Builder.Default
+    private Double rankValue = 0d;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

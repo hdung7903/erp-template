@@ -33,6 +33,10 @@ public class TicketDto {
     private String targetLevel;
     private UUID targetUserId;
 
+    private UUID clientId;
+    private UUID issueId;
+    private String issueKey;
+
     private String fileUrl;
     private String fileName;
 

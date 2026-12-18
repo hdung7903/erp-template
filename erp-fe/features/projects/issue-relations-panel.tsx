@@ -1,0 +1,141 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link2, Loader2, X } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { PermissionGate } from '@/components/shared/permission-gate';
+import {
+  issueRelationService,
+  issueService,
+  type IssueDto,
+  type IssueRelationDto,
+  type RelationType,
+} from '@/services/issue';
+
+const LABEL: Record<RelationType, string> = {
+  BLOCKS: 'Chặn',
+  BLOCKED_BY: 'Bị chặn bởi',
+  RELATES: 'Liên quan tới',
+};
+
+/** Sub-tasks and blocks/relates links of one issue, with a small form to add a link. */
+export function IssueRelationsPanel({
+  issue,
+  candidates,
+}: {
+  issue: { id: string };
+  candidates: { id: string; key: string; title: string }[];
+}) {
+  const [relations, setRelations] = useState<IssueRelationDto[]>([]);
+  const [subtasks, setSubtasks] = useState<IssueDto[]>([]);
+  const [type, setType] = useState<RelationType>('BLOCKS');
+  const [target, setTarget] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [r, s] = await Promise.all([issueRelationService.list(issue.id), issueService.getSubtasks(issue.id)]);
+      setRelations(r);
+      setSubtasks(s);
+    } catch {
+      setRelations([]);
+      setSubtasks([]);
+    }
+  }, [issue.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const add = async () => {
+    if (!target) return;
+    setBusy(true);
+    try {
+      await issueRelationService.add(issue.id, target, type);
+      setTarget('');
+      await load();
+    } catch {
+      // toast shown by apiFetch
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    try {
+      await issueRelationService.remove(id);
+      toast.success('Đã gỡ liên kết');
+      await load();
+    } catch {
+      // handled
+    }
+  };
+
+  const linkable = candidates.filter((c) => c.id !== issue.id);
+
+  return (
+    <div className="space-y-3">
+      {subtasks.length > 0 && (
+        <div className="space-y-1.5">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Sub-task ({subtasks.length})</h4>
+          <ul className="space-y-1">
+            {subtasks.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 text-xs">
+                <span className="font-mono text-zinc-500">{s.issueKey}</span>
+                <span className="flex-1 truncate">{s.title}</span>
+                <Badge variant="outline" className="text-[10px]">{s.status}</Badge>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <h4 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <Link2 className="h-3 w-3" /> Liên kết issue
+        </h4>
+        {relations.length === 0 && <p className="text-xs text-zinc-400">Chưa có liên kết.</p>}
+        <ul className="space-y-1">
+          {relations.map((r) => (
+            <li key={r.id} className="flex items-center gap-2 text-xs">
+              <span className={`w-24 shrink-0 font-semibold ${r.type === 'BLOCKED_BY' && r.status !== 'DONE' ? 'text-rose-500' : 'text-zinc-500'}`}>
+                {LABEL[r.type]}
+              </span>
+              <span className="font-mono">{r.issueKey}</span>
+              <span className="flex-1 truncate">{r.title}</span>
+              <Badge variant="outline" className="text-[10px]">{r.status}</Badge>
+              <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
+                <button type="button" onClick={() => remove(r.id)} aria-label={`Gỡ liên kết ${r.issueKey}`} className="text-zinc-400 hover:text-rose-500">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </PermissionGate>
+            </li>
+          ))}
+        </ul>
+
+        <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <NativeSelect value={type} onChange={(e) => setType(e.target.value as RelationType)} aria-label="Loại liên kết">
+              {(Object.keys(LABEL) as RelationType[]).map((t) => (
+                <NativeSelectOption key={t} value={t}>{LABEL[t]}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Issue đích" className="min-w-40 flex-1">
+              <NativeSelectOption value="">Chọn issue…</NativeSelectOption>
+              {linkable.map((c) => (
+                <NativeSelectOption key={c.id} value={c.id}>{c.key} · {c.title.slice(0, 40)}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button size="sm" variant="outline" disabled={!target || busy} onClick={add}>
+              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Thêm
+            </Button>
+          </div>
+        </PermissionGate>
+      </div>
+    </div>
+  );
+}

@@ -45,7 +45,20 @@ export interface UtilizationDto {
   rows: UtilizationRow[];
 }
 
+export interface PersonDto {
+  userId: string;
+  userName: string;
+  department?: string;
+  level?: string;
+  skills: { name: string; proficiency: string }[];
+  avgFreePercent: number;
+  overbooked: boolean;
+}
+
 export const resourceService = {
+  findPeople: (skill: string, minLevel?: string, weeks = 4) =>
+    apiFetch<PersonDto[]>('/api/v1/resources/people', { method: 'GET', params: { skill, minLevel, weeks } }),
+
   getUtilization: (from: string, weeks: number) =>
     apiFetch<UtilizationDto>('/api/v1/resources/utilization', { method: 'GET', params: { from, weeks } }),
 

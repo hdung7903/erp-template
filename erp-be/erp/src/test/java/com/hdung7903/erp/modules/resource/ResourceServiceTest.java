@@ -34,6 +34,7 @@ class ResourceServiceTest {
     @Mock UserRepository userRepository;
     @Mock ProjectRepository projectRepository;
     @Mock LeaveRequestRepository leaveRequestRepository;
+    @Mock com.hdung7903.erp.modules.user.repository.UserSkillRepository skillRepository;
     @InjectMocks ResourceService service;
 
     User user;
@@ -95,5 +96,33 @@ class ResourceServiceTest {
         req.setStartDate(MONDAY);
         req.setEndDate(MONDAY.minusDays(1));
         assertThrows(IllegalArgumentException.class, () -> service.create(req));
+    }
+
+    @Test
+    void findPeopleMatchesSkillAndLevelAndSortsByFreeCapacity() {
+        User busy = User.builder().id(UUID.randomUUID()).fullName("Busy").build();
+        var javaExpert = com.hdung7903.erp.modules.user.entity.UserSkill.builder()
+                .user(user).skillName("Java").proficiencyLevel("EXPERT").build();
+        var javaBusy = com.hdung7903.erp.modules.user.entity.UserSkill.builder()
+                .user(busy).skillName("Java 17").proficiencyLevel("ADVANCED").build();
+        var reactOnly = com.hdung7903.erp.modules.user.entity.UserSkill.builder()
+                .user(busy).skillName("React").proficiencyLevel("EXPERT").build();
+        when(skillRepository.findAll()).thenReturn(List.of(javaExpert, javaBusy, reactOnly));
+        when(userRepository.findAll()).thenReturn(List.of(user, busy));
+        when(allocationRepository.findOverlapping(any(), any())).thenReturn(List.of(
+                Allocation.builder().user(busy).project(project).percent(90)
+                        .startDate(LocalDate.now().minusWeeks(1)).endDate(LocalDate.now().plusWeeks(8)).build()));
+        when(leaveRequestRepository.findApprovedOverlapping(any(), any())).thenReturn(List.of());
+
+        var people = service.findPeople("java", "ADVANCED", 2);
+
+        assertEquals(2, people.size());
+        assertEquals("Dev A", people.get(0).getUserName());   // fully free comes first
+        assertEquals(100, people.get(0).getAvgFreePercent());
+        assertEquals(10, people.get(1).getAvgFreePercent());
+        assertEquals(1, service.findPeople("java", "EXPERT", 2).size());
+        assertEquals(0, service.findPeople("cobol", null, 2).size());
+        assertThrows(IllegalArgumentException.class, () -> service.findPeople(" ", null, 2));
+        assertThrows(IllegalArgumentException.class, () -> service.findPeople("java", "GURU", 2));
     }
 }

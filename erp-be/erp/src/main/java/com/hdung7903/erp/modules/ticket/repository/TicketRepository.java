@@ -15,6 +15,9 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     Page<Ticket> findByCreatorId(UUID creatorId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"creator", "assignee", "targetUser"})
+    Page<Ticket> findByCreatorIdOrCategory(UUID creatorId, String category, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"creator", "assignee", "targetUser"})
     Page<Ticket> findByStatus(String status, Pageable pageable);
 
     @EntityGraph(attributePaths = {"creator", "assignee", "targetUser"})

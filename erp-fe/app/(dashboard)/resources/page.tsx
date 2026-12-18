@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/hooks/use-auth';
+import { PeopleSearch } from '@/features/resources/people-search';
 import { projectService, type ProjectDto } from '@/services/project';
 import {
   resourceService,
@@ -287,6 +288,7 @@ export default function ResourcesPage() {
         <TabsList>
           <TabsTrigger value="heatmap">Heatmap theo tuần</TabsTrigger>
           <TabsTrigger value="allocations">Phân bổ</TabsTrigger>
+          <TabsTrigger value="people">Tìm theo kỹ năng</TabsTrigger>
         </TabsList>
         <TabsContent value="heatmap" className="mt-4">
           <Heatmap
@@ -298,6 +300,9 @@ export default function ResourcesPage() {
         </TabsContent>
         <TabsContent value="allocations" className="mt-4">
           <Allocations canManage={canManage} onChanged={() => setVersion((v) => v + 1)} />
+        </TabsContent>
+        <TabsContent value="people" className="mt-4">
+          <PeopleSearch />
         </TabsContent>
       </Tabs>
     </div>

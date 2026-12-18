@@ -90,4 +90,12 @@ public class Ticket {
 
     @Column(name = "file_name", length = 150)
     private String fileName;
+
+    /** Service desk: the client this request came from (billing.clients), if any. */
+    @Column(name = "client_id")
+    private UUID clientId;
+
+    /** Service desk: the engineering issue this ticket was converted into. */
+    @Column(name = "issue_id")
+    private UUID issueId;
 }

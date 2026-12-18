@@ -31,6 +31,9 @@ public class IssueServiceTest {
     private ProjectService projectService;
 
     @Autowired
+    private com.hdung7903.erp.modules.issue.service.IssueRelationService relationService;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Test
@@ -93,19 +96,64 @@ public class IssueServiceTest {
         em.flush();
         em.clear();
 
-        var byTitle = issueService.searchIssues("LOGIN", p.getId(), null, null, null, null, 0, 20);
+        var byTitle = issueService.searchIssues("LOGIN", p.getId(), null, null, null, null, null, 0, 20);
         assertEquals(1L, byTitle.get("totalElements"));
-        var byKey = issueService.searchIssues("srch-2", p.getId(), null, null, null, null, 0, 20);
+        var byKey = issueService.searchIssues("srch-2", p.getId(), null, null, null, null, null, 0, 20);
         assertEquals(1L, byKey.get("totalElements"));
-        var byStatus = issueService.searchIssues(null, p.getId(), "DONE", null, null, null, 0, 20);
+        var byStatus = issueService.searchIssues(null, p.getId(), "DONE", null, null, null, null, 0, 20);
         assertEquals(1L, byStatus.get("totalElements"));
-        var byType = issueService.searchIssues(null, p.getId(), null, "BUG", null, null, 0, 20);
+        var byType = issueService.searchIssues(null, p.getId(), null, "BUG", null, null, null, 0, 20);
         assertEquals(1L, byType.get("totalElements"));
         // "%" must match only the literal percent sign, not everything
-        var wildcard = issueService.searchIssues("%", p.getId(), null, null, null, null, 0, 20);
+        var wildcard = issueService.searchIssues("%", p.getId(), null, null, null, null, null, 0, 20);
         assertEquals(1L, wildcard.get("totalElements"));
-        var capped = issueService.searchIssues(null, p.getId(), null, null, null, null, 0, 999);
+        var capped = issueService.searchIssues(null, p.getId(), null, null, null, null, null, 0, 999);
         assertEquals(50, capped.get("size"));
+    }
+
+    @Test
+    public void rankingMovesIssuesAndSubtasksAreValidated() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "RNK");
+        IssueDto a = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("A").backlog(true).build(), user);
+        IssueDto b = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("B").backlog(true).build(), user);
+        IssueDto c = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("C").backlog(true).build(), user);
+        assertTrue(a.getRankValue() < b.getRankValue() && b.getRankValue() < c.getRankValue());
+
+        issueService.rankIssue(c.getId(), a.getId());       // C before A
+        em.flush(); em.clear();
+        var order = issueService.getIssuesByProject(p.getId(), null, null, null).stream().map(IssueDto::getTitle).toList();
+        assertEquals(java.util.List.of("C", "A", "B"), order);
+
+        issueService.rankIssue(c.getId(), null);            // C to the end
+        em.flush(); em.clear();
+        order = issueService.getIssuesByProject(p.getId(), null, null, null).stream().map(IssueDto::getTitle).toList();
+        assertEquals(java.util.List.of("A", "B", "C"), order);
+
+        IssueDto sub = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("sub").parentId(a.getId()).build(), user);
+        assertEquals(a.getId(), sub.getParentId());
+        assertThrows(IllegalArgumentException.class, () -> issueService.createIssue(
+                CreateIssueRequest.builder().projectId(p.getId()).title("nested").parentId(sub.getId()).build(), user));
+        em.flush(); em.clear();
+        assertEquals(1, issueService.getSubtasks(a.getId()).size());
+        assertEquals(1, issueService.getIssueDetail(a.getId()).getSubtaskCount());
+    }
+
+    @Test
+    public void relationsAreDirectionalAndRejectCycles() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "REL");
+        IssueDto a = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("A").build(), user);
+        IssueDto b = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId()).title("B").build(), user);
+        relationService.add(a.getId(), b.getId(), "BLOCKS");
+        em.flush(); em.clear();
+        assertEquals("BLOCKS", relationService.list(a.getId()).get(0).getType());
+        assertEquals("BLOCKED_BY", relationService.list(b.getId()).get(0).getType());
+        assertEquals(1, relationService.openBlockers(b.getId()).size());
+        assertThrows(IllegalStateException.class, () -> relationService.add(a.getId(), b.getId(), "BLOCKS"));
+        assertThrows(IllegalStateException.class, () -> relationService.add(b.getId(), a.getId(), "BLOCKS"));
+        assertThrows(IllegalArgumentException.class, () -> relationService.add(a.getId(), a.getId(), "RELATES"));
+        assertThrows(IllegalArgumentException.class, () -> relationService.add(a.getId(), b.getId(), "NOPE"));
     }
 
     private ProjectDto newProject(User user, String key) {

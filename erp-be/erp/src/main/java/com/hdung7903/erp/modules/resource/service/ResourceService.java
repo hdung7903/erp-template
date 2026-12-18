@@ -31,6 +31,7 @@ public class ResourceService {
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     private final LeaveRequestRepository leaveRequestRepository;
+    private final com.hdung7903.erp.modules.user.repository.UserSkillRepository skillRepository;
 
     @Transactional(readOnly = true)
     public List<AllocationDto> list(UUID projectId) {
@@ -108,6 +109,49 @@ public class ResourceService {
         }
         rows.sort(Comparator.comparing(UtilizationDto.Row::getUserName));
         return UtilizationDto.builder().weeks(weeks).rows(rows).build();
+    }
+
+    private static final java.util.List<String> LEVELS = java.util.List.of("BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT");
+
+    /**
+     * Finds active people having a skill (case-insensitive substring) at or above {@code minLevel},
+     * ordered by most free capacity over the next {@code weeks} weeks.
+     */
+    @Transactional(readOnly = true)
+    public List<com.hdung7903.erp.modules.resource.dto.PersonDto> findPeople(String skill, String minLevel, int weeks) {
+        if (skill == null || skill.isBlank()) throw new IllegalArgumentException("Cần nhập kỹ năng cần tìm.");
+        int min = 0;
+        if (minLevel != null && !minLevel.isBlank()) {
+            min = LEVELS.indexOf(minLevel.trim().toUpperCase());
+            if (min < 0) throw new IllegalArgumentException("Mức thành thạo không hợp lệ: " + minLevel);
+        }
+        String needle = skill.trim().toLowerCase();
+        final int minIdx = min;
+        Map<UUID, List<com.hdung7903.erp.modules.user.entity.UserSkill>> skillsByUser = new HashMap<>();
+        for (var s : skillRepository.findAll()) {
+            skillsByUser.computeIfAbsent(s.getUser().getId(), k -> new ArrayList<>()).add(s);
+        }
+        Set<UUID> matching = new HashSet<>();
+        skillsByUser.forEach((uid, list) -> {
+            if (list.stream().anyMatch(s -> s.getSkillName().toLowerCase().contains(needle)
+                    && LEVELS.indexOf(s.getProficiencyLevel()) >= minIdx)) matching.add(uid);
+        });
+        List<com.hdung7903.erp.modules.resource.dto.PersonDto> result = new ArrayList<>();
+        for (UtilizationDto.Row row : utilization(LocalDate.now(), weeks).getRows()) {
+            if (!matching.contains(row.getUserId())) continue;
+            int free = (int) Math.round(row.getCells().stream()
+                    .mapToInt(c -> Math.max(0, c.getCapacityPercent() - c.getAllocatedPercent())).average().orElse(0));
+            result.add(com.hdung7903.erp.modules.resource.dto.PersonDto.builder()
+                    .userId(row.getUserId()).userName(row.getUserName())
+                    .department(row.getDepartment()).level(row.getLevel())
+                    .skills(skillsByUser.get(row.getUserId()).stream().map(s ->
+                            com.hdung7903.erp.modules.resource.dto.PersonDto.Skill.builder()
+                                    .name(s.getSkillName()).proficiency(s.getProficiencyLevel()).build()).toList())
+                    .avgFreePercent(free)
+                    .overbooked(row.getCells().stream().anyMatch(UtilizationDto.Cell::isOverbooked)).build());
+        }
+        result.sort(Comparator.comparingInt(com.hdung7903.erp.modules.resource.dto.PersonDto::getAvgFreePercent).reversed());
+        return result;
     }
 
     private int leaveWorkdays(List<LeaveRequest> leaves, LocalDate ws, LocalDate we) {

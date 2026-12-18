@@ -22,6 +22,7 @@ public class CreateTicketRequest {
     private String targetSystemRole;
     private String targetLevel;
     private UUID targetUserId; // For LOCK action
+    private UUID clientId; // CLIENT_REQUEST only
     private String fileUrl;
     private String fileName;
 }

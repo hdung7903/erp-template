@@ -52,6 +52,7 @@ import { issueService } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
+import { IssueRelationsPanel } from '@/features/projects/issue-relations-panel';
 import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 
 interface KanbanIssue {
@@ -859,6 +860,8 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                       </div>
                     </div>
                   </div>
+
+                  <IssueRelationsPanel key={`rel-${selectedIssue.id}`} issue={selectedIssue} candidates={issues} />
 
                   <IssueLinksPanel key={`links-${selectedIssue.id}`} issueId={selectedIssue.id} />
 

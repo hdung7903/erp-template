@@ -19,6 +19,7 @@ public class SprintController {
     private final SprintReportService sprintReportService;
     private final com.hdung7903.erp.modules.project.service.SprintService sprintService;
     private final com.hdung7903.erp.shared.websocket.RealtimeBroadcaster realtime;
+    private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
 
     @PostMapping("/projects/{projectId}/sprints")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
@@ -46,12 +47,16 @@ public class SprintController {
     }
 
     @GetMapping("/projects/{projectId}/sprints")
-    public ResponseEntity<List<SprintDto>> getSprints(@PathVariable UUID projectId) {
+    public ResponseEntity<List<SprintDto>> getSprints(@PathVariable UUID projectId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(projectId, user);
         return ResponseEntity.ok(sprintReportService.getSprints(projectId));
     }
 
     @GetMapping("/projects/{projectId}/reports/velocity")
-    public ResponseEntity<List<VelocityPointDto>> getVelocity(@PathVariable UUID projectId) {
+    public ResponseEntity<List<VelocityPointDto>> getVelocity(@PathVariable UUID projectId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(projectId, user);
         return ResponseEntity.ok(sprintReportService.getVelocity(projectId));
     }
 

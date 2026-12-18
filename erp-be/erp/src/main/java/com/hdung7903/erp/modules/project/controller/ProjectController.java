@@ -24,6 +24,7 @@ import java.util.UUID;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
 
     @PostMapping
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('PROJECT_CREATE')")
@@ -38,22 +39,33 @@ public class ProjectController {
     @GetMapping
     public ResponseEntity<Page<ProjectDto>> getProjects(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        Page<ProjectDto> projects = projectService.getProjects(pageable);
+        Pageable pageable = PageRequest.of(page, Math.min(Math.max(size, 1), 100), Sort.by("createdAt").descending());
+        Page<ProjectDto> projects = projectService.getProjects(pageable, access.visibleProjectIds(userDetails));
         return ResponseEntity.ok(projects);
     }
 
+    @GetMapping("/assignable-users")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('PROJECT_EDIT')")
+    public ResponseEntity<java.util.List<com.hdung7903.erp.modules.project.dto.ProjectMemberDto>> assignableUsers() {
+        return ResponseEntity.ok(projectService.assignableUsers());
+    }
+
     @GetMapping("/{id}")
-    public ResponseEntity<ProjectDto> getProjectDetail(@PathVariable UUID id) {
+    public ResponseEntity<ProjectDto> getProjectDetail(@PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        access.assertCanAccess(id, userDetails);
         ProjectDto project = projectService.getProjectDetail(id);
         return ResponseEntity.ok(project);
     }
 
     @GetMapping("/key/{key}")
-    public ResponseEntity<ProjectDto> getProjectDetailByKey(@PathVariable String key) {
+    public ResponseEntity<ProjectDto> getProjectDetailByKey(@PathVariable String key,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         ProjectDto project = projectService.getProjectDetailByKey(key);
+        access.assertCanAccess(project.getId(), userDetails);
         return ResponseEntity.ok(project);
     }
 

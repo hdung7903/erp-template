@@ -7,5 +7,7 @@ import java.util.UUID;
 
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, UUID> {
+    org.springframework.data.domain.Page<Project> findByIdIn(java.util.Collection<UUID> ids, org.springframework.data.domain.Pageable pageable);
+
     java.util.Optional<Project> findByProjectKey(String projectKey);
 }

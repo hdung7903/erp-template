@@ -61,7 +61,7 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
-    private static final String DEMO_PASSWORD = "123456789";
+    static final String DEMO_PASSWORD = "123456789";
 
     private final ProjectRepository projectRepository;
     private final SprintRepository sprintRepository;
@@ -80,6 +80,9 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ContractMilestoneRepository milestoneRepository;
     private final ReleaseRepository releaseRepository;
     private final IssueStatusHistoryRepository statusHistoryRepository;
+    private final com.hdung7903.erp.modules.user.repository.UserSkillRepository skillRepository;
+    private final com.hdung7903.erp.modules.issue.repository.IssueRelationRepository relationRepository;
+    private final com.hdung7903.erp.modules.ticket.repository.TicketRepository ticketRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -90,6 +93,10 @@ public class DemoDataSeeder implements ApplicationRunner {
             seedBilling(LocalDate.now());
             seedReleases(LocalDate.now());
             seedStatusHistory();
+            seedSkills();
+            ensureRanks();
+            seedRelationsAndSubtasks();
+            seedServiceDesk();
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
@@ -208,6 +215,10 @@ public class DemoDataSeeder implements ApplicationRunner {
         seedBilling(today);
         seedReleases(today);
         seedStatusHistory();
+        seedSkills();
+        ensureRanks();
+        seedRelationsAndSubtasks();
+        seedServiceDesk();
 
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {
@@ -356,5 +367,56 @@ public class DemoDataSeeder implements ApplicationRunner {
                 .reporter(reporter).assignee("BACKLOG".equals(status) ? null : team.get(idx))
                 .createdAt(updated.minusDays(7).atStartOfDay())
                 .updatedAt("DONE".equals(status) ? updated.atTime(15, 0) : LocalDateTime.now()).build();
+    }
+
+    private void seedSkills() {
+        if (skillRepository.count() > 0) return;
+        String[][] skills = {
+                {"dev@", "Java", "ADVANCED"}, {"dev@", "Spring Boot", "ADVANCED"}, {"dev@", "PostgreSQL", "INTERMEDIATE"},
+                {"linh.tran@", "Java", "EXPERT"}, {"linh.tran@", "System Design", "EXPERT"}, {"linh.tran@", "Spring Boot", "EXPERT"},
+                {"nam.le@", "React", "ADVANCED"}, {"nam.le@", "TypeScript", "ADVANCED"}, {"nam.le@", "Next.js", "INTERMEDIATE"},
+                {"an.pham@", "Testing", "ADVANCED"}, {"an.pham@", "Playwright", "INTERMEDIATE"},
+                {"huy.vo@", "React", "INTERMEDIATE"}, {"huy.vo@", "Node.js", "INTERMEDIATE"}, {"huy.vo@", "TypeScript", "BEGINNER"},
+        };
+        for (String[] s : skills) {
+            userRepository.findByEmail(s[0] + "hdung7903.id.vn").ifPresent(u -> skillRepository.save(
+                    com.hdung7903.erp.modules.user.entity.UserSkill.builder()
+                            .user(u).skillName(s[1]).proficiencyLevel(s[2]).build()));
+        }
+    }
+
+    /** Seeded issues start with rank 0; give every project a stable order by creation time. */
+    private void ensureRanks() {
+        for (Project p : projectRepository.findAll()) {
+            List<Issue> issues = issueRepository.findByProjectId(p.getId());
+            if (issues.stream().anyMatch(i -> i.getRankValue() != null && i.getRankValue() > 0)) continue;
+            issues.sort(java.util.Comparator.comparing(Issue::getCreatedAt).thenComparing(Issue::getIssueKey));
+            double rank = 1000;
+            for (Issue i : issues) { i.setRankValue(rank); rank += 1000; }
+            issueRepository.saveAll(issues);
+        }
+    }
+
+    private void seedRelationsAndSubtasks() {
+        if (relationRepository.count() > 0) return;
+        Issue a = issueRepository.findByIssueKey("HDW-3").orElse(null);
+        Issue b = issueRepository.findByIssueKey("HDW-4").orElse(null);
+        Issue c = issueRepository.findByIssueKey("HDW-5").orElse(null);
+        if (a == null || b == null || c == null) return;
+        relationRepository.save(com.hdung7903.erp.modules.issue.entity.IssueRelation.builder()
+                .source(a).target(b).relationType("BLOCKS").build());
+        relationRepository.save(com.hdung7903.erp.modules.issue.entity.IssueRelation.builder()
+                .source(b).target(c).relationType("RELATES").build());
+    }
+
+    private void seedServiceDesk() {
+        if (ticketRepository.count() > 0) return;
+        User pm = userRepository.findByEmail("pm@hdung7903.id.vn").orElse(null);
+        java.util.UUID clientId = clientRepository.findAll().stream().findFirst().map(c -> c.getId()).orElse(null);
+        if (pm == null || clientId == null) return;
+        ticketRepository.save(com.hdung7903.erp.modules.ticket.entity.Ticket.builder()
+                .title("Khách báo: giỏ hàng không giữ sản phẩm sau khi đăng nhập lại")
+                .description("Khách hàng Acme phản ánh giỏ hàng bị trống sau khi đăng nhập lại trên mobile.")
+                .category("CLIENT_REQUEST").priority("HIGH").status("NEW").creator(pm).clientId(clientId).build());
     }
 }

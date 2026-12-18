@@ -38,6 +38,8 @@ export interface IssueDto {
   
   parentId?: string;
   parentKey?: string;
+  rankValue?: number;
+  subtaskCount?: number;
   
   createdAt: string;
   updatedAt: string;
@@ -96,6 +98,11 @@ export interface IssueSearchResult {
 }
 
 export const issueService = {
+  rankIssue: (id: string, beforeId?: string) =>
+    apiFetch<IssueDto>(`/api/v1/issues/${id}/rank`, { method: 'PUT', body: JSON.stringify({ beforeId: beforeId ?? null }) }),
+
+  getSubtasks: (id: string) => apiFetch<IssueDto[]>(`/api/v1/issues/${id}/subtasks`, { method: 'GET', showErrorToast: false }),
+
   searchIssues: (params: IssueSearchParams) => {
     return apiFetch<IssueSearchResult>('/api/v1/issues/search', { method: 'GET', params: { ...params } });
   },
@@ -165,4 +172,27 @@ export interface IssueLinkDto {
 
 export const issueLinkService = {
   getLinks: (issueId: string) => apiFetch<IssueLinkDto[]>(`/api/v1/issues/${issueId}/links`, { method: 'GET', showErrorToast: false }),
+};
+
+export type RelationType = 'BLOCKS' | 'BLOCKED_BY' | 'RELATES';
+
+export interface IssueRelationDto {
+  id: string;
+  type: RelationType;
+  issueId: string;
+  issueKey: string;
+  title: string;
+  status: string;
+}
+
+export const issueRelationService = {
+  list: (issueId: string) =>
+    apiFetch<IssueRelationDto[]>(`/api/v1/issues/${issueId}/relations`, { method: 'GET', showErrorToast: false }),
+  add: (issueId: string, targetIssueId: string, type: RelationType) =>
+    apiFetch<IssueRelationDto>(`/api/v1/issues/${issueId}/relations`, {
+      method: 'POST',
+      body: JSON.stringify({ targetIssueId, type }),
+    }),
+  remove: (relationId: string) =>
+    apiFetch<void>(`/api/v1/issues/relations/${relationId}`, { method: 'DELETE' }),
 };

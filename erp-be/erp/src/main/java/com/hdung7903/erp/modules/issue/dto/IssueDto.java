@@ -37,6 +37,9 @@ public class IssueDto {
     private String assigneeEmail;
     private String assigneeAvatar;
     
+    private Double rankValue;
+    private Integer subtaskCount;
+
     private UUID parentId;
     private String parentKey;
     

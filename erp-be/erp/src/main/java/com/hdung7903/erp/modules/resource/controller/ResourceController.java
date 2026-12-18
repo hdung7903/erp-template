@@ -42,6 +42,15 @@ public class ResourceController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/people")
+    @PreAuthorize("hasAuthority('RESOURCE_VIEW')")
+    public java.util.List<com.hdung7903.erp.modules.resource.dto.PersonDto> people(
+            @RequestParam String skill,
+            @RequestParam(required = false) String minLevel,
+            @RequestParam(defaultValue = "4") int weeks) {
+        return resourceService.findPeople(skill, minLevel, weeks);
+    }
+
     @GetMapping("/utilization")
     @PreAuthorize("hasAuthority('RESOURCE_VIEW')")
     public UtilizationDto utilization(

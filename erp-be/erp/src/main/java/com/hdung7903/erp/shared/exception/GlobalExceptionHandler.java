@@ -110,6 +110,34 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    // ─── Malformed requests: client errors, not server errors ──────────────────
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiErrorResponse> handleBadRequest(Exception ex) {
+        ApiErrorResponse body = ApiErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Bad Request")
+                .message("Yêu cầu không hợp lệ: tham số hoặc nội dung sai định dạng.")
+                .build();
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class})
+    public ResponseEntity<ApiErrorResponse> handleNoRoute(Exception ex) {
+        boolean wrongMethod = ex instanceof org.springframework.web.HttpRequestMethodNotSupportedException;
+        HttpStatus status = wrongMethod ? HttpStatus.METHOD_NOT_ALLOWED : HttpStatus.NOT_FOUND;
+        ApiErrorResponse body = ApiErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(wrongMethod ? "Phương thức không được hỗ trợ." : "Không tìm thấy tài nguyên.")
+                .build();
+        return ResponseEntity.status(status).body(body);
+    }
+
     // ─── Catch-all fallback ───────────────────────────────────────────────────
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneral(Exception ex) {

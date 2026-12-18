@@ -17,6 +17,17 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springf
 
     long countByProjectId(UUID projectId);
 
+    @Query("SELECT COALESCE(MAX(i.rankValue), 0) FROM Issue i WHERE i.project.id = :projectId")
+    double findMaxRank(@Param("projectId") UUID projectId);
+
+    @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee WHERE i.parent.id = :parentId ORDER BY i.rankValue")
+    List<Issue> findSubtasks(@Param("parentId") UUID parentId);
+
+    long countByParentId(UUID parentId);
+
+    @Query("SELECT i FROM Issue i WHERE i.project.id = :projectId ORDER BY i.rankValue")
+    List<Issue> findByProjectOrdered(@Param("projectId") UUID projectId);
+
     /**
      * Highest numeric suffix of issue keys in a project, including soft-deleted rows,
      * so new keys never collide with deleted issues.

@@ -33,6 +33,7 @@ import java.util.List;
 public class TicketController {
 
     private final TicketService ticketService;
+    private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
 
     @PostMapping
     public ResponseEntity<TicketDto> createTicket(
@@ -57,9 +58,25 @@ public class TicketController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TicketDto> getTicketDetail(@PathVariable UUID id) {
-        TicketDto ticket = ticketService.getTicketDetail(id);
+    public ResponseEntity<TicketDto> getTicketDetail(@PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        TicketDto ticket = ticketService.getTicketDetail(id, userDetails.getUser());
         return ResponseEntity.ok(ticket);
+    }
+
+    /** Body: {@code {"projectId": "...", "issueType": "TASK"}} */
+    @PostMapping("/{id}/convert-to-issue")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ISSUE_CREATE')")
+    public ResponseEntity<TicketDto> convertToIssue(
+            @PathVariable UUID id,
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        String projectId = body.get("projectId");
+        if (projectId == null) throw new IllegalArgumentException("Cần chọn dự án đích.");
+        UUID pid = UUID.fromString(projectId);
+        access.assertCanAccess(pid, userDetails);
+        return ResponseEntity.ok(ticketService.convertToIssue(id, pid, body.get("issueType"), userDetails.getUser()));
     }
 
     @PutMapping("/{id}/status")

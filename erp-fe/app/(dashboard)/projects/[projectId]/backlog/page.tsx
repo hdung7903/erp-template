@@ -2,7 +2,7 @@
 
 import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
@@ -39,15 +39,23 @@ interface IssueRowProps {
   onMove: (issue: IssueDto, target: string) => void;
   onEdit: (issue: IssueDto) => void;
   onDelete: (issue: IssueDto) => void;
+  onRank?: (direction: 'up' | 'down') => void;
+  isFirst?: boolean;
+  isLast?: boolean;
 }
 
-function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete }: IssueRowProps) {
+function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, isFirst, isLast }: IssueRowProps) {
   return (
     <li className="flex items-center gap-3 rounded-xl border border-zinc-100 dark:border-zinc-900/60 bg-white dark:bg-zinc-950 px-3 py-2 text-xs">
       <Badge className={`${TYPE_STYLE[issue.issueType]} border-0 shadow-none font-bold text-[9px] shrink-0`}>
         {issue.issueType}
       </Badge>
       <span className="font-mono font-semibold text-zinc-500 shrink-0">{issue.issueKey}</span>
+      {issue.parentKey && (
+        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:bg-zinc-900 shrink-0" title="Sub-task của">
+          ↳ {issue.parentKey}
+        </span>
+      )}
       <span className="flex-1 truncate font-medium text-zinc-800 dark:text-zinc-100" title={issue.title}>
         {issue.title}
       </span>
@@ -61,6 +69,16 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete }: IssueRo
       </span>
       {canEdit && (
         <>
+          {onRank && (
+            <span className="flex shrink-0 flex-col">
+              <button type="button" disabled={isFirst} onClick={() => onRank('up')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={`Đưa ${issue.issueKey} lên`}>
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button type="button" disabled={isLast} onClick={() => onRank('down')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={`Đưa ${issue.issueKey} xuống`}>
+                <ArrowDown className="h-3 w-3" />
+              </button>
+            </span>
+          )}
           <select
             aria-label={`Chuyển ${issue.issueKey} tới`}
             value={issue.sprintId ?? BACKLOG}
@@ -135,6 +153,18 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
     }
   };
 
+  /** Reorders within the list shown: moving up puts the issue before its predecessor, down before the successor's successor. */
+  const handleRank = async (list: IssueDto[], index: number, direction: 'up' | 'down') => {
+    const issue = list[index];
+    const beforeId = direction === 'up' ? list[index - 1]?.id : list[index + 2]?.id;
+    try {
+      await issueService.rankIssue(issue.id, beforeId);
+      await load();
+    } catch {
+      // handled
+    }
+  };
+
   const handleDelete = async (issue: IssueDto) => {
     if (!window.confirm(`Xóa ${issue.issueKey} — "${issue.title}"?`)) return;
     try {
@@ -172,9 +202,12 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
       <p className="text-xs text-zinc-400 py-3 text-center">{emptyText}</p>
     ) : (
       <ul className="space-y-1.5">
-        {list.map((issue) => (
+        {list.map((issue, index) => (
           <IssueRow
             key={issue.id}
+            isFirst={index === 0}
+            isLast={index === list.length - 1}
+            onRank={(dir) => handleRank(list, index, dir)}
             issue={issue}
             targets={openSprints}
             canEdit={canEdit}

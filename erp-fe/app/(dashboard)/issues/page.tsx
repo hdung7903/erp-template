@@ -40,6 +40,11 @@ export default function IssueSearchPage() {
   const debouncedQ = useDebounced(q, 300);
 
   useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('q');
+    if (initial) setQ(initial);
+  }, []);
+
+  useEffect(() => {
     projectService.getProjects(0, 100).then((r) => setProjects(r.content)).catch(() => {});
   }, []);
 

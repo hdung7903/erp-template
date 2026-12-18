@@ -32,9 +32,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class TicketService {
 
+    public static final String CLIENT_REQUEST = "CLIENT_REQUEST";
+
     private final TicketRepository ticketRepository;
     private final TicketCommentRepository ticketCommentRepository;
     private final TicketTimelineRepository ticketTimelineRepository;
+    private final com.hdung7903.erp.modules.issue.service.IssueService issueService;
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
     private final JobLevelRepository jobLevelRepository;
@@ -75,6 +78,7 @@ public class TicketService {
                 .targetUser(targetUser)
                 .fileUrl(request.getFileUrl())
                 .fileName(request.getFileName())
+                .clientId("CLIENT_REQUEST".equals(request.getCategory().toUpperCase()) ? request.getClientId() : null)
                 .build();
 
         Ticket savedTicket = ticketRepository.save(ticket);
@@ -98,7 +102,10 @@ public class TicketService {
                           currentUser.getRole().getName().equalsIgnoreCase("PROJECT_MANAGER");
 
         Page<Ticket> ticketsPage;
-        if (isStaff) {
+        if (currentUser.getRole().getName().equalsIgnoreCase("PROJECT_MANAGER")) {
+            // PMs also triage the client service desk
+            ticketsPage = ticketRepository.findByCreatorIdOrCategory(currentUser.getId(), CLIENT_REQUEST, pageable);
+        } else if (isStaff) {
             ticketsPage = ticketRepository.findByCreatorId(currentUser.getId(), pageable);
         } else if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
             ticketsPage = ticketRepository.findByStatus(status.trim().toUpperCase(), pageable);
@@ -112,14 +119,71 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public TicketDto getTicketDetail(UUID id) {
+    public TicketDto getTicketDetail(UUID id, User viewer) {
         Ticket ticket = ticketRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        assertCanView(ticket, viewer);
         
         List<TicketComment> comments = ticketCommentRepository.findByTicketIdOrderByCreatedAtAsc(id);
         List<TicketTimeline> timeline = ticketTimelineRepository.findByTicketIdOrderByCreatedAtAsc(id);
 
-        return mapToDtoWithDetails(ticket, comments, timeline);
+        TicketDto dto = mapToDtoWithDetails(ticket, comments, timeline);
+        if (ticket.getIssueId() != null) {
+            try {
+                dto.setIssueKey(issueService.getIssueDetail(ticket.getIssueId()).getIssueKey());
+            } catch (NoSuchElementException ignored) {
+                // issue was deleted after conversion
+            }
+        }
+        return dto;
+    }
+
+    /** Own tickets for developers and PMs; PMs also see the client service desk. Other roles see all. */
+    private void assertCanView(Ticket ticket, User viewer) {
+        String role = viewer.getRole().getName();
+        boolean own = ticket.getCreator().getId().equals(viewer.getId());
+        boolean pmOnClientDesk = "PROJECT_MANAGER".equalsIgnoreCase(role) && CLIENT_REQUEST.equals(ticket.getCategory());
+        boolean restricted = "DEVELOPER".equalsIgnoreCase(role) || "PROJECT_MANAGER".equalsIgnoreCase(role);
+        if (restricted && !own && !pmOnClientDesk) {
+            throw new org.springframework.security.access.AccessDeniedException("Không có quyền xem ticket này.");
+        }
+    }
+
+    /** Turns a client request into a backlog issue in the given project and links the two. */
+    @Transactional
+    public TicketDto convertToIssue(UUID ticketId, UUID projectId, String issueType, User actor) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        if (ticket.getIssueId() != null) {
+            throw new IllegalStateException("Ticket này đã được chuyển thành issue.");
+        }
+        if (projectId == null) throw new IllegalArgumentException("Cần chọn dự án đích.");
+        String priority = switch (ticket.getPriority()) {
+            case "URGENT" -> "CRITICAL";
+            case "LOW", "MEDIUM", "HIGH" -> ticket.getPriority();
+            default -> "MEDIUM";
+        };
+        com.hdung7903.erp.modules.issue.dto.IssueDto issue = issueService.createIssue(
+                com.hdung7903.erp.modules.issue.dto.CreateIssueRequest.builder()
+                        .projectId(projectId)
+                        .title(ticket.getTitle())
+                        .description("Từ service desk (ticket " + ticket.getId() + ")\n\n"
+                                + (ticket.getDescription() == null ? "" : ticket.getDescription()))
+                        .issueType(issueType == null ? "TASK" : issueType)
+                        .priority(priority)
+                        .backlog(true)
+                        .build(), actor);
+        ticket.setIssueId(issue.getId());
+        if ("NEW".equals(ticket.getStatus())) ticket.setStatus("IN_PROGRESS");
+        ticket.setUpdatedAt(LocalDateTime.now());
+        ticketRepository.save(ticket);
+        ticketTimelineRepository.save(TicketTimeline.builder()
+                .ticket(ticket).title("Đã chuyển thành issue")
+                .description("Yêu cầu được chuyển thành " + issue.getIssueKey() + " trong dự án " + issue.getProjectKey() + ".")
+                .status(ticket.getStatus()).build());
+        TicketDto dto = mapToDto(ticket);
+        dto.setIssueKey(issue.getIssueKey());
+        return dto;
     }
 
     @Transactional
@@ -320,6 +384,8 @@ public class TicketService {
                 .targetSystemRole(ticket.getTargetSystemRole())
                 .targetLevel(ticket.getTargetLevel())
                 .targetUserId(ticket.getTargetUser() != null ? ticket.getTargetUser().getId() : null)
+                .clientId(ticket.getClientId())
+                .issueId(ticket.getIssueId())
                 .fileUrl(ticket.getFileUrl())
                 .fileName(ticket.getFileName())
                 .comments(commentDtos)

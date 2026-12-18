@@ -46,6 +46,7 @@ import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
 import { employeeService } from '@/services/hrm';
 import { ticketService, TicketDto } from '@/services/ticket';
+import { ConvertTicketPanel } from '@/features/tickets/convert-ticket-panel';
 
 // ==========================================
 // INTERFACES DEFINITIONS
@@ -70,7 +71,7 @@ interface TimelineEvent {
 interface Ticket {
   id: string;
   title: string;
-  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER';
+  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER' | 'CLIENT_REQUEST';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
   description: string;
@@ -94,6 +95,8 @@ interface Ticket {
   targetUserId?: string;
   fileUrl?: string;
   fileName?: string;
+  issueId?: string;
+  issueKey?: string;
 }
 
 const INITIAL_TICKETS: Ticket[] = [
@@ -105,7 +108,7 @@ const INITIAL_TICKETS: Ticket[] = [
     status: "NEW",
     description: "Nhân sự mới Nguyễn Hoàng Nam đã hoàn thành ký hợp đồng thử việc. Đề nghị cấp tài khoản ERP để nhân viên bắt đầu onboard dự án. Đã đính kèm thông tin vai trò hệ thống và cấp bậc bên dưới.",
     creatorName: "Trần Thị Bích",
-    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+    creatorAvatar: undefined,
     creatorRole: "HR_MANAGER",
     creatorEmail: "tranthib@hdung7903.id.vn",
     createdAt: "2026-05-30T08:00:00Z",
@@ -430,7 +433,7 @@ export default function TicketsPage() {
 
   // Form states for creating a ticket
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER'>('SOFTWARE');
+  const [newCategory, setNewCategory] = useState<'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER' | 'CLIENT_REQUEST'>('SOFTWARE');
   const [newPriority, setNewPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [newDescription, setNewDescription] = useState('');
   const [newAssignee, setNewAssignee] = useState('UNASSIGNED');
@@ -474,7 +477,7 @@ export default function TicketsPage() {
       creatorRole: 'STAFF',
       creatorEmail: dto.creatorEmail,
       assigneeName: dto.assigneeName || undefined,
-      assigneeAvatar: dto.assigneeName ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150" : undefined,
+      assigneeAvatar: undefined,
       createdAt: dto.createdAt,
       accountAction: dto.accountAction || undefined,
       targetFullName: dto.targetFullName || undefined,
@@ -485,6 +488,8 @@ export default function TicketsPage() {
       targetUserId: dto.targetUserId || undefined,
       fileUrl: dto.fileUrl || undefined,
       fileName: dto.fileName || undefined,
+      issueId: dto.issueId || undefined,
+      issueKey: dto.issueKey || undefined,
       comments: (dto.comments || []).map((c: any) => ({
         id: c.id,
         senderName: c.senderName,
@@ -778,6 +783,7 @@ export default function TicketsPage() {
     ACCESS_REQUEST: { label: 'Quyền truy cập', color: 'bg-violet-500/15 border-violet-500/35 text-violet-400 dark:bg-violet-950/40' },
     ACCOUNT_REQUEST: { label: 'Tài khoản & Phân quyền', color: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 dark:bg-emerald-950/40' },
     EQUIPMENT: { label: 'Thiết bị văn phòng', color: 'bg-amber-500/15 border-amber-500/35 text-amber-400 dark:bg-amber-950/40' },
+    CLIENT_REQUEST: { label: 'Service desk (Khách hàng)', color: 'bg-sky-500/15 border-sky-500/35 text-sky-400 dark:bg-sky-950/40' },
     OTHER: { label: 'Yêu cầu khác', color: 'bg-zinc-500/15 border-zinc-500/35 text-zinc-400 dark:bg-zinc-950/40' },
   };
 
@@ -905,6 +911,7 @@ export default function TicketsPage() {
               <SelectItem value="ACCESS_REQUEST">Quyền truy cập</SelectItem>
               <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền</SelectItem>
               <SelectItem value="EQUIPMENT">Thiết bị văn phòng</SelectItem>
+              <SelectItem value="CLIENT_REQUEST">Service desk (Khách hàng)</SelectItem>
               <SelectItem value="OTHER">Khác</SelectItem>
             </SelectContent>
           </Select>
@@ -1068,6 +1075,7 @@ export default function TicketsPage() {
                       <SelectItem value="ACCESS_REQUEST">Cấp quyền truy cập hệ thống</SelectItem>
                       <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền (Yêu cầu Tạo/Khóa)</SelectItem>
                       <SelectItem value="EQUIPMENT">Đăng ký thiết bị văn phòng</SelectItem>
+                      <SelectItem value="CLIENT_REQUEST">Yêu cầu từ khách hàng (Service desk)</SelectItem>
                       <SelectItem value="OTHER">Lỗi nghiệp vụ khác</SelectItem>
                     </SelectContent>
                   </Select>
@@ -1323,6 +1331,17 @@ export default function TicketsPage() {
                       </div>
                     )}
                   </div>
+
+                  {selectedTicket.category === 'CLIENT_REQUEST' && (
+                    <ConvertTicketPanel
+                      ticket={selectedTicket}
+                      onConverted={(updated) => {
+                        const next = mapDtoToTicket({ ...updated, comments: selectedTicket.comments, timeline: selectedTicket.timeline });
+                        setSelectedTicket({ ...selectedTicket, status: next.status, issueId: next.issueId, issueKey: next.issueKey });
+                        void loadTickets();
+                      }}
+                    />
+                  )}
 
                   {selectedTicket.category === 'ACCOUNT_REQUEST' && (
                     <div className="bg-gradient-to-br from-indigo-500/10 via-emerald-500/5 to-zinc-900/40 border border-indigo-500/20 p-5 rounded-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">

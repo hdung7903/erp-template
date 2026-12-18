@@ -15,7 +15,7 @@ export interface ProjectMemberDto {
   userId: string;
   fullName: string;
   email: string;
-  role: 'SCRUM_MASTER' | 'PRODUCT_OWNER' | 'DEVELOPER' | 'QA';
+  role: ProjectRole;
 }
 
 export interface ProjectDto {
@@ -142,6 +142,9 @@ export const projectService = {
       body: JSON.stringify(request),
     });
   },
+
+  getAssignableUsers: () =>
+    apiFetch<ProjectMemberDto[]>('/api/v1/projects/assignable-users', { method: 'GET' }),
 
   addMember: (projectId: string, userId: string, role: ProjectRole) => {
     return apiFetch<ProjectDto>(`/api/v1/projects/${projectId}/members`, {

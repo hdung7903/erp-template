@@ -23,6 +23,11 @@ public final class IssueSpecifications {
         return projectId == null ? null : (root, query, cb) -> cb.equal(root.get("project").get("id"), projectId);
     }
 
+    public static Specification<Issue> projectIn(java.util.Collection<UUID> ids) {
+        return ids == null ? null : (root, query, cb) -> ids.isEmpty()
+                ? cb.disjunction() : root.get("project").get("id").in(ids);
+    }
+
     public static Specification<Issue> assignee(UUID assigneeId) {
         return assigneeId == null ? null : (root, query, cb) -> cb.equal(root.get("assignee").get("id"), assigneeId);
     }

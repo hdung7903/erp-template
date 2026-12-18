@@ -54,18 +54,18 @@
 
 ### Phase 2 — UI lõi dự án
 - [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.
-- [ ] Quản lý thành viên dự án trên UI (API đã có).
-- [ ] Sắp xếp thứ tự backlog (rank), sub-task, liên kết issue (blocks/relates).
+- [x] Quản lý thành viên dự án trên UI (`/projects/{key}/members`, thêm/đổi vai trò/gỡ).
+- [x] Sắp xếp thứ tự backlog (`PUT /issues/{id}/rank`, nút ↑↓), sub-task một cấp (`parentId`, `GET /issues/{id}/subtasks`), liên kết BLOCKS/RELATES (`/issues/{id}/relations`).
 - [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Chưa dùng Postgres full-text.
-- [ ] Kiểm tra quyền theo **thành viên dự án** (hiện quyền là global theo role).
+- [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Còn: áp dụng cho releases/reports/worklog theo dự án.
 
 ### Phase 3 — đặc thù công ty phần mềm
-- [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Còn: tìm người theo skill.
+- [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Tìm người theo kỹ năng + năng lực còn trống (`/resources/people`).
 - [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Còn: xuất hoá đơn PDF, nhiều tiền tệ.
 - [x] Duyệt timesheet theo tuần: nộp (SUBMITTED) → PM duyệt/từ chối kèm lý do; tuần đã nộp hoặc duyệt bị khoá, bị từ chối thì sửa và nộp lại; không tự duyệt của chính mình.
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
 - [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
-- [ ] Biến trang Tickets thành **Service desk** cho khách hàng → tạo issue.
+- [x] **Service desk**: ticket loại `CLIENT_REQUEST` (PM thấy), chuyển thành issue backlog (`POST /tickets/{id}/convert-to-issue`), liên kết hai chiều.
 
 ### Phase 4–5
 - [x] Board cập nhật realtime qua WebSocket (`ISSUE_CHANGED`/`SPRINT_CHANGED`) và presence online thật trong chat (`PRESENCE`). Payload chỉ chứa id, client tải lại qua REST có phân quyền.
@@ -73,7 +73,7 @@
 
 ### Phase 6 — portfolio
 - [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
-- [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Còn: nút đăng nhập nhanh theo vai trò, reset dữ liệu hàng đêm.
+- [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Nút đăng nhập nhanh theo vai trò đã có ở trang login; job `DemoResetJob` đặt lại mật khẩu/trạng thái 4 tài khoản demo mỗi đêm (dữ liệu nghiệp vụ giữ nguyên).
 - [~] Sơ đồ kiến trúc, ERD và 7 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
 - [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Còn: Testcontainers (cần Docker; CI hiện đã dùng Postgres/Redis service thật) và Spring Modulith.
 
