@@ -50,7 +50,7 @@
 ### Phase 1 — nợ kỹ thuật FE
 - [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
 - [x] 53 chỗ `any` đã thay bằng type thật; `npm run gen:api` sinh `types/api.generated.ts` từ OpenAPI (alias `Schemas` trong `types/api.ts`) cho service mới. Service cũ vẫn dùng type viết tay.
-- [~] Tách page lớn: `tickets` đã tách types + meta vào `features/tickets/` (còn 1.200 dòng). Còn: `settings` (1.500), `board`, `employees`, dialog tạo/chi tiết ticket.
+- [~] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). Còn: `settings` (1.500), `board`, `employees`.
 - [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS.
 
 ### Phase 2 — UI lõi dự án
