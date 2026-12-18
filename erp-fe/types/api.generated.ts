@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["directory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/channels": {
         parameters: {
             query?: never;
@@ -2524,6 +2540,12 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ChatMemberDto: {
+            /** Format: uuid */
+            userId?: string;
+            fullName?: string;
+            role?: string;
+        };
         ChatChannelDto: {
             /** Format: uuid */
             id?: string;
@@ -2532,12 +2554,6 @@ export interface components {
             /** Format: uuid */
             projectId?: string;
             projectKey?: string;
-        };
-        ChatMemberDto: {
-            /** Format: uuid */
-            userId?: string;
-            fullName?: string;
-            role?: string;
         };
         ProfitabilityDto: {
             /** Format: uuid */
@@ -5145,6 +5161,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChatMessageDto"][];
+                };
+            };
+        };
+    };
+    directory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatMemberDto"][];
                 };
             };
         };
