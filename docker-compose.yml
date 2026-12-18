@@ -1,5 +1,8 @@
-# hdung7903 Workspace — local stack
-# Usage: cp .env.example .env  (edit values)  &&  docker compose up --build
+# hdung7903 Workspace — production-style stack (used by Coolify).
+# No host ports are published here so it can share a server with other apps; the reverse proxy
+# routes by domain (see docker_compose_domains in Coolify).
+# Local development: cp .env.example .env && docker compose up --build
+# (docker-compose.override.yml publishes the ports on localhost automatically).
 services:
   db:
     image: postgres:17-alpine
@@ -9,8 +12,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-erp}
-    ports:
-      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,8 +24,6 @@ services:
     image: redis:7-alpine
     container_name: hdung7903-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -39,8 +38,8 @@ services:
       dockerfile: Dockerfile
     container_name: hdung7903-backend
     restart: unless-stopped
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-erp}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
@@ -72,8 +71,8 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
     container_name: hdung7903-frontend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     depends_on:
       - backend
 

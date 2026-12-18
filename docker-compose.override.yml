@@ -1,0 +1,14 @@
+# Local development only (auto-loaded by `docker compose`). Not used by Coolify.
+services:
+  db:
+    ports:
+      - "5433:5432"
+  redis:
+    ports:
+      - "6379:6379"
+  backend:
+    ports:
+      - "8080:8080"
+  frontend:
+    ports:
+      - "3000:3000"
