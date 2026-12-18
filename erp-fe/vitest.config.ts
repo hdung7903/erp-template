@@ -9,7 +9,7 @@ export default defineConfig({
     environment: 'jsdom',   // giả lập browser DOM
     setupFiles: ['./vitest.setup.ts'],
     include: ['**/__tests__/**/*.{test,spec}.{ts,tsx}', '**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['node_modules', '.next'],
+    exclude: ['node_modules', '.next', 'e2e'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
