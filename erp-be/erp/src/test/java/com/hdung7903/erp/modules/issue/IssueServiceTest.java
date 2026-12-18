@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 public class IssueServiceTest {
 
     @Autowired
+    private jakarta.persistence.EntityManager em;
+
+    @Autowired
     private IssueService issueService;
 
     @Autowired
@@ -132,6 +135,8 @@ public class IssueServiceTest {
                 .projectId(project.getId()).title("Two").issueType("TASK").build(), user);
         assertEquals("DEL-2", second.getIssueKey());
 
+        em.flush(); // each request is its own transaction in production: history is not in the session
+        em.clear();
         issueService.deleteIssue(second.getId(), user, true);
 
         IssueDto third = issueService.createIssue(CreateIssueRequest.builder()

@@ -33,6 +33,7 @@ public class IssueService {
     private final SprintRepository sprintRepository;
     private final UserRepository userRepository;
     private final com.hdung7903.erp.modules.notification.service.NotificationService notificationService;
+    private final com.hdung7903.erp.modules.issue.repository.IssueStatusHistoryRepository statusHistoryRepository;
 
     @Transactional
     public IssueDto createIssue(CreateIssueRequest request, User reporter) {
@@ -91,6 +92,7 @@ public class IssueService {
                 .build();
 
         Issue savedIssue = issueRepository.save(issue);
+        recordStatus(savedIssue, null, savedIssue.getStatus(), reporter);
         
         // Notify assignee if assigned
         if (assignee != null && !assignee.getId().equals(reporter.getId())) {
@@ -132,6 +134,11 @@ public class IssueService {
                 .collect(Collectors.toList());
     }
 
+
+    private void recordStatus(Issue issue, String from, String to, User by) {
+        statusHistoryRepository.save(com.hdung7903.erp.modules.issue.entity.IssueStatusHistory.builder()
+                .issue(issue).fromStatus(from).toStatus(to).changedBy(by != null ? by.getId() : null).build());
+    }
     @Transactional
     public IssueDto updateIssueStatus(UUID issueId, UpdateIssueStatusRequest request, User currentUser) {
         Issue issue = issueRepository.findById(issueId)
@@ -150,6 +157,7 @@ public class IssueService {
         issue.setUpdatedAt(LocalDateTime.now());
 
         Issue savedIssue = issueRepository.save(issue);
+        if (!newStatus.equals(oldStatus)) recordStatus(savedIssue, oldStatus, newStatus, currentUser);
 
         // Notify reporter and assignee
         if (issue.getAssignee() != null && !issue.getAssignee().getId().equals(currentUser.getId())) {

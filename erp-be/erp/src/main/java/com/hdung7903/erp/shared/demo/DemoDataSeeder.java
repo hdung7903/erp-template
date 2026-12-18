@@ -8,6 +8,8 @@ import com.hdung7903.erp.modules.billing.repository.ClientRepository;
 import com.hdung7903.erp.modules.billing.repository.ContractMilestoneRepository;
 import com.hdung7903.erp.modules.release.entity.Release;
 import com.hdung7903.erp.modules.release.repository.ReleaseRepository;
+import com.hdung7903.erp.modules.issue.entity.IssueStatusHistory;
+import com.hdung7903.erp.modules.issue.repository.IssueStatusHistoryRepository;
 import com.hdung7903.erp.modules.chat.entity.ChatChannel;
 import com.hdung7903.erp.modules.chat.entity.ChatChannelMember;
 import com.hdung7903.erp.modules.chat.repository.ChatChannelMemberRepository;
@@ -77,6 +79,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ClientContractRepository contractRepository;
     private final ContractMilestoneRepository milestoneRepository;
     private final ReleaseRepository releaseRepository;
+    private final IssueStatusHistoryRepository statusHistoryRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -86,6 +89,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             seedAllocations(LocalDate.now());
             seedBilling(LocalDate.now());
             seedReleases(LocalDate.now());
+            seedStatusHistory();
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
@@ -203,6 +207,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         seedAllocations(today);
         seedBilling(today);
         seedReleases(today);
+        seedStatusHistory();
 
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {
@@ -212,6 +217,35 @@ public class DemoDataSeeder implements ApplicationRunner {
             for (User u : members) channelMemberRepository.save(ChatChannelMember.builder().channel(ch).user(u).build());
         }
         log.info("Demo data seeded: 2 projects, {} issues, {} worklogs", all.size() + acm.size(), logs.size());
+    }
+
+    /** Idempotent: synthesises plausible transitions so CFD and cycle-time charts have data. */
+    private void seedStatusHistory() {
+        if (statusHistoryRepository.count() > 0) return;
+        LocalDateTime now = LocalDateTime.now();
+        List<IssueStatusHistory> rows = new ArrayList<>();
+        for (Issue i : issueRepository.findAll()) {
+            LocalDateTime created = i.getCreatedAt() != null ? i.getCreatedAt() : now.minusDays(7);
+            int jitter = Math.abs(i.getIssueKey().hashCode()) % 4; // 0..3 days, deterministic
+            String first = "BACKLOG".equals(i.getStatus()) ? "BACKLOG" : "TODO";
+            rows.add(IssueStatusHistory.builder().issue(i).toStatus(first).changedAt(created).build());
+            LocalDateTime end = "DONE".equals(i.getStatus()) ? i.getUpdatedAt() : now;
+            LocalDateTime start = end.minusDays(2 + jitter);
+            if (start.isBefore(created.plusHours(6))) start = created.plusHours(6);
+            switch (i.getStatus()) {
+                case "IN_PROGRESS" -> rows.add(IssueStatusHistory.builder().issue(i).fromStatus("TODO").toStatus("IN_PROGRESS").changedAt(now.minusDays(1 + jitter % 3)).build());
+                case "IN_REVIEW" -> {
+                    rows.add(IssueStatusHistory.builder().issue(i).fromStatus("TODO").toStatus("IN_PROGRESS").changedAt(now.minusDays(4)).build());
+                    rows.add(IssueStatusHistory.builder().issue(i).fromStatus("IN_PROGRESS").toStatus("IN_REVIEW").changedAt(now.minusDays(1)).build());
+                }
+                case "DONE" -> {
+                    rows.add(IssueStatusHistory.builder().issue(i).fromStatus("TODO").toStatus("IN_PROGRESS").changedAt(start).build());
+                    rows.add(IssueStatusHistory.builder().issue(i).fromStatus("IN_PROGRESS").toStatus("DONE").changedAt(end).build());
+                }
+                default -> { }
+            }
+        }
+        statusHistoryRepository.saveAll(rows);
     }
 
     /** Idempotent: v1.0.0 (released) from sprints 1-2, v1.1.0 (planned) from the active sprint. */

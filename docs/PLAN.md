@@ -12,7 +12,7 @@
 | 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, tìm kiếm, UI thành viên |
 | 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn GitHub webhook |
-| 4 | Realtime nâng cao | 🟡 board realtime + presence xong; còn dashboard theo vai trò, CFD, cycle time |
+| 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy Coolify (erp.hdung7903.id.vn); còn demo data, ảnh/GIF, SMTP |
 
@@ -69,7 +69,7 @@
 
 ### Phase 4–5
 - [x] Board cập nhật realtime qua WebSocket (`ISSUE_CHANGED`/`SPRINT_CHANGED`) và presence online thật trong chat (`PRESENCE`). Payload chỉ chứa id, client tải lại qua REST có phân quyền.
-- [ ] Dashboard theo vai trò (CEO: tài chính dự án; PM: sức khỏe sprint; Dev: việc của tôi), Cumulative Flow, cycle time.
+- [x] Dashboard theo vai trò: "Việc của tôi" (mọi người), "Sức khoẻ giao hàng" (PM/Admin: sprint chậm tiến độ, quá tải, công nợ); Cumulative Flow + cycle/lead time + throughput tại `/projects/{key}/reports` (từ bảng `issue_status_history`).
 
 ### Phase 6 — portfolio
 - [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.

@@ -26,6 +26,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
+import { RoleWidgets } from '@/features/dashboard/role-widgets';
 
 interface VelocityMonth {
   month: string;
@@ -130,6 +131,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <RoleWidgets />
 
       {/* Grid Stat Cards */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

@@ -36,4 +36,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
     List<Issue> findBySprintId(@Param("sprintId") UUID sprintId);
 
     java.util.Optional<Issue> findByIssueKey(String issueKey);
+
+    @Query("SELECT i FROM Issue i JOIN FETCH i.project WHERE i.assignee.id = :userId AND i.status <> 'DONE' AND i.status <> 'BACKLOG'")
+    List<Issue> findOpenByAssignee(@Param("userId") UUID userId);
 }

@@ -434,6 +434,11 @@ export default function ProjectsPage() {
                   </span>
                 </div>
 
+                <Link href={`/projects/${proj.key}/reports`} className="w-full -mb-1">
+                  <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
+                    Báo cáo luồng (CFD, cycle time)
+                  </Button>
+                </Link>
                 <Link href={`/projects/${proj.key}/releases`} className="w-full -mb-1">
                   <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
                     Releases & Release notes
