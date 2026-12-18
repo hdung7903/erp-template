@@ -187,30 +187,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
   ]
 
-  // MOCK PERSONAL CHATS / DIRECT MESSAGES
-  const recentMessages = [
-    {
-      id: "bich",
-      name: "Trần Thị Bích",
-      message: "Cảm ơn anh...",
-      status: "online",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    },
-    {
-      id: "minh",
-      name: "Phạm Văn Minh",
-      message: "Đơn đã duyệt chưa ạ?",
-      status: "busy",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-    },
-    {
-      id: "nam",
-      name: "Nguyễn Hoàng Nam",
-      message: "Hôm nay em xin đi muộn",
-      status: "offline",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    },
-  ]
 
   // ACTIVE DYNAMIC USER DATA
   const navUser = user
@@ -283,45 +259,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarGroup>
         ))}
 
-        {/* Recent Messages list replacing Projects section */}
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden border-t border-zinc-100 dark:border-zinc-800 pt-4 mt-2">
-          <SidebarGroupLabel className="text-zinc-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-xxs px-3 mb-1">
-            Tin nhắn gần đây
-          </SidebarGroupLabel>
-          <SidebarMenu>
-            {recentMessages.map((msg) => (
-              <SidebarMenuItem key={msg.id}>
-                <SidebarMenuButton
-                  asChild
-                  className="h-12 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 rounded-xl transition-all duration-200 px-3"
-                >
-                  <Link href={`/chat/dm/${msg.id}`} className="flex items-center gap-3 w-full py-1">
-                    <div className="relative flex h-8 w-8 shrink-0">
-                      <Avatar className="h-8 w-8 border border-zinc-100 dark:border-zinc-800">
-                        <AvatarImage src={msg.avatar} alt={msg.name} />
-                        <AvatarFallback className="text-xs font-bold bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                          {msg.name.split(" ").pop()?.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className={`absolute bottom-0 right-0 block h-2 w-2 rounded-full ring-1.5 ring-white dark:ring-zinc-950 ${
-                        msg.status === "online" ? "bg-emerald-500" :
-                        msg.status === "busy" ? "bg-amber-500" : "bg-zinc-400"
-                      }`} />
-                    </div>
-                    <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-50 truncate leading-snug">
-                        {msg.name}
-                      </span>
-                      <span className="text-xxs text-zinc-400 dark:text-zinc-500 truncate leading-normal">
-                        {msg.message}
-                      </span>
-                    </div>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
 
       </SidebarContent>
 

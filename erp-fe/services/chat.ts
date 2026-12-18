@@ -41,3 +41,14 @@ export const chatService = {
     });
   },
 };
+
+export interface ChatMemberDto {
+  userId: string;
+  fullName: string;
+  role?: string | null;
+}
+
+export const chatMemberService = {
+  getChannelMembers: (channelId: string) =>
+    apiFetch<ChatMemberDto[]>(`/api/v1/chat/channels/${channelId}/members`, { method: 'GET', showErrorToast: false }),
+};

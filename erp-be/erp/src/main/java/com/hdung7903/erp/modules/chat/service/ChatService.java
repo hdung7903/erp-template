@@ -65,6 +65,23 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true)
+    public List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto> getChannelMembers(UUID channelId, UUID userId) {
+        ChatChannel channel = chatChannelRepository.findById(channelId)
+                .orElseThrow(() -> new NoSuchElementException("Kênh chat không tồn tại."));
+        if (channel.getIsPrivate() && !chatChannelMemberRepository.existsByChannelIdAndUserId(channelId, userId)) {
+            throw new IllegalArgumentException("Bạn không có quyền truy cập kênh chat này.");
+        }
+        return chatChannelMemberRepository.findByChannelId(channelId).stream()
+                .map(m -> com.hdung7903.erp.modules.chat.dto.ChatMemberDto.builder()
+                        .userId(m.getUser().getId())
+                        .fullName(m.getUser().getFullName())
+                        .role(m.getUser().getRole() != null ? m.getUser().getRole().getName() : null)
+                        .build())
+                .sorted(java.util.Comparator.comparing(com.hdung7903.erp.modules.chat.dto.ChatMemberDto::getFullName))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<ChatMessageDto> getDirectMessages(UUID userId, UUID targetUserId) {
         List<DirectMessage> dms = directMessageRepository.findChatHistory(userId, targetUserId);
         return dms.stream()

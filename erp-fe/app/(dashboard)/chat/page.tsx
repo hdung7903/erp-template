@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { chatService, ChatChannelDto, ChatMessageDto } from '@/services/chat';
+import { chatService, chatMemberService, ChatChannelDto, ChatMessageDto, type ChatMemberDto } from '@/services/chat';
 import { employeeService, EmployeeDto } from '@/services/hrm';
 import { useWebSocket } from '@/hooks/use-websocket';
 
@@ -77,6 +77,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [members, setMembers] = useState<ChatMemberDto[]>([]);
 
   const loadRooms = useCallback(async () => {
     setIsLoading(true);
@@ -100,20 +101,14 @@ export default function ChatPage() {
       // Map employees to ChatRoom (excluding current user)
       const dmRooms: ChatRoom[] = (employeesPage.content || [])
         .filter((emp: EmployeeDto) => emp.id !== user?.id && emp.email !== user?.email)
-        .map((emp: EmployeeDto, index: number) => {
-          const presences: ('online' | 'offline' | 'away' | 'busy')[] = ['online', 'busy', 'away', 'offline'];
-          const presence = presences[index % presences.length];
-          const avatarSeed = index + 10;
-          const avatar = `https://images.unsplash.com/photo-${1500000000000 + avatarSeed * 10000}?w=100&auto=format&fit=crop&q=80`;
+        .map((emp: EmployeeDto) => {
           return {
             id: emp.id,
             name: emp.fullName,
             type: 'DM',
-            presence,
-            avatar,
             subtext: 'Nhấp để chat trực tiếp...',
             lastMessageTime: '',
-            roleDescription: emp.role || 'Lập trình viên',
+            roleDescription: emp.role || 'Thành viên',
             messages: []
           };
         });
@@ -293,6 +288,19 @@ export default function ChatPage() {
     messages: []
   };
 
+  const activeChannelId = activeRoom.type === 'CHANNEL' ? activeRoom.id : '';
+  useEffect(() => {
+    if (!activeChannelId) return;
+    let cancelled = false;
+    chatMemberService
+      .getChannelMembers(activeChannelId)
+      .then((m) => !cancelled && setMembers(m))
+      .catch(() => !cancelled && setMembers([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChannelId]);
+
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typedMessage.trim()) return;
@@ -327,8 +335,8 @@ export default function ChatPage() {
       case 'online': return 'bg-emerald-500 ring-2 ring-white dark:ring-zinc-950';
       case 'busy': return 'bg-rose-500 ring-2 ring-white dark:ring-zinc-950';
       case 'away': return 'bg-amber-500 ring-2 ring-white dark:ring-zinc-950';
-      case 'offline':
-      default: return 'bg-zinc-400 ring-2 ring-white dark:ring-zinc-950';
+      case 'offline': return 'bg-zinc-400 ring-2 ring-white dark:ring-zinc-950';
+      default: return 'hidden';
     }
   };
 
@@ -531,7 +539,7 @@ export default function ChatPage() {
               <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
                 {activeRoom.type === 'CHANNEL' 
                   ? 'Kênh chung trao đổi nghiệp vụ' 
-                  : (activeRoom.presence === 'online' ? 'Đang hoạt động' : 'Bận / Không làm phiền')}
+                  : (activeRoom.roleDescription || 'Tin nhắn trực tiếp')}
               </p>
             </div>
           </div>
@@ -718,33 +726,21 @@ export default function ChatPage() {
               </div>
             </div>
 
-            {/* Members section in Channels */}
+            {/* Members section in Channels (real data) */}
             {activeRoom.type === 'CHANNEL' && (
               <div className="space-y-3">
-                <h5 className="font-bold text-zinc-400 dark:text-zinc-500 uppercase text-[9px] tracking-wider px-2">Thành viên kênh ({rooms.length + 2})</h5>
-                
+                <h5 className="font-bold text-zinc-400 dark:text-zinc-500 uppercase text-[9px] tracking-wider px-2">Thành viên kênh ({members.length})</h5>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 px-2.5 py-1">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=50&auto=format&fit=crop&q=80" />
-                      <AvatarFallback>H</AvatarFallback>
-                    </Avatar>
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">Nguyễn Minh Hoàng (Admin)</span>
-                  </div>
-                  <div className="flex items-center gap-2 px-2.5 py-1">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&auto=format&fit=crop&q=80" />
-                      <AvatarFallback>B</AvatarFallback>
-                    </Avatar>
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">Trần Thị Bích (HR)</span>
-                  </div>
-                  <div className="flex items-center gap-2 px-2.5 py-1">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=50&auto=format&fit=crop&q=80" />
-                      <AvatarFallback>N</AvatarFallback>
-                    </Avatar>
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">Lê Hoàng Nam (PM)</span>
-                  </div>
+                  {members.map((m) => (
+                    <div key={m.userId} className="flex items-center gap-2 px-2.5 py-1">
+                      <Avatar className="h-6 w-6">
+                        <AvatarFallback>{m.fullName.split(' ').pop()?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                        {m.fullName}{m.role ? ` (${m.role})` : ''}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

@@ -36,6 +36,14 @@ public class ChatController {
         return ResponseEntity.ok(messages);
     }
 
+    @GetMapping("/channels/{id}/members")
+    public ResponseEntity<List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto>> getChannelMembers(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return ResponseEntity.ok(chatService.getChannelMembers(id, userDetails.getUser().getId()));
+    }
+
     @GetMapping("/dms/{targetUserId}/messages")
     public ResponseEntity<List<ChatMessageDto>> getDirectMessages(
             @PathVariable UUID targetUserId,
