@@ -139,21 +139,21 @@ export const employeeService = {
     page: number = 0,
     size: number = 10
   ) => {
-    return apiFetch<PageResponse<EmployeeDto>>('/api/hrm/employees', {
+    return apiFetch<PageResponse<EmployeeDto>>('/api/v1/hrm/employees', {
       method: 'GET',
       params: { search, departmentId, levelId, page, size },
     });
   },
 
   onboardEmployee: (request: OnboardEmployeeRequest) => {
-    return apiFetch<EmployeeDto>('/api/hrm/employees', {
+    return apiFetch<EmployeeDto>('/api/v1/hrm/employees', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   updateEmployeeStatus: (id: string, status: 'ACTIVE' | 'INACTIVE') => {
-    return apiFetch<EmployeeDto>(`/api/hrm/employees/${id}/status`, {
+    return apiFetch<EmployeeDto>(`/api/v1/hrm/employees/${id}/status`, {
       method: 'PUT',
       params: { status },
     });
@@ -162,21 +162,21 @@ export const employeeService = {
 
 export const contractService = {
   createContract: (request: CreateContractRequest) => {
-    return apiFetch<ContractDto>('/api/hrm/contracts', {
+    return apiFetch<ContractDto>('/api/v1/hrm/contracts', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   getContracts: (status?: string) => {
-    return apiFetch<ContractDto[]>('/api/hrm/contracts', {
+    return apiFetch<ContractDto[]>('/api/v1/hrm/contracts', {
       method: 'GET',
       params: { status },
     });
   },
 
   getContractsByUserId: (userId: string) => {
-    return apiFetch<ContractDto[]>(`/api/hrm/contracts/employee/${userId}`, {
+    return apiFetch<ContractDto[]>(`/api/v1/hrm/contracts/employee/${userId}`, {
       method: 'GET',
     });
   },
@@ -184,28 +184,28 @@ export const contractService = {
 
 export const leaveService = {
   getMyBalance: (year?: number) => {
-    return apiFetch<LeaveBalanceDto>('/api/hrm/leaves/balance', {
+    return apiFetch<LeaveBalanceDto>('/api/v1/hrm/leaves/balance', {
       method: 'GET',
       params: { year },
     });
   },
 
   getLeaveRequests: (status?: string) => {
-    return apiFetch<LeaveRequestDto[]>('/api/hrm/leaves/requests', {
+    return apiFetch<LeaveRequestDto[]>('/api/v1/hrm/leaves/requests', {
       method: 'GET',
       params: { status },
     });
   },
 
   submitLeaveRequest: (request: SubmitLeaveRequest) => {
-    return apiFetch<LeaveRequestDto>('/api/hrm/leaves/requests', {
+    return apiFetch<LeaveRequestDto>('/api/v1/hrm/leaves/requests', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   approveRequest: (id: string, action: 'APPROVE' | 'REJECT', comment?: string) => {
-    return apiFetch<LeaveRequestDto>(`/api/hrm/leaves/requests/${id}/approve`, {
+    return apiFetch<LeaveRequestDto>(`/api/v1/hrm/leaves/requests/${id}/approve`, {
       method: 'POST',
       params: { action },
       body: JSON.stringify({ comment }),
@@ -215,14 +215,14 @@ export const leaveService = {
 
 export const timekeepingService = {
   punchTime: (request: PunchTimeRequest) => {
-    return apiFetch<TimekeepingDto>('/api/hrm/timekeeping/punch', {
+    return apiFetch<TimekeepingDto>('/api/v1/hrm/timekeeping/punch', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   getMyHistory: (startDate?: string, endDate?: string) => {
-    return apiFetch<TimekeepingDto[]>('/api/hrm/timekeeping/history', {
+    return apiFetch<TimekeepingDto[]>('/api/v1/hrm/timekeeping/history', {
       method: 'GET',
       params: { startDate, endDate },
     });

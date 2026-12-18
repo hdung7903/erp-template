@@ -47,7 +47,7 @@ class OnboardEmployeeRequestValidationTest {
     private OnboardEmployeeRequest validRequest() {
         return OnboardEmployeeRequest.builder()
                 .fullName("Nguyễn Văn An")
-                .email("an.nguyen@hdung7903.com")
+                .email("an.nguyen@hdung7903.id.vn")
                 .phone("0987654321")
                 .identityNumber("001234567890")
                 .departmentId(DEPT_ID)

@@ -78,51 +78,51 @@ export interface UpdateIssueRequest {
 
 export const issueService = {
   createIssue: (request: CreateIssueRequest) => {
-    return apiFetch<IssueDto>('/api/issues', {
+    return apiFetch<IssueDto>('/api/v1/issues', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   getIssuesByProject: (projectId: string, sprintId?: string, status?: string, issueType?: string) => {
-    return apiFetch<IssueDto[]>(`/api/issues/project/${projectId}`, {
+    return apiFetch<IssueDto[]>(`/api/v1/issues/project/${projectId}`, {
       method: 'GET',
       params: { sprintId, status, issueType },
     });
   },
 
   getIssuesByProjectKey: (key: string) => {
-    return apiFetch<IssueDto[]>(`/api/issues/project/key/${key}`, {
+    return apiFetch<IssueDto[]>(`/api/v1/issues/project/key/${key}`, {
       method: 'GET',
     });
   },
 
   getIssueDetail: (id: string) => {
-    return apiFetch<IssueDto>(`/api/issues/${id}`, {
+    return apiFetch<IssueDto>(`/api/v1/issues/${id}`, {
       method: 'GET',
     });
   },
 
   updateIssueStatus: (id: string, status: string) => {
-    return apiFetch<IssueDto>(`/api/issues/${id}/status`, {
+    return apiFetch<IssueDto>(`/api/v1/issues/${id}/status`, {
       method: 'PUT',
       body: JSON.stringify({ status }),
     });
   },
 
   updateIssue: (id: string, request: UpdateIssueRequest) => {
-    return apiFetch<IssueDto>(`/api/issues/${id}`, {
+    return apiFetch<IssueDto>(`/api/v1/issues/${id}`, {
       method: 'PUT',
       body: JSON.stringify(request),
     });
   },
 
   deleteIssue: (id: string) => {
-    return apiFetch<void>(`/api/issues/${id}`, { method: 'DELETE' });
+    return apiFetch<void>(`/api/v1/issues/${id}`, { method: 'DELETE' });
   },
 
   addComment: (id: string, content: string) => {
-    return apiFetch<IssueCommentDto>(`/api/issues/${id}/comments`, {
+    return apiFetch<IssueCommentDto>(`/api/v1/issues/${id}/comments`, {
       method: 'POST',
       body: JSON.stringify({ content }),
     });

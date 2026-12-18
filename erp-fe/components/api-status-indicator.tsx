@@ -18,7 +18,7 @@ export function ApiStatusIndicator() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-      const response = await fetch(`${API_BASE_URL}/actuator/health`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/actuator/health`, {
         method: 'GET',
         signal: controller.signal,
       }).catch(() => null);

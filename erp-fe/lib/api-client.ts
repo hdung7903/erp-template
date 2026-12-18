@@ -88,7 +88,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       }
 
       const hasRefreshToken = typeof window !== 'undefined' ? !!localStorage.getItem('erp_refresh_token') : false;
-      const willAttemptRefresh = response.status === 401 && endpoint !== '/api/auth/refresh-token' && !options._isRetry && hasRefreshToken;
+      const willAttemptRefresh = response.status === 401 && endpoint !== '/api/v1/auth/refresh-token' && !options._isRetry && hasRefreshToken;
 
       if (showErrorToast && !willAttemptRefresh) {
         toast.error('Lỗi API', {
@@ -98,7 +98,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       }
 
       // Automatically attempt to refresh access token if it is expired (401)
-      if (response.status === 401 && endpoint !== '/api/auth/refresh-token' && !options._isRetry) {
+      if (response.status === 401 && endpoint !== '/api/v1/auth/refresh-token' && !options._isRetry) {
         const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('erp_refresh_token') : null;
         if (refreshToken) {
           try {

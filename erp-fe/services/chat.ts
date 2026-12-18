@@ -24,19 +24,19 @@ export interface ChatChannelDto {
 
 export const chatService = {
   getChannels: () => {
-    return apiFetch<ChatChannelDto[]>('/api/chat/channels', {
+    return apiFetch<ChatChannelDto[]>('/api/v1/chat/channels', {
       method: 'GET',
     });
   },
 
   getChannelMessages: (channelId: string) => {
-    return apiFetch<ChatMessageDto[]>(`/api/chat/channels/${channelId}/messages`, {
+    return apiFetch<ChatMessageDto[]>(`/api/v1/chat/channels/${channelId}/messages`, {
       method: 'GET',
     });
   },
 
   getDirectMessages: (targetUserId: string) => {
-    return apiFetch<ChatMessageDto[]>(`/api/chat/dms/${targetUserId}/messages`, {
+    return apiFetch<ChatMessageDto[]>(`/api/v1/chat/dms/${targetUserId}/messages`, {
       method: 'GET',
     });
   },

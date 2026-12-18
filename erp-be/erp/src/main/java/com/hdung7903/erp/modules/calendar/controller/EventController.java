@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/calendar/events")
+@RequestMapping("/api/v1/calendar/events")
 @RequiredArgsConstructor
 public class EventController {
 

@@ -115,7 +115,7 @@ export default function SettingsPage() {
   // SYSTEM SERVER & SMTP CONFIG STATE
   const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
   const [smtpPort, setSmtpPort] = useState('587');
-  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.com');
+  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.id.vn');
   const [smtpPass, setSmtpPass] = useState('••••••••••••');
   const [smtpSecure, setSmtpSecure] = useState('STARTTLS');
   const [showSmtpPass, setShowSmtpPass] = useState(false);
@@ -872,7 +872,7 @@ export default function SettingsPage() {
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
-                      placeholder="Ví dụ: system@hdung7903.com"
+                      placeholder="Ví dụ: system@hdung7903.id.vn"
                     />
                   </div>
                   <div className="space-y-2">

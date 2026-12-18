@@ -214,7 +214,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       }
     : {
         name: "hdung7903 User",
-        email: "user@hdung7903.com",
+        email: "user@hdung7903.id.vn",
         avatar: "",
       }
 

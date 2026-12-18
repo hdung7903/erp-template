@@ -164,7 +164,7 @@ export const loginThunk = createAsyncThunk(
   async (payload: LoginPayload, { rejectWithValue }) => {
     try {
       // 1. Call Backend API
-      const response = await apiFetch<LoginResponseData>('/api/auth/login', {
+      const response = await apiFetch<LoginResponseData>('/api/v1/auth/login', {
         method: 'POST',
         body: JSON.stringify(payload),
         showErrorToast: false, // Handle error inside thunk instead

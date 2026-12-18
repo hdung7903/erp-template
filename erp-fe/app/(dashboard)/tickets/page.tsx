@@ -107,7 +107,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@hdung7903.com",
+    creatorEmail: "tranthib@hdung7903.id.vn",
     createdAt: "2026-05-30T08:00:00Z",
     comments: [],
     timeline: [
@@ -121,7 +121,7 @@ const INITIAL_TICKETS: Ticket[] = [
     ],
     accountAction: "CREATE",
     targetFullName: "Nguyễn Hoàng Nam",
-    targetEmail: "nam.nguyen@hdung7903.com",
+    targetEmail: "nam.nguyen@hdung7903.id.vn",
     targetRole: "Frontend Developer",
     targetSystemRole: "DEVELOPER",
     targetLevel: "Junior Developer"
@@ -136,7 +136,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@hdung7903.com",
+    creatorEmail: "tranthib@hdung7903.id.vn",
     createdAt: "2026-05-30T08:10:00Z",
     comments: [],
     timeline: [
@@ -162,7 +162,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Nguyễn Văn Hùng",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@hdung7903.com",
+    creatorEmail: "hung.nguyen@hdung7903.id.vn",
     createdAt: "2026-05-29T08:15:00Z",
     comments: [],
     timeline: [
@@ -185,7 +185,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "bich.tran@hdung7903.com",
+    creatorEmail: "bich.tran@hdung7903.id.vn",
     assigneeName: "Phạm Văn Minh",
     assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     createdAt: "2026-05-28T09:30:00Z",
@@ -234,7 +234,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Lê Tuấn Anh",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "anh.le@hdung7903.com",
+    creatorEmail: "anh.le@hdung7903.id.vn",
     assigneeName: "Nguyễn Hoàng Nam",
     assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     createdAt: "2026-05-27T14:00:00Z",
@@ -290,7 +290,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Hoàng Thanh Tâm",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_SPECIALIST",
-    creatorEmail: "tam.hoang@hdung7903.com",
+    creatorEmail: "tam.hoang@hdung7903.id.vn",
     assigneeName: "Phạm Văn Minh",
     assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     createdAt: "2026-05-26T08:30:00Z",
@@ -346,7 +346,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Nguyễn Văn Hùng",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@hdung7903.com",
+    creatorEmail: "hung.nguyen@hdung7903.id.vn",
     createdAt: "2026-05-29T09:00:00Z",
     comments: [],
     timeline: [
@@ -369,7 +369,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Phạm Văn Minh",
     creatorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "minh.pham@hdung7903.com",
+    creatorEmail: "minh.pham@hdung7903.id.vn",
     assigneeName: "Nguyễn Hoàng Nam",
     assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     createdAt: "2026-05-28T16:45:00Z",
@@ -1140,7 +1140,7 @@ export default function TicketsPage() {
                           <Input
                             id="targetEmail"
                             type="email"
-                            placeholder="a.nguyen@hdung7903.com"
+                            placeholder="a.nguyen@hdung7903.id.vn"
                             value={targetEmail}
                             onChange={(e) => setTargetEmail(e.target.value)}
                             className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"

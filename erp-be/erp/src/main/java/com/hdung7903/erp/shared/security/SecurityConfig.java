@@ -75,17 +75,17 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> 
                 auth.requestMatchers(
-                        "/api/auth/login",
-                        "/api/auth/refresh-token",
-                        "/api/auth/forgot-password",
-                        "/api/auth/verify-otp",
-                        "/api/auth/reset-password").permitAll()
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/refresh-token",
+                        "/api/v1/auth/forgot-password",
+                        "/api/v1/auth/verify-otp",
+                        "/api/v1/auth/reset-password").permitAll()
                     // Attachments are stored under random UUID names and embedded via <img>/<a>
-                    .requestMatchers("/api/tickets/files/**").permitAll()
+                    .requestMatchers("/api/v1/tickets/files/**").permitAll()
                     // WebSocket handshake authenticates via the ?token= access token in the handler
-                    .requestMatchers("/ws/**").permitAll()
-                    .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    .requestMatchers("/api/v1/ws/**").permitAll()
+                    .requestMatchers("/api/v1/actuator/health", "/api/v1/actuator/health/**", "/api/v1/actuator/info").permitAll()
+                    .requestMatchers("/api/v1/v3/api-docs/**", "/api/v1/swagger-ui/**", "/api/v1/swagger-ui.html").permitAll()
                     .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()
             );

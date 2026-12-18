@@ -56,14 +56,14 @@ class EventServiceTest {
         creator = User.builder()
                 .id(UUID.randomUUID())
                 .fullName("Nguyễn Văn Trưởng")
-                .email("admin@hdung7903.com")
+                .email("admin@hdung7903.id.vn")
                 .role(adminRole)
                 .build();
 
         guest = User.builder()
                 .id(UUID.randomUUID())
                 .fullName("Trần Văn Khách")
-                .email("dev@hdung7903.com")
+                .email("dev@hdung7903.id.vn")
                 .role(devRole)
                 .build();
     }

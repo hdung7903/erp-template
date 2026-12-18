@@ -72,14 +72,14 @@ class TicketServiceTest {
         creator = User.builder()
                 .id(UUID.randomUUID())
                 .fullName("Trần Thị Bích")
-                .email("hr@hdung7903.com")
+                .email("hr@hdung7903.id.vn")
                 .role(hrRole)
                 .build();
 
         admin = User.builder()
                 .id(UUID.randomUUID())
                 .fullName("Nguyễn Văn Admin")
-                .email("admin@hdung7903.com")
+                .email("admin@hdung7903.id.vn")
                 .role(adminRole)
                 .build();
     }
@@ -91,7 +91,7 @@ class TicketServiceTest {
                 .category("ACCOUNT_REQUEST")
                 .accountAction("CREATE")
                 .targetFullName("Lê Văn Mới")
-                .targetEmail("newdev@hdung7903.com")
+                .targetEmail("newdev@hdung7903.id.vn")
                 .targetSystemRole("DEVELOPER")
                 .build();
 
@@ -132,7 +132,7 @@ class TicketServiceTest {
                 .category("ACCOUNT_REQUEST")
                 .accountAction("CREATE")
                 .targetFullName("Lê Văn Mới")
-                .targetEmail("newdev@hdung7903.com")
+                .targetEmail("newdev@hdung7903.id.vn")
                 .targetSystemRole("DEVELOPER")
                 .creator(creator)
                 .status("NEW")
@@ -155,7 +155,7 @@ class TicketServiceTest {
         EmployeeDto employeeDto = EmployeeDto.builder()
                 .id(UUID.randomUUID())
                 .fullName("Lê Văn Mới")
-                .email("newdev@hdung7903.com")
+                .email("newdev@hdung7903.id.vn")
                 .status("ACTIVE")
                 .build();
 
@@ -179,7 +179,7 @@ class TicketServiceTest {
         User targetUser = User.builder()
                 .id(targetUserId)
                 .fullName("Lê Hoàng Hải")
-                .email("hai.le@hdung7903.com")
+                .email("hai.le@hdung7903.id.vn")
                 .build();
 
         Ticket ticket = Ticket.builder()

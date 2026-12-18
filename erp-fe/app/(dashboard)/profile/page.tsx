@@ -31,7 +31,7 @@ export default function ProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   useEffect(() => {
-    apiFetch<any>('/api/auth/me', { showErrorToast: false })
+    apiFetch<any>('/api/v1/auth/me', { showErrorToast: false })
       .then((p) => {
         if (!p) return;
         setFullName(p.fullName || '');
@@ -51,7 +51,7 @@ export default function ProfilePage() {
     }
     try {
       setIsSavingProfile(true);
-      await apiFetch('/api/auth/me', {
+      await apiFetch('/api/v1/auth/me', {
         method: 'PUT',
         body: JSON.stringify({ fullName, phoneNumber: phone, bankAccount }),
       });
@@ -80,7 +80,7 @@ export default function ProfilePage() {
 
     try {
       setIsChangingPassword(true);
-      await apiFetch('/api/auth/change-password', {
+      await apiFetch('/api/v1/auth/change-password', {
         method: 'POST',
         body: JSON.stringify({ oldPassword, newPassword }),
       });

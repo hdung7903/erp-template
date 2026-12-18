@@ -51,10 +51,10 @@ class AuthServicePasswordRecoveryTest {
 
     @Test
     void forgotPassword_unknownEmail_completesSilently_noEnumeration() {
-        when(redisTokenService.tryAcquireOtpRequestSlot(eq("ghost@hdung7903.com"), anyLong())).thenReturn(true);
-        when(userRepository.findByEmail("ghost@hdung7903.com")).thenReturn(Optional.empty());
+        when(redisTokenService.tryAcquireOtpRequestSlot(eq("ghost@hdung7903.id.vn"), anyLong())).thenReturn(true);
+        when(userRepository.findByEmail("ghost@hdung7903.id.vn")).thenReturn(Optional.empty());
 
-        authService.forgotPassword(forgot("ghost@hdung7903.com"));
+        authService.forgotPassword(forgot("ghost@hdung7903.id.vn"));
 
         verify(mailService, never()).sendOtpEmail(any(), any(), any(), anyInt());
         verify(redisTokenService, never()).saveOtp(any(), any(), anyLong());
@@ -62,58 +62,58 @@ class AuthServicePasswordRecoveryTest {
 
     @Test
     void forgotPassword_knownEmail_sendsSixDigitOtp() {
-        User user = User.builder().id(UUID.randomUUID()).email("dev@hdung7903.com").fullName("Dev").status("ACTIVE").build();
-        when(redisTokenService.tryAcquireOtpRequestSlot(eq("dev@hdung7903.com"), anyLong())).thenReturn(true);
-        when(userRepository.findByEmail("dev@hdung7903.com")).thenReturn(Optional.of(user));
+        User user = User.builder().id(UUID.randomUUID()).email("dev@hdung7903.id.vn").fullName("Dev").status("ACTIVE").build();
+        when(redisTokenService.tryAcquireOtpRequestSlot(eq("dev@hdung7903.id.vn"), anyLong())).thenReturn(true);
+        when(userRepository.findByEmail("dev@hdung7903.id.vn")).thenReturn(Optional.of(user));
 
-        authService.forgotPassword(forgot("Dev@hdung7903.com "));
+        authService.forgotPassword(forgot("Dev@hdung7903.id.vn "));
 
-        verify(redisTokenService).saveOtp(eq("dev@hdung7903.com"), argThat(otp -> otp.matches("\\d{6}")), anyLong());
-        verify(mailService).sendOtpEmail(eq("dev@hdung7903.com"), eq("Dev"), anyString(), anyInt());
+        verify(redisTokenService).saveOtp(eq("dev@hdung7903.id.vn"), argThat(otp -> otp.matches("\\d{6}")), anyLong());
+        verify(mailService).sendOtpEmail(eq("dev@hdung7903.id.vn"), eq("Dev"), anyString(), anyInt());
     }
 
     @Test
     void forgotPassword_withinCooldown_isRejected() {
-        when(redisTokenService.tryAcquireOtpRequestSlot(eq("dev@hdung7903.com"), anyLong())).thenReturn(false);
+        when(redisTokenService.tryAcquireOtpRequestSlot(eq("dev@hdung7903.id.vn"), anyLong())).thenReturn(false);
 
-        assertThatThrownBy(() -> authService.forgotPassword(forgot("dev@hdung7903.com")))
+        assertThatThrownBy(() -> authService.forgotPassword(forgot("dev@hdung7903.id.vn")))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(mailService);
     }
 
     @Test
     void verifyOtp_correct_returnsResetTokenAndConsumesOtp() {
-        when(redisTokenService.getOtp("dev@hdung7903.com")).thenReturn("123456");
+        when(redisTokenService.getOtp("dev@hdung7903.id.vn")).thenReturn("123456");
 
-        String token = authService.verifyOtp(otpRequest("dev@hdung7903.com", "123456"));
+        String token = authService.verifyOtp(otpRequest("dev@hdung7903.id.vn", "123456"));
 
         assertThat(token).isNotBlank();
-        verify(redisTokenService).deleteOtp("dev@hdung7903.com");
-        verify(redisTokenService).saveResetToken(eq(token), eq("dev@hdung7903.com"), anyLong());
+        verify(redisTokenService).deleteOtp("dev@hdung7903.id.vn");
+        verify(redisTokenService).saveResetToken(eq(token), eq("dev@hdung7903.id.vn"), anyLong());
     }
 
     @Test
     void verifyOtp_wrongCode_countsAttempts_andInvalidatesAfterLimit() {
-        when(redisTokenService.getOtp("dev@hdung7903.com")).thenReturn("123456");
-        when(redisTokenService.incrementOtpAttempts(eq("dev@hdung7903.com"), anyLong())).thenReturn(1L, 5L);
+        when(redisTokenService.getOtp("dev@hdung7903.id.vn")).thenReturn("123456");
+        when(redisTokenService.incrementOtpAttempts(eq("dev@hdung7903.id.vn"), anyLong())).thenReturn(1L, 5L);
 
-        assertThatThrownBy(() -> authService.verifyOtp(otpRequest("dev@hdung7903.com", "000000")))
+        assertThatThrownBy(() -> authService.verifyOtp(otpRequest("dev@hdung7903.id.vn", "000000")))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(redisTokenService, never()).deleteOtp(any());
 
-        assertThatThrownBy(() -> authService.verifyOtp(otpRequest("dev@hdung7903.com", "000000")))
+        assertThatThrownBy(() -> authService.verifyOtp(otpRequest("dev@hdung7903.id.vn", "000000")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("quá");
-        verify(redisTokenService).deleteOtp("dev@hdung7903.com");
+        verify(redisTokenService).deleteOtp("dev@hdung7903.id.vn");
     }
 
     @Test
     void logout_revokesRefreshToken() {
         UUID id = UUID.randomUUID();
-        when(userRepository.findByEmail("dev@hdung7903.com"))
-                .thenReturn(Optional.of(User.builder().id(id).email("dev@hdung7903.com").build()));
+        when(userRepository.findByEmail("dev@hdung7903.id.vn"))
+                .thenReturn(Optional.of(User.builder().id(id).email("dev@hdung7903.id.vn").build()));
 
-        authService.logout("dev@hdung7903.com");
+        authService.logout("dev@hdung7903.id.vn");
 
         verify(redisTokenService).deleteRefreshToken(id.toString());
     }

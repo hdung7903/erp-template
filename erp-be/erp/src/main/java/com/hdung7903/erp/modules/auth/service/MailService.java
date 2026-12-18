@@ -25,7 +25,7 @@ public class MailService {
     private final TemplateEngine templateEngine;
     private final SystemConfigService systemConfigService;
 
-    @Value("${spring.mail.username:noreply@hdung7903.com}")
+    @Value("${spring.mail.username:noreply@hdung7903.id.vn}")
     private String fromEmail;
 
     @Value("${app.login-url:http://localhost:3000}")

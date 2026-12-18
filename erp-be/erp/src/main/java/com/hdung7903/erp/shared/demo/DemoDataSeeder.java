@@ -75,8 +75,8 @@ public class DemoDataSeeder implements ApplicationRunner {
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
-        User pm = userRepository.findByEmail("pm@hdung7903.com").orElse(null);
-        User dev = userRepository.findByEmail("dev@hdung7903.com").orElse(null);
+        User pm = userRepository.findByEmail("pm@hdung7903.id.vn").orElse(null);
+        User dev = userRepository.findByEmail("dev@hdung7903.id.vn").orElse(null);
         if (pm == null || dev == null) {
             log.warn("Demo seeder skipped: base demo accounts missing");
             return;
@@ -90,10 +90,10 @@ public class DemoDataSeeder implements ApplicationRunner {
         JobLevel jun = jobLevelRepository.findById(UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")).orElse(null);
         JobLevel lead = jobLevelRepository.findById(UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc")).orElse(null);
 
-        User linh = ensureUser("linh.tran@hdung7903.com", "Trần Khánh Linh", dDev, lead);
-        User nam = ensureUser("nam.le@hdung7903.com", "Lê Hoài Nam", dDev, mid);
-        User an = ensureUser("an.pham@hdung7903.com", "Phạm Thu An", dQa, mid);
-        User huy = ensureUser("huy.vo@hdung7903.com", "Võ Quốc Huy", dDev, jun);
+        User linh = ensureUser("linh.tran@hdung7903.id.vn", "Trần Khánh Linh", dDev, lead);
+        User nam = ensureUser("nam.le@hdung7903.id.vn", "Lê Hoài Nam", dDev, mid);
+        User an = ensureUser("an.pham@hdung7903.id.vn", "Phạm Thu An", dQa, mid);
+        User huy = ensureUser("huy.vo@hdung7903.id.vn", "Võ Quốc Huy", dDev, jun);
         List<User> team = List.of(dev, linh, nam, an, huy);
 
         // ---- Project 1: HDW (current: 2 closed sprints, 1 active, 1 planned) ----
@@ -203,11 +203,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         if (allocationRepository.count() > 0) return;
         Project hdw = projectRepository.findByProjectKey("HDW").orElse(null);
         Project shop = projectRepository.findByProjectKey("ACM").orElse(null);
-        User dev = userRepository.findByEmail("dev@hdung7903.com").orElse(null);
-        User linh = userRepository.findByEmail("linh.tran@hdung7903.com").orElse(null);
-        User nam = userRepository.findByEmail("nam.le@hdung7903.com").orElse(null);
-        User an = userRepository.findByEmail("an.pham@hdung7903.com").orElse(null);
-        User huy = userRepository.findByEmail("huy.vo@hdung7903.com").orElse(null);
+        User dev = userRepository.findByEmail("dev@hdung7903.id.vn").orElse(null);
+        User linh = userRepository.findByEmail("linh.tran@hdung7903.id.vn").orElse(null);
+        User nam = userRepository.findByEmail("nam.le@hdung7903.id.vn").orElse(null);
+        User an = userRepository.findByEmail("an.pham@hdung7903.id.vn").orElse(null);
+        User huy = userRepository.findByEmail("huy.vo@hdung7903.id.vn").orElse(null);
         if (hdw == null || shop == null || dev == null || linh == null || nam == null || an == null || huy == null) return;
         LocalDate from = today.minusWeeks(2), to = today.plusWeeks(6);
         allocate(dev, hdw, 80, from, to, "Backend");

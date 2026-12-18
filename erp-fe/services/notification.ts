@@ -15,19 +15,19 @@ export interface NotificationDto {
 
 export const notificationService = {
   getNotifications: () => {
-    return apiFetch<NotificationDto[]>('/api/notifications', {
+    return apiFetch<NotificationDto[]>('/api/v1/notifications', {
       method: 'GET',
     });
   },
 
   markAsRead: (id: string) => {
-    return apiFetch<NotificationDto>(`/api/notifications/${id}/read`, {
+    return apiFetch<NotificationDto>(`/api/v1/notifications/${id}/read`, {
       method: 'PUT',
     });
   },
 
   markAllAsRead: () => {
-    return apiFetch<void>('/api/notifications/read-all', {
+    return apiFetch<void>('/api/v1/notifications/read-all', {
       method: 'PUT',
     });
   },

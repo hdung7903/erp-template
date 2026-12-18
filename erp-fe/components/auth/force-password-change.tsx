@@ -38,7 +38,7 @@ export function ForcePasswordChange() {
 
     try {
       setIsSubmitting(true);
-      await apiFetch('/api/auth/first-time-change', {
+      await apiFetch('/api/v1/auth/first-time-change', {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       });

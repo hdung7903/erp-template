@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/hrm/leaves")
+@RequestMapping("/api/v1/hrm/leaves")
 @RequiredArgsConstructor
 public class LeaveController {
 

@@ -34,16 +34,16 @@ class JwtTokenProviderTest {
 
     @Test
     void accessToken_isAcceptedOnlyAsAccessToken() {
-        String access = provider.generateAccessTokenFromEmail("dev@hdung7903.com", "u1");
+        String access = provider.generateAccessTokenFromEmail("dev@hdung7903.id.vn", "u1");
 
         assertThat(provider.validateAccessToken(access)).isTrue();
         assertThat(provider.validateRefreshToken(access)).isFalse();
-        assertThat(provider.getUsernameFromJwtToken(access)).isEqualTo("dev@hdung7903.com");
+        assertThat(provider.getUsernameFromJwtToken(access)).isEqualTo("dev@hdung7903.id.vn");
     }
 
     @Test
     void refreshToken_cannotBeUsedAsAccessToken() {
-        String refresh = provider.generateRefreshTokenFromEmail("dev@hdung7903.com", "u1");
+        String refresh = provider.generateRefreshTokenFromEmail("dev@hdung7903.id.vn", "u1");
 
         assertThat(provider.validateRefreshToken(refresh)).isTrue();
         assertThat(provider.validateAccessToken(refresh)).isFalse();
@@ -52,7 +52,7 @@ class JwtTokenProviderTest {
     @Test
     void legacyTokenWithoutType_isRejected() {
         String legacy = Jwts.builder()
-                .subject("dev@hdung7903.com")
+                .subject("dev@hdung7903.id.vn")
                 .expiration(new Date(System.currentTimeMillis() + 60_000))
                 .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET)))
                 .compact();
@@ -62,7 +62,7 @@ class JwtTokenProviderTest {
 
     @Test
     void tamperedOrGarbageToken_isRejected() {
-        String access = provider.generateAccessTokenFromEmail("dev@hdung7903.com", "u1");
+        String access = provider.generateAccessTokenFromEmail("dev@hdung7903.id.vn", "u1");
 
         assertThat(provider.validateAccessToken(access + "x")).isFalse();
         assertThat(provider.validateAccessToken("not-a-jwt")).isFalse();
@@ -77,7 +77,7 @@ class JwtTokenProviderTest {
         ReflectionTestUtils.setField(devProvider, "jwtExpirationMs", 60_000L);
         devProvider.initSigningKey();
 
-        String token = devProvider.generateAccessTokenFromEmail("a@hdung7903.com", "u1");
+        String token = devProvider.generateAccessTokenFromEmail("a@hdung7903.id.vn", "u1");
         assertThat(devProvider.validateAccessToken(token)).isTrue();
         // A token signed by another key must not validate
         assertThat(provider.validateAccessToken(token)).isFalse();

@@ -99,84 +99,84 @@ export interface CreateSprintRequest {
 
 export const projectService = {
   getProjects: (page: number = 0, size: number = 10) => {
-    return apiFetch<PageResponse<ProjectDto>>('/api/projects', {
+    return apiFetch<PageResponse<ProjectDto>>('/api/v1/projects', {
       method: 'GET',
       params: { page, size },
     });
   },
 
   createProject: (request: CreateProjectRequest) => {
-    return apiFetch<ProjectDto>('/api/projects', {
+    return apiFetch<ProjectDto>('/api/v1/projects', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   getProjectDetail: (id: string) => {
-    return apiFetch<ProjectDto>(`/api/projects/${id}`, {
+    return apiFetch<ProjectDto>(`/api/v1/projects/${id}`, {
       method: 'GET',
     });
   },
 
   getProjectDetailByKey: (key: string) => {
-    return apiFetch<ProjectDto>(`/api/projects/key/${key}`, {
+    return apiFetch<ProjectDto>(`/api/v1/projects/key/${key}`, {
       method: 'GET',
     });
   },
 
   getSprints: (projectId: string) => {
-    return apiFetch<SprintDto[]>(`/api/projects/${projectId}/sprints`, {
+    return apiFetch<SprintDto[]>(`/api/v1/projects/${projectId}/sprints`, {
       method: 'GET',
     });
   },
 
   getBurndown: (sprintId: string) => {
-    return apiFetch<BurndownResponse>(`/api/sprints/${sprintId}/reports/burndown`, {
+    return apiFetch<BurndownResponse>(`/api/v1/sprints/${sprintId}/reports/burndown`, {
       method: 'GET',
     });
   },
 
   updateProject: (id: string, request: UpdateProjectRequest) => {
-    return apiFetch<ProjectDto>(`/api/projects/${id}`, {
+    return apiFetch<ProjectDto>(`/api/v1/projects/${id}`, {
       method: 'PUT',
       body: JSON.stringify(request),
     });
   },
 
   addMember: (projectId: string, userId: string, role: ProjectRole) => {
-    return apiFetch<ProjectDto>(`/api/projects/${projectId}/members`, {
+    return apiFetch<ProjectDto>(`/api/v1/projects/${projectId}/members`, {
       method: 'POST',
       body: JSON.stringify({ userId, role }),
     });
   },
 
   removeMember: (projectId: string, userId: string) => {
-    return apiFetch<ProjectDto>(`/api/projects/${projectId}/members/${userId}`, {
+    return apiFetch<ProjectDto>(`/api/v1/projects/${projectId}/members/${userId}`, {
       method: 'DELETE',
     });
   },
 
   createSprint: (projectId: string, request: CreateSprintRequest) => {
-    return apiFetch<SprintDto>(`/api/projects/${projectId}/sprints`, {
+    return apiFetch<SprintDto>(`/api/v1/projects/${projectId}/sprints`, {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   startSprint: (sprintId: string) => {
-    return apiFetch<SprintDto>(`/api/sprints/${sprintId}/start`, { method: 'POST' });
+    return apiFetch<SprintDto>(`/api/v1/sprints/${sprintId}/start`, { method: 'POST' });
   },
 
   /** Closes the sprint; unfinished issues go to `moveUnfinishedToSprintId` or the backlog. */
   completeSprint: (sprintId: string, moveUnfinishedToSprintId?: string) => {
-    return apiFetch<SprintDto>(`/api/sprints/${sprintId}/complete`, {
+    return apiFetch<SprintDto>(`/api/v1/sprints/${sprintId}/complete`, {
       method: 'POST',
       body: JSON.stringify({ moveUnfinishedToSprintId: moveUnfinishedToSprintId ?? null }),
     });
   },
 
   getVelocity: (projectId: string) => {
-    return apiFetch<VelocityPointDto[]>(`/api/projects/${projectId}/reports/velocity`, {
+    return apiFetch<VelocityPointDto[]>(`/api/v1/projects/${projectId}/reports/velocity`, {
       method: 'GET',
     });
   },

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-const WS_BASE_URL = API_BASE_URL.replace(/^http/, 'ws') + '/ws/chat';
+const WS_BASE_URL = API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/ws/chat';
 
 export interface UseWebSocketOptions {
   onChannelMessage?: (msg: any) => void;

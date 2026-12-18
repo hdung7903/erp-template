@@ -90,7 +90,7 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="name@hdung7903.com"
+                  placeholder="name@hdung7903.id.vn"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-9 rounded-xl dark:border-zinc-800 dark:bg-zinc-950"

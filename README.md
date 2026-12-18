@@ -29,7 +29,7 @@ erp-template/
 
 - **Backend** — *modular monolith*, mỗi nghiệp vụ là một module trong `com.hdung7903.erp.modules` (auth, hrm, project, issue, worklog, ticket, calendar, chat, notification, dashboard, setting, user). Flyway quản lý schema, Hibernate ở chế độ `validate`.
 - **Frontend** — App Router; logic nghiệp vụ tách dần vào `erp-fe/features/<module>`, gọi API qua `erp-fe/services`.
-- **API docs** — Swagger UI tại `http://localhost:8080/swagger-ui.html`.
+- **API docs** — Swagger UI tại `http://localhost:8080/api/v1/swagger-ui.html`.
 
 ## Tech stack
 
@@ -50,8 +50,8 @@ docker compose up --build
 | Dịch vụ | Địa chỉ |
 | :--- | :--- |
 | Frontend | http://localhost:3000 |
-| Backend API | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Backend API | http://localhost:8080/api/v1 |
+| Swagger UI | http://localhost:8080/api/v1/swagger-ui.html |
 | PostgreSQL | localhost:5433 |
 
 ### Tài khoản demo
@@ -60,10 +60,10 @@ Mật khẩu chung: `123456789`
 
 | Vai trò | Email |
 | :--- | :--- |
-| Admin | `admin@hdung7903.com` |
-| HR Manager | `hr@hdung7903.com` |
-| Project Manager | `pm@hdung7903.com` |
-| Developer | `dev@hdung7903.com` |
+| Admin | `admin@hdung7903.id.vn` |
+| HR Manager | `hr@hdung7903.id.vn` |
+| Project Manager | `pm@hdung7903.id.vn` |
+| Developer | `dev@hdung7903.id.vn` |
 
 ## Chạy thủ công (development)
 

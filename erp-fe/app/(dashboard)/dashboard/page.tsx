@@ -50,7 +50,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setMounted(true);
-    apiFetch<DashboardSummary>('/api/dashboard/summary', { showErrorToast: false })
+    apiFetch<DashboardSummary>('/api/v1/dashboard/summary', { showErrorToast: false })
       .then(setSummary)
       .catch((e) => console.error('Không thể tải số liệu dashboard', e));
   }, []);

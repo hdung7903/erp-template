@@ -47,16 +47,16 @@ export interface UtilizationDto {
 
 export const resourceService = {
   getUtilization: (from: string, weeks: number) =>
-    apiFetch<UtilizationDto>('/api/resources/utilization', { method: 'GET', params: { from, weeks } }),
+    apiFetch<UtilizationDto>('/api/v1/resources/utilization', { method: 'GET', params: { from, weeks } }),
 
   getAllocations: (projectId?: string) =>
-    apiFetch<AllocationDto[]>('/api/resources/allocations', {
+    apiFetch<AllocationDto[]>('/api/v1/resources/allocations', {
       method: 'GET',
       params: projectId ? { projectId } : undefined,
     }),
 
   createAllocation: (request: CreateAllocationRequest) =>
-    apiFetch<AllocationDto>('/api/resources/allocations', { method: 'POST', body: JSON.stringify(request) }),
+    apiFetch<AllocationDto>('/api/v1/resources/allocations', { method: 'POST', body: JSON.stringify(request) }),
 
-  deleteAllocation: (id: string) => apiFetch<void>(`/api/resources/allocations/${id}`, { method: 'DELETE' }),
+  deleteAllocation: (id: string) => apiFetch<void>(`/api/v1/resources/allocations/${id}`, { method: 'DELETE' }),
 };

@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/hrm")
+@RequestMapping("/api/v1/hrm")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN') or hasAuthority('ADMIN_DASHBOARD')")
 public class RolePermissionController {

@@ -36,27 +36,27 @@ export interface CreateEventRequest {
 
 export const calendarService = {
   createEvent: (request: CreateEventRequest) => {
-    return apiFetch<EventDto>('/api/calendar/events', {
+    return apiFetch<EventDto>('/api/v1/calendar/events', {
       method: 'POST',
       body: JSON.stringify(request),
     });
   },
 
   getEvents: (start: string, end: string, location?: string) => {
-    return apiFetch<EventDto[]>('/api/calendar/events', {
+    return apiFetch<EventDto[]>('/api/v1/calendar/events', {
       method: 'GET',
       params: { start, end, location },
     });
   },
 
   deleteEvent: (id: string) => {
-    return apiFetch<void>(`/api/calendar/events/${id}`, {
+    return apiFetch<void>(`/api/v1/calendar/events/${id}`, {
       method: 'DELETE',
     });
   },
 
   respondToEvent: (id: string, status: 'ACCEPTED' | 'DECLINED' | 'TENTATIVE') => {
-    return apiFetch<EventDto>(`/api/calendar/events/${id}/respond`, {
+    return apiFetch<EventDto>(`/api/v1/calendar/events/${id}/respond`, {
       method: 'POST',
       body: JSON.stringify({ status }),
     });

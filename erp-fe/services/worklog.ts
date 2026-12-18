@@ -45,21 +45,21 @@ export interface TimesheetDto {
 
 export const worklogService = {
   getIssueWorkLogs: (issueId: string) =>
-    apiFetch<WorkLogDto[]>(`/api/issues/${issueId}/worklogs`, { method: 'GET' }),
+    apiFetch<WorkLogDto[]>(`/api/v1/issues/${issueId}/worklogs`, { method: 'GET' }),
 
   logWork: (issueId: string, request: CreateWorkLogRequest) =>
-    apiFetch<WorkLogDto>(`/api/issues/${issueId}/worklogs`, {
+    apiFetch<WorkLogDto>(`/api/v1/issues/${issueId}/worklogs`, {
       method: 'POST',
       body: JSON.stringify(request),
     }),
 
-  deleteWorkLog: (id: string) => apiFetch<void>(`/api/worklogs/${id}`, { method: 'DELETE' }),
+  deleteWorkLog: (id: string) => apiFetch<void>(`/api/v1/worklogs/${id}`, { method: 'DELETE' }),
 
   getMyTimesheet: (from: string, to: string) =>
-    apiFetch<TimesheetDto>('/api/timesheets/me', { method: 'GET', params: { from, to } }),
+    apiFetch<TimesheetDto>('/api/v1/timesheets/me', { method: 'GET', params: { from, to } }),
 
   getProjectTimesheet: (projectId: string, from: string, to: string) =>
-    apiFetch<TimesheetDto>(`/api/projects/${projectId}/timesheet`, {
+    apiFetch<TimesheetDto>(`/api/v1/projects/${projectId}/timesheet`, {
       method: 'GET',
       params: { from, to },
     }),

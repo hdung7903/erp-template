@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/hrm/timekeeping")
+@RequestMapping("/api/v1/hrm/timekeeping")
 @RequiredArgsConstructor
 @Slf4j
 public class TimekeepingController {

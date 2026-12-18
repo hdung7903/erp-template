@@ -20,7 +20,7 @@
 
 ### Rebrand
 - Package `com.hdung7903.erp`, groupId `com.hdung7903`, toàn bộ branding UI/email → **hdung7903 Workspace**.
-- Tài khoản demo chuyển từ `@gmail.com` (địa chỉ của người khác — OTP có thể gửi nhầm) sang `@hdung7903.com` (V12).
+- Tài khoản demo chuyển từ `@gmail.com` (địa chỉ của người khác — OTP có thể gửi nhầm) sang `@hdung7903.id.vn` (V12).
 
 ### Bảo mật (Phase 0)
 - **Gỡ mật khẩu SMTP bị commit** trong `application.properties` và `docker-compose.yml` → đọc từ `.env`.
@@ -81,3 +81,9 @@
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.
 - Đặt `APP_JWT_SECRET` cố định khi deploy (nếu không, mọi phiên đăng nhập mất khi restart).
 - Không sửa các migration Flyway đã chạy (V1–V14); luôn thêm version mới.
+
+## Routing (production)
+- Frontend: `https://erp.hdung7903.id.vn/`
+- Backend: `https://erp.hdung7903.id.vn/api/v1/...` (cùng domain, Traefik định tuyến theo path; `/api/session` vẫn thuộc Next.js)
+- Swagger: `/api/v1/swagger-ui.html`, health: `/api/v1/actuator/health`, WebSocket: `/api/v1/ws/chat`
+- Email nội bộ dùng domain `@hdung7903.id.vn`.

@@ -28,7 +28,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/tickets")
+@RequestMapping("/api/v1/tickets")
 @RequiredArgsConstructor
 public class TicketController {
 
@@ -119,7 +119,7 @@ public class TicketController {
             Path targetLocation = this.fileStorageLocation.resolve(savedFileName);
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
-            String fileUrl = "/api/tickets/files/" + savedFileName;
+            String fileUrl = "/api/v1/tickets/files/" + savedFileName;
 
             return ResponseEntity.ok(Map.of(
                 "fileUrl", fileUrl,

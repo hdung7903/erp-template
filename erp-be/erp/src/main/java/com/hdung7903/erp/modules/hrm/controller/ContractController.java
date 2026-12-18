@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/hrm/contracts")
+@RequestMapping("/api/v1/hrm/contracts")
 @RequiredArgsConstructor
 public class ContractController {
 

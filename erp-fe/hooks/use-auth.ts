@@ -54,7 +54,7 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     // Revoke the refresh token server-side (best effort) before clearing local state
-    apiFetch('/api/auth/logout', { method: 'POST', showErrorToast: false }).catch(() => undefined);
+    apiFetch('/api/v1/auth/logout', { method: 'POST', showErrorToast: false }).catch(() => undefined);
     clearSessionCookie();
     dispatch(authLogout());
   }, [dispatch]);
