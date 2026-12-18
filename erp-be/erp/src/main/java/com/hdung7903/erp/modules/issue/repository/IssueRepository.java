@@ -12,6 +12,20 @@ import java.util.UUID;
 public interface IssueRepository extends JpaRepository<Issue, UUID> {
     long countByProjectId(UUID projectId);
 
+    /**
+     * Highest numeric suffix of issue keys in a project, including soft-deleted rows,
+     * so new keys never collide with deleted issues.
+     */
+    @Query(value = "SELECT COALESCE(MAX(CAST(SUBSTRING(issue_key FROM '-([0-9]+)$') AS INTEGER)), 0) "
+            + "FROM issues WHERE project_id = :projectId", nativeQuery = true)
+    int findMaxIssueNumber(@Param("projectId") UUID projectId);
+
+    /** Moves unfinished issues of a sprint to another sprint, or to the backlog when target is null. */
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE issues SET sprint_id = :targetSprintId, updated_at = NOW() "
+            + "WHERE sprint_id = :sprintId AND status <> 'DONE' AND deleted = false", nativeQuery = true)
+    int moveUnfinishedIssues(@Param("sprintId") UUID sprintId, @Param("targetSprintId") UUID targetSprintId);
+
     @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee WHERE i.project.id = :projectId")
     List<Issue> findByProjectId(@Param("projectId") UUID projectId);
 

@@ -60,6 +60,7 @@ public class ProjectService {
                 .startDate(request.getStartDate() != null ? request.getStartDate() : java.time.LocalDate.now())
                 .endDate(request.getEndDate())
                 .status("ACTIVE")
+                .methodology(methodology)
                 .build();
 
         Project savedProject = projectRepository.save(project);
@@ -167,22 +168,73 @@ public class ProjectService {
         return dto;
     }
 
+    @Transactional
+    public ProjectDto updateProject(UUID projectId, UpdateProjectRequest request) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new NoSuchElementException("Dự án không tồn tại."));
+        if (request.getName() != null) {
+            if (request.getName().isBlank()) {
+                throw new IllegalArgumentException("Tên dự án không được để trống.");
+            }
+            project.setName(request.getName().trim());
+        }
+        if (request.getDescription() != null) project.setDescription(request.getDescription());
+        if (request.getStartDate() != null) project.setStartDate(request.getStartDate());
+        if (request.getEndDate() != null) project.setEndDate(request.getEndDate());
+        if (project.getStartDate() != null && project.getEndDate() != null
+                && project.getEndDate().isBefore(project.getStartDate())) {
+            throw new IllegalArgumentException("Ngày kết thúc dự án phải sau ngày bắt đầu.");
+        }
+        if (request.getStatus() != null) project.setStatus(request.getStatus());
+        projectRepository.save(project);
+        return getProjectDetail(projectId);
+    }
+
+    @Transactional
+    public ProjectDto addOrUpdateMember(UUID projectId, AddProjectMemberRequest request) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new NoSuchElementException("Dự án không tồn tại."));
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new NoSuchElementException("Nhân sự không tồn tại."));
+
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId())
+                .orElseGet(() -> ProjectMember.builder().project(project).user(user).build());
+        member.setProjectRole(request.getRole());
+        projectMemberRepository.save(member);
+
+        try {
+            chatService.addProjectChannelMember(project, user);
+        } catch (Exception e) {
+            log.warn("Could not add {} to chat channel of project {}", user.getEmail(), project.getProjectKey(), e);
+        }
+        return getProjectDetail(projectId);
+    }
+
+    @Transactional
+    public ProjectDto removeMember(UUID projectId, UUID userId) {
+        ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, userId)
+                .orElseThrow(() -> new NoSuchElementException("Nhân sự không thuộc dự án này."));
+        projectMemberRepository.delete(member);
+        chatService.removeProjectChannelMember(projectId, userId);
+        return getProjectDetail(projectId);
+    }
+
     private ProjectDto mapToDto(Project project) {
         List<ProjectMember> members = projectMemberRepository.findByProjectId(project.getId());
         
         String scrumMasterName = members.stream()
                 .filter(m -> "SCRUM_MASTER".equals(m.getProjectRole()))
                 .map(m -> m.getUser().getFullName())
-                .findFirst().orElse("Phạm Minh Trí");
+                .findFirst().orElse(null);
 
         String productOwnerName = members.stream()
                 .filter(m -> "PRODUCT_OWNER".equals(m.getProjectRole()))
                 .map(m -> m.getUser().getFullName())
-                .findFirst().orElse("Nguyễn Thu Trang");
+                .findFirst().orElse(null);
 
         // Sprint details
         List<Sprint> sprints = sprintRepository.findByProjectId(project.getId());
-        boolean isKanban = sprints.isEmpty();
+        boolean isKanban = "KANBAN".equals(project.getMethodology());
         String sprintCycle = isKanban ? "N/A" : "2 tuần";
 
         return ProjectDto.builder()

@@ -27,6 +27,11 @@ public class JobLevel {
     @Column(length = 255)
     private String description;
 
+    /** Internal hourly cost (VND) used for project labour-cost reports. */
+    @Column(name = "hourly_rate", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private java.math.BigDecimal hourlyRate = java.math.BigDecimal.ZERO;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

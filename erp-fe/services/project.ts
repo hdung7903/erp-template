@@ -80,6 +80,23 @@ export interface VelocityPointDto {
   completedPoints: number;
 }
 
+export type ProjectRole = 'PRODUCT_OWNER' | 'SCRUM_MASTER' | 'DEVELOPER' | 'QA' | 'DESIGNER' | 'BA';
+
+export interface UpdateProjectRequest {
+  name?: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
+}
+
+export interface CreateSprintRequest {
+  name: string;
+  goal?: string;
+  startDate?: string; // yyyy-MM-dd
+  endDate?: string;   // yyyy-MM-dd
+}
+
 export const projectService = {
   getProjects: (page: number = 0, size: number = 10) => {
     return apiFetch<PageResponse<ProjectDto>>('/api/projects', {
@@ -116,6 +133,45 @@ export const projectService = {
   getBurndown: (sprintId: string) => {
     return apiFetch<BurndownResponse>(`/api/sprints/${sprintId}/reports/burndown`, {
       method: 'GET',
+    });
+  },
+
+  updateProject: (id: string, request: UpdateProjectRequest) => {
+    return apiFetch<ProjectDto>(`/api/projects/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    });
+  },
+
+  addMember: (projectId: string, userId: string, role: ProjectRole) => {
+    return apiFetch<ProjectDto>(`/api/projects/${projectId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, role }),
+    });
+  },
+
+  removeMember: (projectId: string, userId: string) => {
+    return apiFetch<ProjectDto>(`/api/projects/${projectId}/members/${userId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  createSprint: (projectId: string, request: CreateSprintRequest) => {
+    return apiFetch<SprintDto>(`/api/projects/${projectId}/sprints`, {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  },
+
+  startSprint: (sprintId: string) => {
+    return apiFetch<SprintDto>(`/api/sprints/${sprintId}/start`, { method: 'POST' });
+  },
+
+  /** Closes the sprint; unfinished issues go to `moveUnfinishedToSprintId` or the backlog. */
+  completeSprint: (sprintId: string, moveUnfinishedToSprintId?: string) => {
+    return apiFetch<SprintDto>(`/api/sprints/${sprintId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ moveUnfinishedToSprintId: moveUnfinishedToSprintId ?? null }),
     });
   },
 

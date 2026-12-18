@@ -21,6 +21,7 @@ public class IssueController {
     private final IssueService issueService;
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ISSUE_CREATE')")
     public ResponseEntity<IssueDto> createIssue(
             @RequestBody CreateIssueRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails
@@ -60,6 +61,26 @@ public class IssueController {
     ) {
         IssueDto updated = issueService.updateIssueStatus(id, request, userDetails.getUser());
         return ResponseEntity.ok(updated);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<IssueDto> updateIssue(
+            @PathVariable UUID id,
+            @jakarta.validation.Valid @RequestBody UpdateIssueRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return ResponseEntity.ok(issueService.updateIssue(id, request, userDetails.getUser()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteIssue(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        boolean canEditProject = userDetails.getAuthorities().stream()
+                .anyMatch(a -> "PROJECT_EDIT".equals(a.getAuthority()));
+        issueService.deleteIssue(id, userDetails.getUser(), canEditProject);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/comments")

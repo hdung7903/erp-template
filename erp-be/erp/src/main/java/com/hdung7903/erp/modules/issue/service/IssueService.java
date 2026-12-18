@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class IssueService {
 
+    static final List<String> VALID_STATUSES = List.of("BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE");
+
     private final IssueRepository issueRepository;
     private final IssueCommentRepository issueCommentRepository;
     private final ProjectRepository projectRepository;
@@ -65,8 +67,8 @@ public class IssueService {
         }
 
         // Tự động sinh mã Issue Key
-        long count = issueRepository.countByProjectId(project.getId());
-        String issueKey = project.getProjectKey().toUpperCase() + "-" + (count + 1);
+        int next = issueRepository.findMaxIssueNumber(project.getId()) + 1;
+        String issueKey = project.getProjectKey().toUpperCase() + "-" + next;
 
         String priority = request.getPriority() != null ? request.getPriority().toUpperCase() : "MEDIUM";
         String issueType = request.getIssueType() != null ? request.getIssueType().toUpperCase() : "TASK";
@@ -141,6 +143,9 @@ public class IssueService {
 
         String oldStatus = issue.getStatus();
         String newStatus = request.getStatus().trim().toUpperCase();
+        if (!VALID_STATUSES.contains(newStatus)) {
+            throw new IllegalArgumentException("Trạng thái '" + newStatus + "' không hợp lệ. Cho phép: " + VALID_STATUSES);
+        }
         issue.setStatus(newStatus);
         issue.setUpdatedAt(LocalDateTime.now());
 
@@ -197,6 +202,78 @@ public class IssueService {
                 .content(savedComment.getContent())
                 .createdAt(savedComment.getCreatedAt())
                 .build();
+    }
+
+    @Transactional
+    public IssueDto updateIssue(UUID issueId, UpdateIssueRequest request, User currentUser) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+        UUID projectId = issue.getProject().getId();
+        User previousAssignee = issue.getAssignee();
+
+        if (request.getTitle() != null) {
+            if (request.getTitle().isBlank()) {
+                throw new IllegalArgumentException("Tiêu đề công việc không được để trống.");
+            }
+            issue.setTitle(request.getTitle().trim());
+        }
+        if (request.getDescription() != null) issue.setDescription(request.getDescription());
+        if (request.getIssueType() != null) issue.setIssueType(request.getIssueType().toUpperCase());
+        if (request.getPriority() != null) issue.setPriority(request.getPriority().toUpperCase());
+        if (request.getStoryPoints() != null) issue.setStoryPoints(request.getStoryPoints());
+        if (request.getDueDate() != null) issue.setDueDate(request.getDueDate());
+        if (request.getEstimatedHours() != null) issue.setEstimatedHours(request.getEstimatedHours());
+
+        if (Boolean.TRUE.equals(request.getClearAssignee())) {
+            issue.setAssignee(null);
+        } else if (request.getAssigneeId() != null) {
+            issue.setAssignee(userRepository.findById(request.getAssigneeId())
+                    .orElseThrow(() -> new NoSuchElementException("Nhân sự được gán không tồn tại.")));
+        }
+
+        if (Boolean.TRUE.equals(request.getClearSprint())) {
+            issue.setSprint(null);
+        } else if (request.getSprintId() != null) {
+            Sprint sprint = sprintRepository.findById(request.getSprintId())
+                    .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));
+            if (!sprint.getProject().getId().equals(projectId)) {
+                throw new IllegalArgumentException("Sprint không thuộc dự án của công việc này.");
+            }
+            if ("COMPLETED".equals(sprint.getStatus())) {
+                throw new IllegalStateException("Không thể thêm công việc vào Sprint đã hoàn thành.");
+            }
+            issue.setSprint(sprint);
+        }
+
+        issue.setUpdatedAt(LocalDateTime.now());
+        Issue saved = issueRepository.save(issue);
+
+        User newAssignee = saved.getAssignee();
+        boolean assigneeChanged = newAssignee != null
+                && (previousAssignee == null || !previousAssignee.getId().equals(newAssignee.getId()));
+        if (assigneeChanged && !newAssignee.getId().equals(currentUser.getId())) {
+            notificationService.createNotification(
+                    newAssignee,
+                    "Phân công công việc mới",
+                    String.format("Bạn đã được gán công việc '%s' (%s).", saved.getTitle(), saved.getIssueKey()),
+                    "ISSUE",
+                    saved.getId()
+            );
+        }
+        return mapToDto(saved);
+    }
+
+    /** Soft-deletes an issue. Allowed for the reporter or users who can edit the project. */
+    @Transactional
+    public void deleteIssue(UUID issueId, User currentUser, boolean canEditProject) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."));
+        boolean isReporter = issue.getReporter() != null && issue.getReporter().getId().equals(currentUser.getId());
+        if (!isReporter && !canEditProject) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Chỉ người tạo hoặc quản lý dự án mới được xóa công việc này.");
+        }
+        issueRepository.delete(issue);
     }
 
     @Transactional(readOnly = true)

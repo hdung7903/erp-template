@@ -48,6 +48,10 @@ public class Project {
     @Builder.Default
     private String status = "PLANNING";
 
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private String methodology = "SCRUM";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

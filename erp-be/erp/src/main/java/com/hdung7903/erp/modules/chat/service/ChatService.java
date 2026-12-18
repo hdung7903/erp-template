@@ -105,6 +105,21 @@ public class ChatService {
         chatChannelMemberRepository.save(member);
     }
 
+    /** Adds a user to the project's chat channel (creating the channel if missing). */
+    @Transactional
+    public void addProjectChannelMember(Project project, User user) {
+        ChatChannel channel = chatChannelRepository.findByProjectId(project.getId())
+                .orElseGet(() -> createProjectChannel(project));
+        addChannelMember(channel, user);
+    }
+
+    /** Removes a user from the project's chat channel, if it exists. */
+    @Transactional
+    public void removeProjectChannelMember(UUID projectId, UUID userId) {
+        chatChannelRepository.findByProjectId(projectId)
+                .ifPresent(channel -> chatChannelMemberRepository.deleteByChannelIdAndUserId(channel.getId(), userId));
+    }
+
     private ChatChannelDto mapChannelToDto(ChatChannel channel) {
         return ChatChannelDto.builder()
                 .id(channel.getId())

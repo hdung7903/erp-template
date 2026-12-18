@@ -48,6 +48,8 @@ import {
 import { toast } from 'sonner';
 import { projectService, SprintDto, BurndownResponse } from '@/services/project';
 import { issueService } from '@/services/issue';
+import { SprintActions } from '@/features/projects/sprint-actions';
+import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 
 interface KanbanIssue {
   id: string;
@@ -57,6 +59,7 @@ interface KanbanIssue {
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
   points: number;
+  sprintId?: string;
   assignee: {
     name: string;
     avatar: string;
@@ -101,6 +104,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
 
   // States for sprint & burndown report
   const [activeSprint, setActiveSprint] = useState<SprintDto | null>(null);
+  const [allSprints, setAllSprints] = useState<SprintDto[]>([]);
   const [isBurndownOpen, setIsBurndownOpen] = useState(false);
   const [burndown, setBurndown] = useState<BurndownResponse | null>(null);
   const [isLoadingBurndown, setIsLoadingBurndown] = useState(false);
@@ -120,6 +124,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         priority: iss.priority as any,
         status: iss.status as any,
         points: iss.storyPoints || 0,
+        sprintId: iss.sprintId,
         assignee: {
           name: iss.assigneeName || 'Chưa phân công',
           avatar: iss.assigneeAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
@@ -131,7 +136,13 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         // Load real sprint data from backend
         try {
           const sprints = await projectService.getSprints(projDto.id);
-          const current = sprints.find((s) => s.status === 'ACTIVE') || sprints[sprints.length - 1] || null;
+          setAllSprints(sprints);
+          const running = sprints.find((s) => s.status === 'ACTIVE') || null;
+          const current = running || sprints[sprints.length - 1] || null;
+          // Scrum board shows only the running sprint; without one, show everything not yet done
+          setIssues(running
+            ? mapped.filter((i: KanbanIssue) => i.sprintId === running.id)
+            : mapped.filter((i: KanbanIssue) => i.status !== 'DONE'));
           setActiveSprint(current);
           if (current) {
             setSprint({
@@ -597,6 +608,9 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                 {sprint.startDate} đến {sprint.endDate}
               </p>
             </div>
+            {project?.methodology === 'SCRUM' && project?.id && (
+              <SprintActions projectId={project.id} sprints={allSprints} onChanged={loadBoardData} />
+            )}
             <Button
               type="button"
               variant="outline"
@@ -823,6 +837,15 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                         </p>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Time tracking */}
+                  <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
+                    <IssueWorklogPanel
+                      key={selectedIssue.id}
+                      issueId={selectedIssue.id}
+                      estimatedHours={selectedIssue.estimatedHours}
+                    />
                   </div>
 
                   {/* Dates */}

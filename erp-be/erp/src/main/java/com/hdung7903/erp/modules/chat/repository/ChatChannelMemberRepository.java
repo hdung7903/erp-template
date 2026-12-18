@@ -12,4 +12,7 @@ public interface ChatChannelMemberRepository extends JpaRepository<ChatChannelMe
     List<ChatChannelMember> findByUserId(UUID userId);
     List<ChatChannelMember> findByChannelId(UUID channelId);
     boolean existsByChannelIdAndUserId(UUID channelId, UUID userId);
+
+    @org.springframework.transaction.annotation.Transactional
+    void deleteByChannelIdAndUserId(UUID channelId, UUID userId);
 }

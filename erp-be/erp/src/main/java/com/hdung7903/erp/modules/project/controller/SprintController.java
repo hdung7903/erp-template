@@ -17,6 +17,28 @@ import java.util.UUID;
 public class SprintController {
 
     private final SprintReportService sprintReportService;
+    private final com.hdung7903.erp.modules.project.service.SprintService sprintService;
+
+    @PostMapping("/projects/{projectId}/sprints")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
+    public ResponseEntity<SprintDto> createSprint(@PathVariable UUID projectId,
+            @jakarta.validation.Valid @RequestBody com.hdung7903.erp.modules.project.dto.CreateSprintRequest request) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(sprintService.createSprint(projectId, request));
+    }
+
+    @PostMapping("/sprints/{sprintId}/start")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
+    public ResponseEntity<SprintDto> startSprint(@PathVariable UUID sprintId) {
+        return ResponseEntity.ok(sprintService.startSprint(sprintId));
+    }
+
+    @PostMapping("/sprints/{sprintId}/complete")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
+    public ResponseEntity<SprintDto> completeSprint(@PathVariable UUID sprintId,
+            @RequestBody(required = false) com.hdung7903.erp.modules.project.dto.CompleteSprintRequest request) {
+        return ResponseEntity.ok(sprintService.completeSprint(sprintId, request));
+    }
 
     @GetMapping("/projects/{projectId}/sprints")
     public ResponseEntity<List<SprintDto>> getSprints(@PathVariable UUID projectId) {

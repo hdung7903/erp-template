@@ -29,7 +29,7 @@ import {
   Clock,
   Sparkles,
   RefreshCw,
-  FolderDot,
+  Timer,
   FileText,
   Calendar,
   MessageSquare,
@@ -138,9 +138,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           icon: <FolderKanban className="h-4 w-4" />,
         },
         {
-          title: "Bảng Kanban Board",
-          url: "/projects/ERP/board",
-          icon: <FolderDot className="h-4 w-4 text-zinc-500" />,
+          title: "Timesheet & Chi phí",
+          url: "/timesheet",
+          icon: <Timer className="h-4 w-4" />,
+          allowedPermissions: ["WORKLOG_LOG"],
         },
       ]
     },

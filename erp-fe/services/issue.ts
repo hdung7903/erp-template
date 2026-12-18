@@ -59,6 +59,21 @@ export interface CreateIssueRequest {
   parentId?: string;
 }
 
+export interface UpdateIssueRequest {
+  title?: string;
+  description?: string;
+  issueType?: IssueDto['issueType'];
+  priority?: IssueDto['priority'];
+  storyPoints?: number;
+  dueDate?: string;
+  estimatedHours?: number;
+  assigneeId?: string;
+  clearAssignee?: boolean;
+  sprintId?: string;
+  /** Move the issue back to the product backlog */
+  clearSprint?: boolean;
+}
+
 export const issueService = {
   createIssue: (request: CreateIssueRequest) => {
     return apiFetch<IssueDto>('/api/issues', {
@@ -91,6 +106,17 @@ export const issueService = {
       method: 'PUT',
       body: JSON.stringify({ status }),
     });
+  },
+
+  updateIssue: (id: string, request: UpdateIssueRequest) => {
+    return apiFetch<IssueDto>(`/api/issues/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    });
+  },
+
+  deleteIssue: (id: string) => {
+    return apiFetch<void>(`/api/issues/${id}`, { method: 'DELETE' });
   },
 
   addComment: (id: string, content: string) => {

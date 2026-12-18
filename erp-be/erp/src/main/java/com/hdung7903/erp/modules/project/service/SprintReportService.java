@@ -40,7 +40,7 @@ public class SprintReportService {
         return sprints.stream().map(this::mapSprint).collect(Collectors.toList());
     }
 
-    private SprintDto mapSprint(Sprint sprint) {
+    SprintDto mapSprint(Sprint sprint) {
         List<Issue> issues = issueRepository.findBySprintId(sprint.getId());
         int totalPoints = issues.stream().mapToInt(this::points).sum();
         int completedPoints = issues.stream().filter(i -> DONE.equals(i.getStatus())).mapToInt(this::points).sum();
