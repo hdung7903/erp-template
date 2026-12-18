@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { AppHeader } from "./app-header"
+import { DemoBanner } from "./demo-banner"
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <SidebarInset className="flex flex-col h-screen overflow-hidden bg-zinc-50/40 dark:bg-zinc-950/20">
         {/* Custom header containing Breadcrumbs, Notifications popover, and Role Mode indicator */}
         <AppHeader />
+        <DemoBanner />
         
         {/* Responsive Content Area */}
         {isChatPage ? (
