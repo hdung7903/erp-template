@@ -1,5 +1,6 @@
 'use client';
 
+import type { WsChannelMessage, WsDirectMessage, WsNotification } from '@/types/realtime';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { REALTIME_EVENT } from '@/hooks/use-realtime-event';
 
@@ -7,15 +8,15 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WS_BASE_URL = API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/ws/chat';
 
 export interface UseWebSocketOptions {
-  onChannelMessage?: (msg: any) => void;
-  onDirectMessage?: (msg: any) => void;
-  onNotification?: (notif: any) => void;
+  onChannelMessage?: (msg: WsChannelMessage) => void;
+  onDirectMessage?: (msg: WsDirectMessage) => void;
+  onNotification?: (notif: WsNotification) => void;
 }
 
 export function useWebSocket(options: UseWebSocketOptions = {}) {
   const socketRef = useRef<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const reconnectTimeoutRef = useRef<any>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptsRef = useRef(0);
   // Indirection so the reconnect timer can call the latest `connect` without self-reference
   const connectRef = useRef<() => void>(() => {});
@@ -102,7 +103,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     setIsConnected(false);
   }, []);
 
-  const send = useCallback((message: any) => {
+  const send = useCallback((message: unknown) => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(message));
       return true;

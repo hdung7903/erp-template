@@ -6,17 +6,19 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Tech debt ratchet (see docs/PLAN.md, Phase 1): these are tracked as warnings until
-    // data fetching moves to TanStack Query and API types are generated from OpenAPI.
+    // Ratcheted to errors: no `any`, and no synchronous setState inside effects
+    // (use useQuery/useLoader, or useAsyncEffect for optimistic local state).
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "react-hooks/set-state-in-effect": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none", argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" }],
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/exhaustive-deps": ["warn", { additionalHooks: "useAsyncEffect" }],
     },
   },
   {
     // Vendored shadcn/ui components are kept as generated upstream
     files: ["components/ui/**"],
-    rules: { "react-hooks/purity": "off", "react-hooks/refs": "off" },
+    rules: { "react-hooks/purity": "off", "react-hooks/refs": "off", "react-hooks/set-state-in-effect": "off", "@typescript-eslint/no-explicit-any": "off" },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
@@ -26,6 +28,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    "types/api.generated.ts",
   ]),
 ]);
 

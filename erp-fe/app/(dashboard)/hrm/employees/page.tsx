@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '@/lib/errors';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { z } from 'zod';
 import { fullNameSchema, emailSchema, optionalPhoneSchema, optionalCccdSchema } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -37,8 +39,6 @@ import {
   Shield, 
   CreditCard, 
   Sparkles,
-  ChevronLeft,
-  ChevronRight,
   UserCheck,
   Award,
   ShieldAlert
@@ -121,7 +121,7 @@ export default function EmployeesPage() {
       
       setEmployees(res.content || []);
       setTotalElements(res.totalElements || 0);
-    } catch (error: any) {
+    } catch (error) {
       // Error toast is already shown by api-client
       console.error('Failed to fetch employees:', error);
       setEmployees([]);
@@ -131,8 +131,9 @@ export default function EmployeesPage() {
     }
   };
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     fetchEmployees();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchEmployees is recreated each render; deps below are the triggers
   }, [search, deptFilter, levelFilter, currentPage, itemsPerPage]);
 
   // Zod schema for the entire onboard form — mirrors BE OnboardEmployeeRequest @Valid constraints
@@ -175,7 +176,7 @@ export default function EmployeesPage() {
     return true;
   };
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (!open) {
       setErrors({});
     }
@@ -217,8 +218,8 @@ export default function EmployeesPage() {
       setErrors({});
       setCurrentPage(1);
       fetchEmployees();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi tiếp nhận nhân viên.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi tiếp nhận nhân viên.');
     } finally {
       setIsSubmitting(false);
     }
@@ -245,8 +246,8 @@ export default function EmployeesPage() {
       
       // Fetch fresh list
       fetchEmployees();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi cập nhật trạng thái nhân viên.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi cập nhật trạng thái nhân viên.');
     } finally {
       setIsSubmitting(false);
       setConfirmAction(null);
@@ -254,7 +255,7 @@ export default function EmployeesPage() {
   };
 
   // Reset pagination on filter change
-  useEffect(() => {
+  useAsyncEffect(() => {
     setCurrentPage(1);
   }, [search, deptFilter, levelFilter]);
 

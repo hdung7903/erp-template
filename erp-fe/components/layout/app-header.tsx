@@ -1,18 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type { WsNotification } from '@/types/realtime';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import {
   Bell,
   Search,
-  ChevronRight,
   Shield,
   Briefcase,
   FolderDot,
   Code,
-  User as UserIcon,
+  User as 
   CheckCircle2,
   CalendarDays,
   MessageSquareDiff,
@@ -52,13 +53,13 @@ export const AppHeader: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (user) {
       loadNotifications();
     }
   }, [user, loadNotifications]);
 
-  const onNotification = useCallback((notif: any) => {
+  const onNotification = useCallback((notif: WsNotification) => {
     setNotifications(prev => [
       {
         id: notif.id,

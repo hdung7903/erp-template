@@ -1,8 +1,8 @@
 'use client';
 
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -47,8 +46,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { toast } from 'sonner';
-import { projectService, SprintDto, BurndownResponse } from '@/services/project';
-import { issueService } from '@/services/issue';
+import { projectService, SprintDto, BurndownResponse, type ProjectDto } from '@/services/project';
+import { issueService, type IssueDto } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
@@ -70,13 +69,20 @@ interface KanbanIssue {
   };
 }
 
+interface SprintInfo {
+  name: string;
+  goal: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+}
+
 export default function KanbanBoardPage({ params }: { params: Promise<{ projectId: string }> }) {
   const resolvedParams = React.use(params);
-  const { user } = useAuth();
   
   // State for project and board details
-  const [project, setProject] = useState<any>(null);
-  const [sprint, setSprint] = useState<any>({
+  const [project, setProject] = useState<ProjectDto | null>(null);
+  const [sprint, setSprint] = useState<SprintInfo>({
     name: 'Sprint 1 (Hiện tại)',
     goal: 'Mục tiêu khởi tạo dự án và triển khai giao diện bộ khung phần mềm.',
     startDate: '-',
@@ -84,7 +90,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
     status: 'ACTIVE',
   });
   const [issues, setIssues] = useState<KanbanIssue[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
 
   // States for creating a new issue
   const [isCreateIssueOpen, setIsCreateIssueOpen] = useState(false);
@@ -97,7 +103,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
 
   // States for issue details and comments
-  const [selectedIssue, setSelectedIssue] = useState<any>(null);
+  const [selectedIssue, setSelectedIssue] = useState<IssueDto | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
@@ -120,13 +126,13 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
       setProject(projDto);
 
       const issuesDto = await issueService.getIssuesByProject(projDto.id);
-      const mapped = issuesDto.map((iss: any) => ({
+      const mapped = issuesDto.map((iss): KanbanIssue => ({
         id: iss.id,
         key: iss.issueKey,
         title: iss.title,
-        type: iss.issueType as any,
-        priority: iss.priority as any,
-        status: iss.status as any,
+        type: iss.issueType,
+        priority: iss.priority,
+        status: iss.status,
         points: iss.storyPoints || 0,
         sprintId: iss.sprintId,
         assignee: {
@@ -177,7 +183,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
     }
   }, [resolvedParams.projectId]);
 
-  React.useEffect(() => {
+  useAsyncEffect(() => {
     loadBoardData();
   }, [loadBoardData]);
 
@@ -511,7 +517,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
                       <Label htmlFor="issue-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại công việc</Label>
-                      <Select value={issueType} onValueChange={(val: any) => setIssueType(val)} disabled={isSubmittingIssue}>
+                      <Select value={issueType} onValueChange={(val) => setIssueType(val as typeof issueType)} disabled={isSubmittingIssue}>
                         <SelectTrigger id="issue-type" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -524,7 +530,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="issue-priority" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Độ ưu tiên</Label>
-                      <Select value={issuePriority} onValueChange={(val: any) => setIssuePriority(val)} disabled={isSubmittingIssue}>
+                      <Select value={issuePriority} onValueChange={(val) => setIssuePriority(val as typeof issuePriority)} disabled={isSubmittingIssue}>
                         <SelectTrigger id="issue-priority" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
@@ -548,7 +554,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
                           <SelectItem value="unassigned">Chưa phân công</SelectItem>
-                          {project?.members?.map((member: any) => (
+                          {project?.members?.map((member) => (
                             <SelectItem key={member.userId} value={member.userId}>
                               {member.fullName} ({member.role})
                             </SelectItem>
@@ -728,7 +734,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
 
                   <div className="space-y-3.5 max-h-[220px] overflow-y-auto pr-1">
                     {selectedIssue.comments && selectedIssue.comments.length > 0 ? (
-                      selectedIssue.comments.map((comment: any) => (
+                      selectedIssue.comments.map((comment) => (
                         <div key={comment.id} className="flex gap-2.5 items-start text-xs">
                           <Avatar className="h-6 w-6 shrink-0 border border-zinc-100 dark:border-zinc-800">
                             <AvatarImage src={comment.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} />
@@ -784,8 +790,8 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                     <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Trạng thái</Label>
                     <Select
                       value={selectedIssue.status}
-                      onValueChange={async (val: any) => {
-                        await moveStatus(selectedIssue.id, val);
+                      onValueChange={async (val) => {
+                        await moveStatus(selectedIssue.id, val as KanbanIssue['status']);
                         const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
                         setSelectedIssue(updatedDetail);
                       }}

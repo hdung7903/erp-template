@@ -14,7 +14,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status?: number,
-    public data?: any
+    public data?: unknown
   ) {
     super(message);
     this.name = 'ApiError';
@@ -61,6 +61,8 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
     // 4. Perform the HTTP request
     const response = await fetch(url, {
       headers: mergedHeaders,
+      // The refresh token is an HttpOnly cookie; send it (same-origin in production, CORS-credentialed in dev)
+      credentials: 'include',
       ...restOptions,
     });
 
@@ -87,7 +89,8 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
         }
       }
 
-      const hasRefreshToken = typeof window !== 'undefined' ? !!localStorage.getItem('erp_refresh_token') : false;
+      // The refresh token is an HttpOnly cookie JS cannot see; a stored access token means a session existed
+      const hasRefreshToken = typeof window !== 'undefined' ? !!localStorage.getItem('erp_auth_token') : false;
       const willAttemptRefresh = response.status === 401 && endpoint !== '/api/v1/auth/refresh-token' && !options._isRetry && hasRefreshToken;
 
       if (showErrorToast && !willAttemptRefresh) {
@@ -99,16 +102,14 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
 
       // Automatically attempt to refresh access token if it is expired (401)
       if (response.status === 401 && endpoint !== '/api/v1/auth/refresh-token' && !options._isRetry) {
-        const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('erp_refresh_token') : null;
-        if (refreshToken) {
+        if (hasRefreshToken) {
           try {
-            // Attempt to call backend refresh token REST API
-            const refreshResponse = await fetch(`${API_BASE_URL}/api/auth/refresh-token`, {
+            // The browser attaches the HttpOnly refresh cookie; the body stays empty
+            const refreshResponse = await fetch(`${API_BASE_URL}/api/v1/auth/refresh-token`, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ refreshToken }),
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}',
             });
 
             if (refreshResponse.ok) {
@@ -116,7 +117,6 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
               
               // Persist renewed tokens in localStorage
               localStorage.setItem('erp_auth_token', refreshData.accessToken);
-              localStorage.setItem('erp_refresh_token', refreshData.refreshToken);
               localStorage.setItem('erp_mock_role', refreshData.role);
               
               // Clone headers and retry the original apiFetch call with the new token
@@ -139,7 +139,6 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
         // If refresh fails or no refresh token is present, clear session and force redirect to login
         if (typeof window !== 'undefined') {
           localStorage.removeItem('erp_auth_token');
-          localStorage.removeItem('erp_refresh_token');
           localStorage.removeItem('erp_mock_role');
           localStorage.removeItem('erp_user_session');
           localStorage.removeItem('erp_require_pwd_change');
@@ -152,6 +151,8 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
           }
 
           if (!window.location.pathname.startsWith('/auth/')) {
+            // Hard navigation on purpose: resets all client state after the session expired
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             window.location.href = '/auth/login?expired=true';
           }
         }

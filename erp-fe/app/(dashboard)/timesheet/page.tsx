@@ -1,5 +1,6 @@
 'use client';
 
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { addDays, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
@@ -218,7 +219,7 @@ function MyTimesheet() {
     }
   }, [weekStart]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     void load();
   }, [load]);
 
@@ -346,7 +347,7 @@ function ProjectTimesheet() {
     }
   }, [projectId, month]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     void load();
   }, [load]);
 

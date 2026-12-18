@@ -1,15 +1,15 @@
 'use client';
 
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, ArrowRight, FolderDot, CalendarDays, Sparkles, User, ShieldAlert, Cpu } from 'lucide-react';
+import { Plus, ArrowRight, FolderDot, CalendarDays, Sparkles, User, Cpu } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
@@ -63,7 +63,7 @@ export default function ProjectsPage() {
 
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [totalProjectsCount, setTotalProjectsCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
 
   // Pagination States
   const [currentPage, setCurrentPage] = useState(1);
@@ -73,7 +73,7 @@ export default function ProjectsPage() {
     try {
       setIsLoading(true);
       const res = await projectService.getProjects(currentPage - 1, pageSize);
-      const mapped = (res.content || []).map((p: any) => ({
+      const mapped = (res.content || []).map((p) => ({
         id: p.id,
         key: p.projectKey,
         name: p.name,
@@ -96,7 +96,7 @@ export default function ProjectsPage() {
     }
   }, [currentPage, pageSize]);
 
-  React.useEffect(() => {
+  useAsyncEffect(() => {
     loadProjects();
   }, [loadProjects]);
 
@@ -124,7 +124,7 @@ export default function ProjectsPage() {
   }, [open]);
 
   // Reset page to 1 when total items count changes
-  React.useEffect(() => {
+  useAsyncEffect(() => {
     setCurrentPage(1);
   }, [totalProjectsCount]);
 

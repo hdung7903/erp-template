@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/use-auth';
+import { getErrorMessage } from '@/lib/errors';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,8 +11,6 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  HelpCircle,
-  MapPin,
   Globe,
   TrendingUp,
   XCircle,
@@ -22,8 +21,6 @@ import { toast } from 'sonner';
 import { timekeepingService, TimekeepingDto } from '@/services/hrm';
 
 export default function TimekeepingPage() {
-  const { user } = useAuth();
-  const todayStr = new Date().toISOString().split('T')[0];
 
   // Interactive States
   const [isCheckedIn, setIsCheckedIn] = useState(false);
@@ -33,7 +30,7 @@ export default function TimekeepingPage() {
 
   // Timekeeping Logs
   const [logs, setLogs] = useState<TimekeepingDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
 
   const formatTimeStr = (isoStr?: string) => {
     if (!isoStr) return '--:--';
@@ -63,15 +60,16 @@ export default function TimekeepingPage() {
           setCheckOutTime(formatTimeStr(todayLog.checkOut));
         }
       }
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể tải lịch sử chấm công.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể tải lịch sử chấm công.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     fetchHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchHistory is recreated each render; deps below are the triggers
   }, []);
 
   const handleCheckIn = async () => {
@@ -79,8 +77,8 @@ export default function TimekeepingPage() {
       await timekeepingService.punchTime({ punchType: 'CHECK_IN' });
       toast.success('Chấm công vào làm (Check-in) thành công.');
       fetchHistory();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi chấm công Check-in.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi chấm công Check-in.');
     }
   };
 
@@ -89,8 +87,8 @@ export default function TimekeepingPage() {
       await timekeepingService.punchTime({ punchType: 'CHECK_OUT' });
       toast.success('Chấm công ra về (Check-out) thành công.');
       fetchHistory();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi chấm công Check-out.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi chấm công Check-out.');
     }
   };
 

@@ -5,6 +5,7 @@ import { User, Role, Permission } from '@/types/user';
 import { apiFetch, ApiError } from '@/lib/api-client';
 import { rolePermissionService } from '@/services/role-permission';
 import { toast } from 'sonner';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export type MockRoleName = 'ADMIN' | 'HR_MANAGER' | 'PROJECT_MANAGER' | 'DEVELOPER';
 
@@ -15,7 +16,6 @@ interface LoginPayload {
 
 interface LoginResponseData {
   accessToken: string;
-  refreshToken: string;
   userId: string;
   email: string;
   fullName: string;
@@ -173,7 +173,6 @@ export const loginThunk = createAsyncThunk(
       // 2. Save tokens and roles to localStorage
       if (typeof window !== 'undefined') {
         localStorage.setItem('erp_auth_token', response.accessToken);
-        localStorage.setItem('erp_refresh_token', response.refreshToken);
         localStorage.setItem('erp_mock_role', response.role);
       }
 
@@ -279,6 +278,13 @@ const authSlice = createSlice({
       state.error = null;
 
       if (typeof window !== 'undefined') {
+        // Revoke the refresh token server-side and clear its HttpOnly cookie (best effort)
+        const token = localStorage.getItem('erp_auth_token');
+        void fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }).catch(() => {});
         localStorage.removeItem('erp_auth_token');
         localStorage.removeItem('erp_refresh_token');
         localStorage.removeItem('erp_mock_role');

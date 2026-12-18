@@ -1,5 +1,6 @@
 'use client';
 
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { use, useCallback, useEffect, useState } from 'react';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -41,7 +42,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
     }
   }, [projectKey]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     void load();
   }, [load]);
 

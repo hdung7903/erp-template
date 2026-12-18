@@ -10,11 +10,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "gen:api": "openapi-typescript http://localhost:8080/api/v1/v3/api-docs -o types/api.generated.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
     "@reduxjs/toolkit": "^2.12.0",
+    "@tanstack/react-query": "^5.108.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -50,6 +52,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
     "jsdom": "^29.1.1",
+    "openapi-typescript": "^7.13.0",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "typescript": "^5",

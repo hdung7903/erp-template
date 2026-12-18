@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Wifi, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -51,9 +51,13 @@ export function ApiStatusIndicator() {
   };
 
   useEffect(() => {
-    checkApiStatus();
+    const first = setTimeout(checkApiStatus, 0);
     const interval = setInterval(checkApiStatus, 30000); // Check every 30s
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- poll with the initial closure
   }, []);
 
   if (isOnline === null) {

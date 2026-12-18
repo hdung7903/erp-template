@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useCallback, useState } from 'react';
 import { Link2, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -47,7 +48,7 @@ export function IssueRelationsPanel({
     }
   }, [issue.id]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     void load();
   }, [load]);
 

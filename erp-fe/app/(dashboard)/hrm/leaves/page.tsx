@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '@/lib/errors';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { DataTable } from '@/components/shared/data-table';
 import { Button } from '@/components/ui/button';
@@ -41,7 +43,7 @@ export default function LeavesPage() {
 
   // State for requests
   const [requests, setRequests] = useState<LeaveRequestDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
 
   // Form State
   const [open, setOpen] = useState(false);
@@ -72,20 +74,20 @@ export default function LeavesPage() {
       setLoading(true);
       const res = await leaveService.getLeaveRequests();
       setRequests(res || []);
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể tải danh sách đơn phép.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể tải danh sách đơn phép.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     fetchBalance();
     fetchRequests();
   }, []);
 
   // Automated leave days calculator based on system working hours configuration
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (!startDate || !endDate) {
       setTotalDays('0');
       return;
@@ -211,8 +213,8 @@ export default function LeavesPage() {
 
       fetchRequests();
       fetchBalance();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi gửi đơn xin nghỉ phép.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi gửi đơn xin nghỉ phép.');
     } finally {
       setIsSubmitting(false);
     }
@@ -224,8 +226,8 @@ export default function LeavesPage() {
       toast.success(`Đã duyệt đơn nghỉ phép ${id} thành công.`);
       fetchRequests();
       fetchBalance();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi duyệt đơn phép.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi duyệt đơn phép.');
     }
   };
 
@@ -235,8 +237,8 @@ export default function LeavesPage() {
       toast.error(`Đã từ chối đơn nghỉ phép ${id}.`);
       fetchRequests();
       fetchBalance();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi từ chối đơn phép.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi từ chối đơn phép.');
     }
   };
 

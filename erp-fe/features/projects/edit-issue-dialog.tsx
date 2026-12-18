@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -39,17 +39,21 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
   const [assigneeId, setAssigneeId] = useState(UNASSIGNED);
   const [saving, setSaving] = useState(false);
 
-  // Re-seed the form whenever a different issue is opened
-  useEffect(() => {
-    if (!issue) return;
-    setTitle(issue.title);
-    setDescription(issue.description ?? '');
-    setIssueType(issue.issueType);
-    setPriority(issue.priority);
-    setPoints(issue.storyPoints != null ? String(issue.storyPoints) : '');
-    setEstimate(issue.estimatedHours != null ? String(issue.estimatedHours) : '');
-    setAssigneeId(issue.assigneeId ?? UNASSIGNED);
-  }, [issue]);
+  // Re-seed the form whenever a different issue is opened (adjusting state during render,
+  // the pattern React recommends over an effect that sets state).
+  const [seededFor, setSeededFor] = useState<IssueDto | null>(null);
+  if (issue !== seededFor) {
+    setSeededFor(issue);
+    if (issue) {
+      setTitle(issue.title);
+      setDescription(issue.description ?? '');
+      setIssueType(issue.issueType);
+      setPriority(issue.priority);
+      setPoints(issue.storyPoints != null ? String(issue.storyPoints) : '');
+      setEstimate(issue.estimatedHours != null ? String(issue.estimatedHours) : '');
+      setAssigneeId(issue.assigneeId ?? UNASSIGNED);
+    }
+  }
 
   if (!issue) return null;
 

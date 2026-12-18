@@ -3,10 +3,9 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useAuth, MockRoleName } from "@/hooks/use-auth"
+import { useAuth } from "@/hooks/use-auth"
 import { NavUser } from "@/components/nav-user"
 import { TeamSwitcher } from "@/components/team-switcher"
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { PermissionGate } from "@/components/shared/permission-gate"
 import { cn } from "@/lib/utils"
 import {
@@ -17,7 +16,6 @@ import {
   SidebarRail,
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarGroupContent,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -27,8 +25,6 @@ import {
   FolderKanban,
   CalendarCheck,
   Clock,
-  Sparkles,
-  RefreshCw,
   Timer,
   FileText,
   Calendar,
@@ -43,11 +39,6 @@ import {
   Search,
 } from "lucide-react"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { use, useMemo, useState } from 'react';
+import { useLoader } from '@/hooks/use-loader';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -109,35 +110,22 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('ISSUE_CREATE') || hasPermission('PROJECT_EDIT');
 
-  const [project, setProject] = useState<ProjectDto | null>(null);
-  const [sprints, setSprints] = useState<SprintDto[]>([]);
-  const [issues, setIssues] = useState<IssueDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<IssueDto | null>(null);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickType, setQuickType] = useState<'STORY' | 'TASK' | 'BUG'>('STORY');
   const [creating, setCreating] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const proj = await projectService.getProjectDetailByKey(projectKey);
-      const [sprintList, issueList] = await Promise.all([
-        projectService.getSprints(proj.id),
-        issueService.getIssuesByProject(proj.id),
-      ]);
-      setProject(proj);
-      setSprints(sprintList);
-      setIssues(issueList);
-    } catch {
-      // toast shown by apiFetch
-    } finally {
-      setLoading(false);
-    }
-  }, [projectKey]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { data, loading, reload: load } = useLoader(['backlog', projectKey], async () => {
+    const proj = await projectService.getProjectDetailByKey(projectKey);
+    const [sprintList, issueList] = await Promise.all([
+      projectService.getSprints(proj.id),
+      issueService.getIssuesByProject(proj.id),
+    ]);
+    return { project: proj as ProjectDto, sprints: sprintList as SprintDto[], issues: issueList as IssueDto[] };
+  });
+  const project = data?.project ?? null;
+  const sprints = useMemo(() => data?.sprints ?? [], [data]);
+  const issues = useMemo(() => data?.issues ?? [], [data]);
 
   const openSprints = useMemo(() => sprints.filter((s) => s.status !== 'COMPLETED'), [sprints]);
   const backlogIssues = useMemo(() => issues.filter((i) => !i.sprintId), [issues]);

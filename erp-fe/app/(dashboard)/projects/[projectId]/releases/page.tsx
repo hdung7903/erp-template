@@ -1,6 +1,7 @@
 'use client';
 
-import React, { use, useCallback, useEffect, useState } from 'react';
+import React, { use, useState } from 'react';
+import { useLoader } from '@/hooks/use-loader';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { ClipboardCopy, FileText, Loader2, PackageCheck, Plus, Trash2, X } from 'lucide-react';
@@ -142,29 +143,17 @@ export default function ReleasesPage({ params }: { params: Promise<{ projectId: 
   const { hasPermission } = useAuth();
   const canManage = hasPermission('RELEASE_MANAGE');
 
-  const [project, setProject] = useState<ProjectDto | null>(null);
-  const [releases, setReleases] = useState<ReleaseDto[]>([]);
-  const [issues, setIssues] = useState<IssueDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ version: '', name: '' });
 
-  const load = useCallback(async () => {
-    try {
-      const proj = await projectService.getProjectDetailByKey(projectKey);
-      const [rel, iss] = await Promise.all([releaseService.list(proj.id), issueService.getIssuesByProject(proj.id)]);
-      setProject(proj);
-      setReleases(rel);
-      setIssues(iss);
-    } catch {
-      /* toasted */
-    } finally {
-      setLoading(false);
-    }
-  }, [projectKey]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { data, loading, reload } = useLoader(['releases', projectKey], async () => {
+    const proj = await projectService.getProjectDetailByKey(projectKey);
+    const [rel, iss] = await Promise.all([releaseService.list(proj.id), issueService.getIssuesByProject(proj.id)]);
+    return { project: proj as ProjectDto, releases: rel as ReleaseDto[], issues: iss as IssueDto[] };
+  });
+  const project = data?.project ?? null;
+  const releases = data?.releases ?? [];
+  const issues = data?.issues ?? [];
+  const load = reload;
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();

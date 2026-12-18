@@ -1,7 +1,8 @@
 'use client';
 
+import { format } from 'date-fns';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
-import { useAuth } from '@/hooks/use-auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +10,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarDays, MapPin, Clock, Plus, Users, ShieldAlert, CheckCircle2, Sparkles, Calendar } from 'lucide-react';
+import { CalendarDays, MapPin, Clock, Plus, Users, CheckCircle2, Sparkles, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CalendarEvent {
@@ -36,28 +36,39 @@ interface CalendarEvent {
   participants: number;
 }
 
-import { calendarService, EventDto } from '@/services/calendar';
+import { calendarService } from '@/services/calendar';
+
+interface CalendarEvent {
+  id: string;
+  title: string;
+  type: 'COMPANY_EVENT' | 'PROJECT_MEETING' | 'PERSONAL';
+  room: string;
+  date: string;
+  time: string;
+  participants: number;
+  description?: string;
+}
 
 export default function CalendarPage() {
   const [open, setOpen] = useState(false);
   const [selectedRoomFilter, setSelectedRoomFilter] = useState('ALL');
-  const [currentMonth, setCurrentMonth] = useState('2026-06');
-  const [selectedDate, setSelectedDate] = useState('2026-06-01');
+  const [currentMonth, setCurrentMonth] = useState(() => format(new Date(), 'yyyy-MM'));
+  const [selectedDate, setSelectedDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [upcomingViewMode, setUpcomingViewMode] = useState<'DAY' | 'ALL'>('DAY');
-  const [selectedDetailEvent, setSelectedDetailEvent] = useState<any | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedDetailEvent, setSelectedDetailEvent] = useState<CalendarEvent | null>(null);
+  const [, setIsLoading] = useState(false);
+  const [, setIsSubmitting] = useState(false);
 
   // Form State
   const [title, setTitle] = useState('');
   const [eventType, setEventType] = useState<'COMPANY_EVENT' | 'PROJECT_MEETING' | 'PERSONAL'>('PROJECT_MEETING');
   const [room, setRoom] = useState('Phòng họp A');
-  const [date, setDate] = useState('2026-06-01');
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [time, setTime] = useState('10:00 - 11:00');
   const [participants, setParticipants] = useState('5');
 
   // State for events
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
 
   // Load events from database via API
   const loadEvents = React.useCallback(async () => {
@@ -94,7 +105,7 @@ export default function CalendarPage() {
   }, [currentMonth, selectedRoomFilter]);
 
   // Fetch events when month or room filter changes
-  React.useEffect(() => {
+  useAsyncEffect(() => {
     loadEvents();
   }, [loadEvents]);
 
@@ -128,7 +139,7 @@ export default function CalendarPage() {
       setOpen(false);
       setTitle('');
       loadEvents(); // Reload actual database events
-    } catch (err: any) {
+    } catch (err) {
       // Error is already toasted by apiFetch
     } finally {
       setIsSubmitting(false);

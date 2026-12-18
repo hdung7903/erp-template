@@ -1,5 +1,7 @@
 'use client';
 
+import type { WsChannelMessage, WsDirectMessage } from '@/types/realtime';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useParams } from 'next/navigation';
@@ -11,17 +13,13 @@ import { Badge } from '@/components/ui/badge';
 import {
   Hash,
   Send,
-  Sparkles,
   Paperclip,
   Smile,
-  Circle,
-  Code,
   Search,
   Phone,
   Video,
   Info,
   MoreVertical,
-  ChevronRight,
   Pin,
   Image as ImageIcon,
   Mic,
@@ -83,7 +81,7 @@ export default function ChatPage() {
   const [activeRoomId, setActiveRoomId] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [, setMessagesLoading] = useState(false);
   const [members, setMembers] = useState<ChatMemberDto[]>([]);
 
   const loadRooms = useCallback(async () => {
@@ -91,7 +89,7 @@ export default function ChatPage() {
     try {
       const [channelsData, employeesPage] = await Promise.all([
         chatService.getChannels().catch(() => [] as ChatChannelDto[]),
-        employeeService.getEmployees(undefined, undefined, undefined, 0, 100).catch(() => ({ content: [] }) as any)
+        employeeService.getEmployees(undefined, undefined, undefined, 0, 100).catch(() => ({ content: [] as EmployeeDto[] }))
       ]);
 
       // Map channels to ChatRoom
@@ -136,7 +134,7 @@ export default function ChatPage() {
     }
   }, [user, channelId, userId]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (user) {
       loadRooms();
     }
@@ -178,14 +176,14 @@ export default function ChatPage() {
     }
   }, [user?.id]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     const active = rooms.find(r => r.id === activeRoomId);
     if (active) {
       loadMessages(active.id, active.type);
     }
   }, [activeRoomId, rooms, loadMessages]);
 
-  const onChannelMessage = useCallback((msg: any) => {
+  const onChannelMessage = useCallback((msg: WsChannelMessage) => {
     if (activeRoomId === msg.channelId) {
       const msgTime = new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
         hour: '2-digit',
@@ -229,7 +227,7 @@ export default function ChatPage() {
     );
   }, [activeRoomId, user?.id]);
 
-  const onDirectMessage = useCallback((msg: any) => {
+  const onDirectMessage = useCallback((msg: WsDirectMessage) => {
     const isSelf = msg.senderId === user?.id;
     const targetId = isSelf ? msg.recipientId : msg.senderId;
 
@@ -588,7 +586,7 @@ export default function ChatPage() {
 
         {/* Messages Body Scroll Area */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-zinc-50/50 dark:bg-zinc-950/10">
-          {messages.map((msg, idx) => {
+          {messages.map((msg) => {
             const isSelf = msg.isSelf;
             return (
               <div

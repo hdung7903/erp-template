@@ -47,10 +47,10 @@
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
 
 ### Phase 1 — nợ kỹ thuật FE
-- [ ] Chuyển data fetching sang **TanStack Query** (xóa 25 warning `set-state-in-effect`, cache + retry chuẩn).
-- [ ] Sinh type TS từ OpenAPI (`openapi-typescript`) để thay 53 chỗ `any`; sau đó nâng 2 rule ESLint về `error`.
-- [ ] Tách các page 600–1.500 dòng (`settings`, `tickets`, `employees`, `board`) vào `features/<module>`.
-- [ ] Access token đang ở `localStorage` → cân nhắc refresh token qua cookie httpOnly.
+- [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
+- [x] 53 chỗ `any` đã thay bằng type thật; `npm run gen:api` sinh `types/api.generated.ts` từ OpenAPI (alias `Schemas` trong `types/api.ts`) cho service mới. Service cũ vẫn dùng type viết tay.
+- [~] Tách page lớn: `tickets` đã tách types + meta vào `features/tickets/` (còn 1.200 dòng). Còn: `settings` (1.500), `board`, `employees`, dialog tạo/chi tiết ticket.
+- [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS.
 
 ### Phase 2 — UI lõi dự án
 - [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.

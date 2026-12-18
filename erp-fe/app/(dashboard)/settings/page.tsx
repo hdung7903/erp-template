@@ -1,5 +1,7 @@
 'use client';
 
+import { getErrorMessage } from '@/lib/errors';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from 'next-themes';
@@ -38,13 +40,11 @@ import {
   KeyRound, 
   Grid,
   ShieldAlert,
-  CalendarCheck,
   Building2,
   Clock,
   Globe,
   Mail,
   Lock,
-  UploadCloud,
   Eye,
   EyeOff
 } from 'lucide-react';
@@ -56,7 +56,6 @@ import { settingsService } from '@/services/settings';
 export default function SettingsPage() {
   const { 
     currentRole, 
-    user, 
     roles,
     permissionsList,
     permissions, 
@@ -124,7 +123,7 @@ export default function SettingsPage() {
   const [maxUpload, setMaxUpload] = useState('50');
   const [forceSsl, setForceSsl] = useState(true);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     setMounted(true);
     // Parse query params to set active tab
     if (typeof window !== 'undefined') {
@@ -200,17 +199,17 @@ export default function SettingsPage() {
         if (cfg.force_ssl !== undefined) setForceSsl(cfg.force_ssl === 'true');
       })
       .catch((e) => console.error('Không thể tải cấu hình hệ thống từ máy chủ', e));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [isAdmin]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (permissions) {
       setLocalPermissions(permissions);
     }
   }, [permissions]);
 
   // Load roles, permissions, matrix from API when ROLES tab opens
-  useEffect(() => {
+  useAsyncEffect(() => {
     if (activeTab === 'ROLES' && isAdmin) {
       setIsLoadingRoles(true);
       Promise.all([
@@ -242,8 +241,8 @@ export default function SettingsPage() {
       await rolePermissionService.updateMatrix(localPermissions);
       updatePermissions(localPermissions);
       toast.success('Cập nhật ma trận phân quyền thành công! Tất cả phân hệ đã được áp dụng tức thì.');
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể lưu ma trận phân quyền.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể lưu ma trận phân quyền.');
     } finally {
       setIsSubmitting(false);
     }
@@ -318,8 +317,8 @@ export default function SettingsPage() {
       setIsRoleModalOpen(false);
       // Reload from server to get consistent data
       await fetchRoles();
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể lưu vai trò.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể lưu vai trò.');
     } finally {
       setIsSubmitting(false);
     }
@@ -389,8 +388,8 @@ export default function SettingsPage() {
       }
       setIsPermModalOpen(false);
       await fetchPermissions();
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể lưu quyền hạn.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể lưu quyền hạn.');
     } finally {
       setIsSubmitting(false);
     }
@@ -418,8 +417,8 @@ export default function SettingsPage() {
         // Also refresh matrix to reflect removed permission
         await fetchMatrix();
       }
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi thao tác xóa.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi thao tác xóa.');
     } finally {
       setIsSubmitting(false);
       setConfirmOpen(false);

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useLoader } from '@/hooks/use-loader';
 import { format } from 'date-fns';
 import { Clock, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,26 +27,15 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
   const canLog = hasPermission('WORKLOG_LOG');
   const canManageAll = hasPermission('TIMESHEET_VIEW_ALL');
 
-  const [logs, setLogs] = useState<WorkLogDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [hours, setHours] = useState('1');
   const [workDate, setWorkDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [description, setDescription] = useState('');
 
-  const refresh = useCallback(async () => {
-    try {
-      setLogs(await worklogService.getIssueWorkLogs(issueId));
-    } catch {
-      // toast already shown by apiFetch
-    } finally {
-      setLoading(false);
-    }
-  }, [issueId]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const { data, loading, reload: refresh } = useLoader(['worklogs', issueId], () =>
+    worklogService.getIssueWorkLogs(issueId),
+  );
+  const logs: WorkLogDto[] = useMemo(() => data ?? [], [data]);
 
   const totalHours = logs.reduce((sum, l) => sum + Number(l.hours), 0);
   const estimate = estimatedHours ? Number(estimatedHours) : 0;

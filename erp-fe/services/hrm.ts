@@ -51,7 +51,7 @@ export interface ContractDto {
   startDate: string;
   endDate?: string;
   basicSalary: number;
-  allowances?: any;
+  allowances?: Record<string, string | number>;
   insuranceInfo?: string;
   salaryEffectiveDate: string;
   status: 'ACTIVE' | 'EXPIRED' | 'TERMINATED';

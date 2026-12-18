@@ -3,6 +3,7 @@ import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { StoreProvider } from "@/store/store-provider";
+import { QueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -45,6 +46,7 @@ export default function RootLayout({
         >
           <ErrorBoundary>
             <StoreProvider>
+              <QueryProvider>
               <TooltipProvider>
                 {children}
                 <ApiStatusIndicator />
@@ -55,6 +57,7 @@ export default function RootLayout({
                   theme="dark"
                 />
               </TooltipProvider>
+              </QueryProvider>
             </StoreProvider>
           </ErrorBoundary>
         </ThemeProvider>

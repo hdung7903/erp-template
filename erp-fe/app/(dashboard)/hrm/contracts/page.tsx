@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/use-auth';
+import { getErrorMessage } from '@/lib/errors';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,7 +13,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -24,12 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { FileText, Plus, AlertTriangle, Calendar, CreditCard, Shield, Send, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, AlertTriangle, Send, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { contractService, employeeService, ContractDto } from '@/services/hrm';
 
 export default function ContractsPage() {
-  const { hasPermission } = useAuth();
   
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'EXPIRING' | 'EXPIRED'>('ALL');
@@ -47,7 +46,7 @@ export default function ContractsPage() {
   // Backend States
   const [contracts, setContracts] = useState<ContractDto[]>([]);
   const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -56,18 +55,18 @@ export default function ContractsPage() {
       setLoading(true);
       const res = await contractService.getContracts();
       setContracts(res || []);
-    } catch (error: any) {
-      toast.error(error.message || 'Không thể tải danh sách hợp đồng.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Không thể tải danh sách hợp đồng.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     fetchContracts();
   }, []);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     const fetchEmployeesList = async () => {
       try {
         const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
@@ -190,8 +189,8 @@ export default function ContractsPage() {
       setErrors({});
       
       fetchContracts();
-    } catch (error: any) {
-      toast.error(error.message || 'Lỗi ký kết hợp đồng.');
+    } catch (error) {
+      toast.error(getErrorMessage(error) || 'Lỗi ký kết hợp đồng.');
     } finally {
       setIsSubmitting(false);
     }

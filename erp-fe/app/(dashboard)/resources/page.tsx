@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { addWeeks, format, startOfWeek } from 'date-fns';
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +19,6 @@ import {
   resourceService,
   type AllocationDto,
   type UtilizationCell,
-  type UtilizationDto,
 } from '@/services/resource';
 
 const ISO = 'yyyy-MM-dd';
@@ -34,21 +34,10 @@ function cellClass(cell: UtilizationCell) {
 }
 
 function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onNext: () => void }) {
-  const [data, setData] = useState<UtilizationDto | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    resourceService
-      .getUtilization(format(from, ISO), WEEKS)
-      .then((d) => !cancelled && setData(d))
-      .catch(() => !cancelled && setData(null))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [from]);
+  const { data = null, isFetching: loading } = useQuery({
+    queryKey: ['utilization', format(from, ISO), WEEKS],
+    queryFn: () => resourceService.getUtilization(format(from, ISO), WEEKS),
+  });
 
   const overbookedCount = data?.rows.filter((r) => r.cells.some((c) => c.overbooked)).length ?? 0;
 

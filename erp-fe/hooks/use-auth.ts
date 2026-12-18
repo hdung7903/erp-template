@@ -21,8 +21,7 @@ import {
   clearRequirePasswordChange as authClearRequirePasswordChange,
   MockRoleName,
 } from '@/store/auth-slice';
-import { User, Role, Permission } from '@/types/user';
-import { setSessionCookie, clearSessionCookie } from '@/lib/session';
+import { clearSessionCookie } from '@/lib/session';
 
 export type { MockRoleName };
 

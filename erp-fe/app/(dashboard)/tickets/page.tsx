@@ -1,10 +1,11 @@
 'use client';
 
+import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,393 +28,27 @@ import {
   Ticket as TicketIcon,
   Plus,
   Search,
-  Filter,
   Clock,
   CheckCircle2,
-  AlertCircle,
-  XCircle,
-  User,
   MessageSquare,
   Send,
-  ChevronRight,
   UserCheck,
   Paperclip,
-  Eye,
-  EyeOff,
   Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
 import { employeeService } from '@/services/hrm';
-import { ticketService, TicketDto } from '@/services/ticket';
+import { ticketService, type CreateTicketRequest, type TicketDto } from '@/services/ticket';
+import type { TimelineEvent, Ticket } from '@/features/tickets/types';
+import { categoryMeta, priorityMeta, statusMeta } from '@/features/tickets/meta';
 import { ConvertTicketPanel } from '@/features/tickets/convert-ticket-panel';
 
 // ==========================================
 // INTERFACES DEFINITIONS
 // ==========================================
-interface Comment {
-  id: string;
-  senderName: string;
-  senderAvatar?: string;
-  senderRole: string;
-  content: string;
-  createdAt: string;
-}
-
-interface TimelineEvent {
-  id: string;
-  title: string;
-  description: string;
-  time: string;
-  status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
-}
-
-interface Ticket {
-  id: string;
-  title: string;
-  category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER' | 'CLIENT_REQUEST';
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-  status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
-  description: string;
-  creatorName: string;
-  creatorAvatar?: string;
-  creatorRole: string;
-  creatorEmail: string;
-  assigneeName?: string;
-  assigneeAvatar?: string;
-  createdAt: string;
-  comments: Comment[];
-  timeline: TimelineEvent[];
-  
-  // Account request details
-  accountAction?: 'CREATE' | 'LOCK';
-  targetFullName?: string;
-  targetEmail?: string;
-  targetRole?: string;
-  targetSystemRole?: string;
-  targetLevel?: string;
-  targetUserId?: string;
-  fileUrl?: string;
-  fileName?: string;
-  issueId?: string;
-  issueKey?: string;
-}
-
-const INITIAL_TICKETS: Ticket[] = [
-  {
-    id: "TCK-8901",
-    title: "Yêu cầu cấp tài khoản mới cho Junior Frontend Developer",
-    category: "ACCOUNT_REQUEST",
-    priority: "MEDIUM",
-    status: "NEW",
-    description: "Nhân sự mới Nguyễn Hoàng Nam đã hoàn thành ký hợp đồng thử việc. Đề nghị cấp tài khoản ERP để nhân viên bắt đầu onboard dự án. Đã đính kèm thông tin vai trò hệ thống và cấp bậc bên dưới.",
-    creatorName: "Trần Thị Bích",
-    creatorAvatar: undefined,
-    creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@hdung7903.id.vn",
-    createdAt: "2026-05-30T08:00:00Z",
-    comments: [],
-    timeline: [
-      {
-        id: "tl-ac-1",
-        title: "Khởi tạo yêu cầu tài khoản",
-        description: "Yêu cầu cấp tài khoản nhân viên mới đã được gửi lên hệ thống.",
-        time: "2026-05-30T08:00:00Z",
-        status: "NEW"
-      }
-    ],
-    accountAction: "CREATE",
-    targetFullName: "Nguyễn Hoàng Nam",
-    targetEmail: "nam.nguyen@hdung7903.id.vn",
-    targetRole: "Frontend Developer",
-    targetSystemRole: "DEVELOPER",
-    targetLevel: "Junior Developer"
-  },
-  {
-    id: "TCK-8902",
-    title: "Yêu cầu khóa tài khoản của nhân viên Lê Hoàng Hải",
-    category: "ACCOUNT_REQUEST",
-    priority: "HIGH",
-    status: "NEW",
-    description: "Nhân sự Lê Hoàng Hải thuộc phòng QA đã chính thức chấm dứt hợp đồng lao động và bàn giao công việc từ ngày hôm nay. Đề nghị Admin thực hiện khóa tài khoản truy cập hệ thống ERP để bảo mật thông tin nội bộ.",
-    creatorName: "Trần Thị Bích",
-    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@hdung7903.id.vn",
-    createdAt: "2026-05-30T08:10:00Z",
-    comments: [],
-    timeline: [
-      {
-        id: "tl-ac-2",
-        title: "Khởi tạo yêu cầu khóa tài khoản",
-        description: "Yêu cầu khóa quyền truy cập của nhân viên Lê Hoàng Hải đã được HR gửi lên.",
-        time: "2026-05-30T08:10:00Z",
-        status: "NEW"
-      }
-    ],
-    accountAction: "LOCK",
-    targetUserId: "EMP-004",
-    targetFullName: "Lê Hoàng Hải"
-  },
-  {
-    id: "TCK-8921",
-    title: "Màn hình Dell U2419H bị sọc xanh dọc màn hình",
-    category: "HARDWARE",
-    priority: "HIGH",
-    status: "NEW",
-    description: "Sáng nay khi bật máy tính lên làm việc, tôi phát hiện màn hình Dell U2419H (màn phụ số 2) xuất hiện một đường kẻ sọc màu xanh lá cây chạy dọc màn hình từ trên xuống dưới. Đã thử cắm lại dây HDMI và đổi cổng nhưng lỗi kẻ sọc vẫn xuất hiện. Đề nghị bộ phận IT qua kiểm tra và đổi màn hình thay thế để tôi kịp làm dự án.",
-    creatorName: "Nguyễn Văn Hùng",
-    creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@hdung7903.id.vn",
-    createdAt: "2026-05-29T08:15:00Z",
-    comments: [],
-    timeline: [
-      {
-        id: "tl-1",
-        title: "Khởi tạo yêu cầu",
-        description: "Yêu cầu hỗ trợ đã được gửi thành công lên hệ thống.",
-        time: "2026-05-29T08:15:00Z",
-        status: "NEW"
-      }
-    ]
-  },
-  {
-    id: "TCK-8812",
-    title: "Yêu cầu cài đặt bản quyền Docker Desktop Enterprise",
-    category: "SOFTWARE",
-    priority: "MEDIUM",
-    status: "IN_PROGRESS",
-    description: "Để chuẩn bị môi trường chạy thử nghiệm hệ thống ERP Dockerized cục bộ, tôi cần cài đặt Docker Desktop Enterprise bản quyền. Hiện máy tính Windows 11 của tôi chưa có cấu hình WSL2 và Docker. Nhờ IT hỗ trợ phân bổ bản quyền và cài đặt giúp.",
-    creatorName: "Trần Thị Bích",
-    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    creatorRole: "DEVELOPER",
-    creatorEmail: "bich.tran@hdung7903.id.vn",
-    assigneeName: "Phạm Văn Minh",
-    assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-    createdAt: "2026-05-28T09:30:00Z",
-    comments: [
-      {
-        id: "c-1",
-        senderName: "Phạm Văn Minh",
-        senderAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-        senderRole: "SUPPORT SPECIALIST",
-        content: "Chào chị Bích, tôi đã tiếp nhận yêu cầu. Chiều nay tầm 14:00 tôi sẽ Ultraview qua máy chị để cấu hình và kích hoạt bản quyền Docker Enterprise nhé.",
-        createdAt: "2026-05-28T10:15:00Z"
-      },
-      {
-        id: "c-2",
-        senderName: "Trần Thị Bích",
-        senderAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-        senderRole: "DEVELOPER",
-        content: "Vâng ok Minh nhé, 14:00 mình sẽ mở Ultraview đợi bạn.",
-        createdAt: "2026-05-28T10:30:00Z"
-      }
-    ],
-    timeline: [
-      {
-        id: "tl-2",
-        title: "Khởi tạo yêu cầu",
-        description: "Yêu cầu đã được gửi thành công lên hệ thống.",
-        time: "2026-05-28T09:30:00Z",
-        status: "NEW"
-      },
-      {
-        id: "tl-3",
-        title: "Người phụ trách tiếp nhận",
-        description: "Chuyên viên hỗ trợ Phạm Văn Minh đã tiếp nhận yêu cầu và chuyển trạng thái sang Đang xử lý.",
-        time: "2026-05-28T10:15:00Z",
-        status: "IN_PROGRESS"
-      }
-    ]
-  },
-  {
-    id: "TCK-8754",
-    title: "Cấp quyền truy cập hệ quản trị CSDL Staging PostgreSQL",
-    category: "ACCESS_REQUEST",
-    priority: "URGENT",
-    status: "RESOLVED",
-    description: "Tôi cần quyền truy cập SELECT và UPDATE trên Database Staging của phân hệ HRM (`pg_staging_hrm`) để thực hiện kiểm thử import dữ liệu nhân viên mới. IP văn phòng của tôi hiện tại là 192.168.1.12. Mong IT cấp tài khoản kết nối và mở firewall port 5432.",
-    creatorName: "Lê Tuấn Anh",
-    creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    creatorRole: "DEVELOPER",
-    creatorEmail: "anh.le@hdung7903.id.vn",
-    assigneeName: "Nguyễn Hoàng Nam",
-    assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    createdAt: "2026-05-27T14:00:00Z",
-    comments: [
-      {
-        id: "c-3",
-        senderName: "Nguyễn Hoàng Nam",
-        senderAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-        senderRole: "SYSTEM ADMIN",
-        content: "Đã tạo tài khoản read-write `dev_tuananh` và gán quyền truy cập Database Staging HRM. Đồng thời đã mở cổng firewall port 5432 cho IP văn phòng 192.168.1.12. Bạn có thể kết nối thử xem được chưa nhé.",
-        createdAt: "2026-05-27T16:00:00Z"
-      },
-      {
-        id: "c-4",
-        senderName: "Lê Tuấn Anh",
-        senderAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-        senderRole: "DEVELOPER",
-        content: "Cảm ơn IT nhé, tôi đã kết nối DBeaver thành công rồi. Chúc các bạn một ngày tốt lành.",
-        createdAt: "2026-05-27T16:15:00Z"
-      }
-    ],
-    timeline: [
-      {
-        id: "tl-4",
-        title: "Khởi tạo yêu cầu",
-        description: "Yêu cầu cấp quyền truy cập khẩn cấp đã được gửi.",
-        time: "2026-05-27T14:00:00Z",
-        status: "NEW"
-      },
-      {
-        id: "tl-5",
-        title: "Tiếp nhận yêu cầu",
-        description: "Admin Nguyễn Hoàng Nam tiếp nhận phân công và tiến hành cấu hình xử lý.",
-        time: "2026-05-27T14:30:00Z",
-        status: "IN_PROGRESS"
-      },
-      {
-        id: "tl-6",
-        title: "Đã xử lý thành công",
-        description: "CSDL đã được cấp quyền, tài khoản kích hoạt và firewall mở. Trạng thái chuyển sang Đã giải quyết.",
-        time: "2026-05-27T16:00:00Z",
-        status: "RESOLVED"
-      }
-    ]
-  },
-  {
-    id: "TCK-8601",
-    title: "Đăng ký cấp bổ sung chuột không dây Logitech Silent",
-    category: "EQUIPMENT",
-    priority: "LOW",
-    status: "CLOSED",
-    description: "Hiện chuột có dây cũ đi kèm bộ PC văn phòng của tôi đã bị hỏng nút cuộn (scroll wheel), làm chậm tiến độ nhập liệu hồ sơ nhân sự mới. Tôi xin đăng ký cấp bổ sung 01 chuột không dây Logitech Silent để làm việc tiện lợi và không phát tiếng ồn trong phòng hành chính.",
-    creatorName: "Hoàng Thanh Tâm",
-    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    creatorRole: "HR_SPECIALIST",
-    creatorEmail: "tam.hoang@hdung7903.id.vn",
-    assigneeName: "Phạm Văn Minh",
-    assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-    createdAt: "2026-05-26T08:30:00Z",
-    comments: [
-      {
-        id: "c-5",
-        senderName: "Phạm Văn Minh",
-        senderAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-        senderRole: "SUPPORT SPECIALIST",
-        content: "Chuột Logitech M330 Silent màu đen đã được bàn giao cho chị Tâm tại phòng Nhân sự lúc 10:30 sáng nay. Chị kiểm tra và ký nhận phiếu giao thiết bị nhé.",
-        createdAt: "2026-05-26T11:00:00Z"
-      },
-      {
-        id: "c-6",
-        senderName: "Hoàng Thanh Tâm",
-        senderAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-        senderRole: "HR_SPECIALIST",
-        content: "Đã nhận chuột và dùng thử rất êm, cảm ơn bộ phận IT nhiều.",
-        createdAt: "2026-05-26T11:15:00Z"
-      }
-    ],
-    timeline: [
-      {
-        id: "tl-7",
-        title: "Đăng ký thiết bị",
-        description: "Yêu cầu đăng ký cấp thiết bị chuột không dây.",
-        time: "2026-05-26T08:30:00Z",
-        status: "NEW"
-      },
-      {
-        id: "tl-8",
-        title: "Bàn giao thiết bị",
-        description: "Đã chuẩn bị kho và bàn giao trực tiếp tại bàn làm việc.",
-        time: "2026-05-26T10:30:00Z",
-        status: "RESOLVED"
-      },
-      {
-        id: "tl-9",
-        title: "Đã đóng yêu cầu",
-        description: "Nhân viên xác nhận hoạt động ổn định và ký biên bản. Đóng ticket.",
-        time: "2026-05-26T11:20:00Z",
-        status: "CLOSED"
-      }
-    ]
-  },
-  {
-    id: "TCK-8544",
-    title: "Sóng mạng Wifi văn phòng 'hdung7903_5G' chập chờn mất kết nối",
-    category: "OTHER",
-    priority: "HIGH",
-    status: "NEW",
-    description: "Khu vực bàn làm việc của phòng Phát triển (dọc cửa sổ hướng Đông) sóng wifi hdung7903_5G bắt rất chập chờn, thường xuyên bị rớt kết nối đột ngột gây gián đoạn các buổi họp online Daily Standup. Điện thoại và laptop cá nhân đều gặp hiện tượng tương tự. Nhờ IT kiểm tra lại bộ phát Access Point ở góc cột.",
-    creatorName: "Nguyễn Văn Hùng",
-    creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@hdung7903.id.vn",
-    createdAt: "2026-05-29T09:00:00Z",
-    comments: [],
-    timeline: [
-      {
-        id: "tl-10",
-        title: "Khởi tạo yêu cầu hỗ trợ",
-        description: "Gửi báo cáo lỗi chập chờn sóng Wifi khu vực.",
-        time: "2026-05-29T09:00:00Z",
-        status: "NEW"
-      }
-    ]
-  },
-  {
-    id: "TCK-8411",
-    title: "VPN kết nối mạng nội bộ bị ngắt kết nối (Disconnection) liên tục",
-    category: "SOFTWARE",
-    priority: "HIGH",
-    status: "IN_PROGRESS",
-    description: "Khi tôi làm việc từ xa (Work from home) kết nối qua OpenVPN của công ty, cứ khoảng 15 phút lại bị ngắt kết nối một lần và báo lỗi TLS Key Negotiation Timeout. Điều này khiến tôi không thể push code hoặc kết nối SSH vào server dev một cách ổn định.",
-    creatorName: "Phạm Văn Minh",
-    creatorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-    creatorRole: "DEVELOPER",
-    creatorEmail: "minh.pham@hdung7903.id.vn",
-    assigneeName: "Nguyễn Hoàng Nam",
-    assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    createdAt: "2026-05-28T16:45:00Z",
-    comments: [],
-    timeline: [
-      {
-        id: "tl-11",
-        title: "Khởi tạo yêu cầu",
-        description: "Yêu cầu xử lý lỗi phần mềm VPN VPN Connect.",
-        time: "2026-05-28T16:45:00Z",
-        status: "NEW"
-      },
-      {
-        id: "tl-12",
-        title: "Đang kiểm tra logs VPN",
-        description: "IT Admin kiểm tra Logs trên VPN Gateway, nghi ngờ do cấu hình Keepalive timeout quá ngắn.",
-        time: "2026-05-29T08:30:00Z",
-        status: "IN_PROGRESS"
-      }
-    ]
-  }
-];
-
-const LEVEL_MAPPING: Record<string, string> = {
-  'Director': 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  'HR Manager': 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-  'Technical Leader': 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-  'Middle Developer': 'dddddddd-dddd-dddd-dddd-dddddddddddd',
-  'Junior Developer': 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
-  'Intern': 'ffffffff-ffff-ffff-ffff-ffffffffffff'
-};
-
-const DEPT_MAPPING: Record<string, string> = {
-  'HR_MANAGER': '33333333-3333-3333-3333-333333333333',
-  'ADMIN': '11111111-1111-1111-1111-111111111111',
-  'PROJECT_MANAGER': '22222222-2222-2222-2222-222222222222',
-  'DEVELOPER': '22222222-2222-2222-2222-222222222222'
-};
-
 export default function TicketsPage() {
-  const { currentRole, user } = useAuth();
+  const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
   // 1. STATE DEFINITIONS
@@ -461,10 +96,10 @@ export default function TicketsPage() {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const [totalTicketsCount, setTotalTicketsCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
 
   // Helper mapper to convert backend DTO to frontend Ticket format
-  const mapDtoToTicket = (dto: any): Ticket => {
+  const mapDtoToTicket = (dto: TicketDto): Ticket => {
     return {
       id: dto.id,
       title: dto.title,
@@ -490,7 +125,7 @@ export default function TicketsPage() {
       fileName: dto.fileName || undefined,
       issueId: dto.issueId || undefined,
       issueKey: dto.issueKey || undefined,
-      comments: (dto.comments || []).map((c: any) => ({
+      comments: (dto.comments || []).map((c) => ({
         id: c.id,
         senderName: c.senderName,
         senderAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
@@ -498,12 +133,12 @@ export default function TicketsPage() {
         content: c.content,
         createdAt: c.createdAt
       })),
-      timeline: (dto.timeline || []).map((t: any) => ({
+      timeline: (dto.timeline || []).map((t) => ({
         id: t.id,
         title: t.title,
         description: t.description || '',
         time: t.createdAt,
-        status: t.status
+        status: t.status as TimelineEvent['status']
       }))
     };
   };
@@ -528,7 +163,7 @@ export default function TicketsPage() {
     }
   }, [categoryFilter, currentPage, pageSize]);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     loadTickets();
   }, [loadTickets]);
 
@@ -627,7 +262,7 @@ export default function TicketsPage() {
     try {
       setIsSubmitting(true);
       
-      const payload: any = {
+      const payload: CreateTicketRequest = {
         title,
         description: desc,
         category: newCategory,
@@ -751,7 +386,7 @@ export default function TicketsPage() {
       setSelectedTicket(mapDtoToTicket(res));
       toast.success('Duyệt ticket và kích hoạt luồng tự động hóa thành công!');
       loadTickets();
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
     } finally {
       setIsSubmitting(false);
@@ -776,30 +411,6 @@ export default function TicketsPage() {
   };
 
   const stats = getTicketStats();
-
-  const categoryMeta = {
-    HARDWARE: { label: 'Phần cứng', color: 'bg-rose-500/15 border-rose-500/35 text-rose-400 dark:bg-rose-950/40' },
-    SOFTWARE: { label: 'Phần mềm', color: 'bg-indigo-500/15 border-indigo-500/35 text-indigo-400 dark:bg-indigo-950/40' },
-    ACCESS_REQUEST: { label: 'Quyền truy cập', color: 'bg-violet-500/15 border-violet-500/35 text-violet-400 dark:bg-violet-950/40' },
-    ACCOUNT_REQUEST: { label: 'Tài khoản & Phân quyền', color: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 dark:bg-emerald-950/40' },
-    EQUIPMENT: { label: 'Thiết bị văn phòng', color: 'bg-amber-500/15 border-amber-500/35 text-amber-400 dark:bg-amber-950/40' },
-    CLIENT_REQUEST: { label: 'Service desk (Khách hàng)', color: 'bg-sky-500/15 border-sky-500/35 text-sky-400 dark:bg-sky-950/40' },
-    OTHER: { label: 'Yêu cầu khác', color: 'bg-zinc-500/15 border-zinc-500/35 text-zinc-400 dark:bg-zinc-950/40' },
-  };
-
-  const priorityMeta = {
-    LOW: { label: 'Thấp', color: 'bg-zinc-900/50 text-zinc-400 border-zinc-800/80' },
-    MEDIUM: { label: 'Trung bình', color: 'bg-blue-950/30 text-blue-400 border-blue-900/50' },
-    HIGH: { label: 'Cao', color: 'bg-amber-950/40 text-amber-400 border-amber-900/50' },
-    URGENT: { label: 'Khẩn cấp', color: 'bg-rose-950/50 text-rose-400 border-rose-900/50 animate-pulse' },
-  };
-
-  const statusMeta = {
-    NEW: { label: 'Mới tiếp nhận', color: 'bg-blue-500/10 border-blue-500/30 text-blue-400', icon: <AlertCircle className="h-3.5 w-3.5" /> },
-    IN_PROGRESS: { label: 'Đang xử lý', color: 'bg-amber-500/10 border-amber-500/30 text-amber-400', icon: <Clock className="h-3.5 w-3.5" /> },
-    RESOLVED: { label: 'Đã giải quyết', color: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
-    CLOSED: { label: 'Đã đóng', color: 'bg-zinc-500/10 border-zinc-500/30 text-zinc-400', icon: <XCircle className="h-3.5 w-3.5" /> },
-  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
@@ -959,6 +570,7 @@ export default function TicketsPage() {
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied avatar/attachment URLs */}
                           <img 
                             src={ticket.creatorAvatar} 
                             alt={ticket.creatorName} 
@@ -984,6 +596,7 @@ export default function TicketsPage() {
                       <td className="py-4 px-4">
                         {ticket.assigneeName ? (
                           <div className="flex items-center gap-1.5">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied avatar/attachment URLs */}
                             <img 
                               src={ticket.assigneeAvatar} 
                               alt={ticket.assigneeName} 
@@ -1064,7 +677,7 @@ export default function TicketsPage() {
                   <Label htmlFor="tCategory" className="text-xs font-semibold text-zinc-300">Phân loại yêu cầu</Label>
                   <Select 
                     value={newCategory} 
-                    onValueChange={(val: any) => setNewCategory(val)}
+                    onValueChange={(val) => setNewCategory(val as typeof newCategory)}
                   >
                     <SelectTrigger id="tCategory" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
@@ -1084,7 +697,7 @@ export default function TicketsPage() {
                   <Label htmlFor="tPriority" className="text-xs font-semibold text-zinc-300">Độ ưu tiên</Label>
                   <Select 
                     value={newPriority} 
-                    onValueChange={(val: any) => setNewPriority(val)}
+                    onValueChange={(val) => setNewPriority(val as typeof newPriority)}
                   >
                     <SelectTrigger id="tPriority" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
@@ -1336,8 +949,7 @@ export default function TicketsPage() {
                     <ConvertTicketPanel
                       ticket={selectedTicket}
                       onConverted={(updated) => {
-                        const next = mapDtoToTicket({ ...updated, comments: selectedTicket.comments, timeline: selectedTicket.timeline });
-                        setSelectedTicket({ ...selectedTicket, status: next.status, issueId: next.issueId, issueKey: next.issueKey });
+                        setSelectedTicket({ ...selectedTicket, status: updated.status, issueId: updated.issueId, issueKey: updated.issueKey });
                         void loadTickets();
                       }}
                     />
@@ -1425,6 +1037,7 @@ export default function TicketsPage() {
                           const isSupport = comment.senderRole === 'IT SUPPORT' || comment.senderRole === 'IT SYSTEM ADMIN' || comment.senderRole === 'ADMIN';
                           return (
                             <div key={comment.id} className="flex gap-3 items-start text-xs animate-in fade-in slide-in-from-bottom-2 duration-200">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied avatar/attachment URLs */}
                               <img 
                                 src={comment.senderAvatar} 
                                 alt={comment.senderName} 
@@ -1488,7 +1101,7 @@ export default function TicketsPage() {
                         {isAdmin && (
                           <Select 
                             value={selectedTicket.status} 
-                            onValueChange={(val: any) => handleUpdateStatus(val)}
+                            onValueChange={(val) => handleUpdateStatus(val as Ticket['status'])}
                             disabled={isSubmitting}
                           >
                             <SelectTrigger className="h-7.5 text-[10px] w-28 rounded-lg border-zinc-800 dark:bg-zinc-950">
@@ -1510,6 +1123,7 @@ export default function TicketsPage() {
                       <div className="flex items-center justify-between flex-wrap gap-2.5">
                         {selectedTicket.assigneeName ? (
                           <div className="flex items-center gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied avatar/attachment URLs */}
                             <img 
                               src={selectedTicket.assigneeAvatar} 
                               alt={selectedTicket.assigneeName} 

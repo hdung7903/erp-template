@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useAsyncEffect } from '@/hooks/use-async-effect';
+import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { StatCard } from '@/components/shared/stat-card';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,7 @@ export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
-  useEffect(() => {
+  useAsyncEffect(() => {
     setMounted(true);
     apiFetch<DashboardSummary>('/api/v1/dashboard/summary', { showErrorToast: false })
       .then(setSummary)

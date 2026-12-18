@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -38,15 +38,14 @@ export function DataTable<T>({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
 
-  // Reset to first page when search query changes
-  useEffect(() => {
+  // Reset to the first page when the search query or the record count changes
+  // (adjusting state during render instead of in an effect).
+  const [pageKey, setPageKey] = useState(`${searchQuery}|${data.length}`);
+  const currentKey = `${searchQuery}|${data.length}`;
+  if (pageKey !== currentKey) {
+    setPageKey(currentKey);
     setCurrentPage(1);
-  }, [searchQuery]);
-
-  // Reset to first page when total records size changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [data.length]);
+  }
 
   // Filter data
   const filteredData = searchKey && searchQuery

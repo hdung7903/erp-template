@@ -17,14 +17,44 @@ public class AuthController {
 
     private final AuthService authService;
 
+    static final String REFRESH_COOKIE = "erp_refresh";
+    private static final String REFRESH_COOKIE_PATH = "/api/v1/auth";
+
+    private final com.hdung7903.erp.shared.security.JwtTokenProvider jwtTokenProvider;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.cookie-secure:true}")
+    private boolean cookieSecure;
+
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.authenticateUser(request));
+        return withRefreshCookie(authService.authenticateUser(request));
     }
 
+    /**
+     * The refresh token lives in an HttpOnly cookie so scripts (and any XSS) can never read it.
+     * A body token is still accepted for non-browser clients.
+     */
     @PostMapping("/refresh-token")
-    public ResponseEntity<LoginResponse> refreshToken(@Valid @RequestBody TokenRefreshRequest request) {
-        return ResponseEntity.ok(authService.refreshToken(request));
+    public ResponseEntity<LoginResponse> refreshToken(
+            @RequestBody(required = false) TokenRefreshRequest body,
+            @CookieValue(name = REFRESH_COOKIE, required = false) String cookieToken) {
+        String token = cookieToken != null && !cookieToken.isBlank() ? cookieToken
+                : body != null ? body.getRefreshToken() : null;
+        if (token == null || token.isBlank()) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Thiếu refresh token");
+        }
+        TokenRefreshRequest request = new TokenRefreshRequest();
+        request.setRefreshToken(token);
+        return withRefreshCookie(authService.refreshToken(request));
+    }
+
+    private ResponseEntity<LoginResponse> withRefreshCookie(LoginResponse response) {
+        org.springframework.http.ResponseCookie cookie = org.springframework.http.ResponseCookie
+                .from(REFRESH_COOKIE, response.getRefreshToken())
+                .httpOnly(true).secure(cookieSecure).sameSite("Lax").path(REFRESH_COOKIE_PATH)
+                .maxAge(java.time.Duration.ofMillis(jwtTokenProvider.getRefreshExpirationMs())).build();
+        response.setRefreshToken(null);
+        return ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString()).body(response);
     }
 
     @PostMapping("/logout")
@@ -32,7 +62,11 @@ public class AuthController {
         if (authentication != null) {
             authService.logout(authentication.getName());
         }
-        return ResponseEntity.ok(Map.of("message", "Đăng xuất thành công"));
+        org.springframework.http.ResponseCookie cleared = org.springframework.http.ResponseCookie
+                .from(REFRESH_COOKIE, "").httpOnly(true).secure(cookieSecure).sameSite("Lax")
+                .path(REFRESH_COOKIE_PATH).maxAge(0).build();
+        return ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE, cleared.toString())
+                .body(Map.of("message", "Đăng xuất thành công"));
     }
 
     @PostMapping("/change-password")

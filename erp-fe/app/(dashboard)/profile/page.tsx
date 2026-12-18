@@ -8,9 +8,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { User, Phone, Mail, Building, Briefcase, Calendar, Shield, CreditCard, Lock, Save, KeyRound } from 'lucide-react';
+import { Mail, Briefcase, Calendar, Shield, Lock, Save, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
+
+interface MeProfile {
+  fullName?: string;
+  phoneNumber?: string;
+  bankAccount?: string;
+  identityNumber?: string;
+  joinDate?: string;
+}
 
 export default function ProfilePage() {
   const { user, currentRole } = useAuth();
@@ -31,7 +39,7 @@ export default function ProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   useEffect(() => {
-    apiFetch<any>('/api/v1/auth/me', { showErrorToast: false })
+    apiFetch<MeProfile>('/api/v1/auth/me', { showErrorToast: false })
       .then((p) => {
         if (!p) return;
         setFullName(p.fullName || '');

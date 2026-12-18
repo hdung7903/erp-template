@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Loader2, Search } from 'lucide-react';
 
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { issueService, type IssueSearchResult } from '@/services/issue';
+import { issueService } from '@/services/issue';
 import { projectService, type ProjectDto } from '@/services/project';
 
 const STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'];
@@ -28,34 +29,31 @@ function useDebounced<T>(value: T, ms: number) {
 }
 
 export default function IssueSearchPage() {
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() =>
+    typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('q') ?? ''),
+  );
   const [projectId, setProjectId] = useState('');
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const [priority, setPriority] = useState('');
-  const [page, setPage] = useState(0);
-  const [result, setResult] = useState<IssueSearchResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [pageState, setPageState] = useState({ key: '', page: 0 });
   const debouncedQ = useDebounced(q, 300);
 
-  useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get('q');
-    if (initial) setQ(initial);
-  }, []);
+  // Any filter change resets paging; derive it from the filter key instead of an effect.
+  const filterKey = [debouncedQ, projectId, status, type, priority].join('|');
+  const page = pageState.key === filterKey ? pageState.page : 0;
+  const setPage = (update: (p: number) => number) =>
+    setPageState({ key: filterKey, page: update(page) });
 
-  useEffect(() => {
-    projectService.getProjects(0, 100).then((r) => setProjects(r.content)).catch(() => {});
-  }, []);
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects', 'all'],
+    queryFn: async () => (await projectService.getProjects(0, 100)).content as ProjectDto[],
+  });
 
-  // Any filter change goes back to the first page.
-  useEffect(() => setPage(0), [debouncedQ, projectId, status, type, priority]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    issueService
-      .searchIssues({
+  const { data: result = null, isFetching: loading } = useQuery({
+    queryKey: ['issues', 'search', filterKey, page],
+    queryFn: () =>
+      issueService.searchIssues({
         q: debouncedQ || undefined,
         projectId: projectId || undefined,
         status: status || undefined,
@@ -63,14 +61,9 @@ export default function IssueSearchPage() {
         priority: priority || undefined,
         page,
         size: PAGE_SIZE,
-      })
-      .then((r) => !cancelled && setResult(r))
-      .catch(() => {})
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ, projectId, status, type, priority, page]);
+      }),
+    placeholderData: keepPreviousData,
+  });
 
   const select = (value: string, set: (v: string) => void, label: string, options: string[]) => (
     <NativeSelect value={value} onChange={(e) => set(e.target.value)} aria-label={label}>

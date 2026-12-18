@@ -7,9 +7,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Sparkles, Lock, Mail, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { setSessionCookie } from '@/lib/session';
+
+const SHOW_DEMO_LOGIN = process.env.NEXT_PUBLIC_DEMO_LOGIN !== 'false';
+const DEMO_ACCOUNTS = [
+  { label: 'Admin', email: 'admin@hdung7903.id.vn' },
+  { label: 'Project Manager', email: 'pm@hdung7903.id.vn' },
+  { label: 'Developer', email: 'dev@hdung7903.id.vn' },
+  { label: 'HR', email: 'hr@hdung7903.id.vn' },
+];
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -125,6 +133,28 @@ export default function LoginPage() {
               {isLoading ? 'Đang xác thực...' : 'Đăng nhập'} <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
+
+          {SHOW_DEMO_LOGIN && (
+            <div className="mt-5 space-y-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <p className="text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                Dùng thử nhanh (tài khoản demo)
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {DEMO_ACCOUNTS.map((a) => (
+                  <Button
+                    key={a.email}
+                    type="button"
+                    variant="outline"
+                    disabled={isLoading}
+                    onClick={() => handleQuickLogin(a.email)}
+                    className="h-9 rounded-xl text-xs font-semibold"
+                  >
+                    {a.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </CardContent>
         
         <CardFooter className="bg-zinc-50 border-t border-zinc-100 py-4 text-center justify-center dark:bg-zinc-900/30 dark:border-zinc-800">

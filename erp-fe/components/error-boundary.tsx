@@ -69,6 +69,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 Tải lại trang
               </Button>
               <Button
+                // Hard navigation on purpose: leaves the crashed React tree behind
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 onClick={() => window.location.href = '/'}
                 variant="outline"
                 className="rounded-xl border-zinc-300 dark:border-zinc-700"
