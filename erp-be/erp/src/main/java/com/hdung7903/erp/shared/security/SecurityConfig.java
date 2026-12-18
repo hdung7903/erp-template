@@ -82,6 +82,7 @@ public class SecurityConfig {
                         "/api/v1/auth/reset-password").permitAll()
                     // Attachments are stored under random UUID names and embedded via <img>/<a>
                     .requestMatchers("/api/v1/tickets/files/**").permitAll()
+                    .requestMatchers("/api/v1/integrations/github/webhook").permitAll()
                     // WebSocket handshake authenticates via the ?token= access token in the handler
                     .requestMatchers("/api/v1/ws/**").permitAll()
                     .requestMatchers("/api/v1/actuator/health", "/api/v1/actuator/health/**", "/api/v1/actuator/info").permitAll()

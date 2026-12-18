@@ -51,6 +51,7 @@ import { projectService, SprintDto, BurndownResponse } from '@/services/project'
 import { issueService } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
+import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
 
 interface KanbanIssue {
   id: string;
@@ -844,6 +845,8 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                       </div>
                     </div>
                   </div>
+
+                  <IssueLinksPanel key={`links-${selectedIssue.id}`} issueId={selectedIssue.id} />
 
                   {/* Time tracking */}
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900/60">

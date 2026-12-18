@@ -64,7 +64,7 @@
 - [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Còn: xuất hoá đơn PDF, nhiều tiền tệ.
 - [ ] Duyệt timesheet theo tuần (submit → PM approve).
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
-- [ ] **GitHub webhook**: liên kết commit/PR với `HDW-123`, tự chuyển trạng thái khi merge.
+- [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
 - [ ] Biến trang Tickets thành **Service desk** cho khách hàng → tạo issue.
 
 ### Phase 4–5

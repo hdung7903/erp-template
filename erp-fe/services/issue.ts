@@ -128,3 +128,18 @@ export const issueService = {
     });
   },
 };
+
+export interface IssueLinkDto {
+  id: string;
+  linkType: 'COMMIT' | 'PULL_REQUEST';
+  ref: string;
+  title?: string;
+  url?: string;
+  author?: string;
+  state?: 'OPEN' | 'MERGED' | 'CLOSED' | null;
+  updatedAt: string;
+}
+
+export const issueLinkService = {
+  getLinks: (issueId: string) => apiFetch<IssueLinkDto[]>(`/api/v1/issues/${issueId}/links`, { method: 'GET', showErrorToast: false }),
+};
