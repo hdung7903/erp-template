@@ -1,0 +1,228 @@
+package com.hdung7903.erp.shared.demo;
+
+import com.hdung7903.erp.modules.chat.entity.ChatChannel;
+import com.hdung7903.erp.modules.chat.entity.ChatChannelMember;
+import com.hdung7903.erp.modules.chat.repository.ChatChannelMemberRepository;
+import com.hdung7903.erp.modules.chat.repository.ChatChannelRepository;
+import com.hdung7903.erp.modules.issue.entity.Issue;
+import com.hdung7903.erp.modules.issue.repository.IssueRepository;
+import com.hdung7903.erp.modules.project.entity.Project;
+import com.hdung7903.erp.modules.project.entity.ProjectMember;
+import com.hdung7903.erp.modules.project.entity.Sprint;
+import com.hdung7903.erp.modules.project.repository.ProjectMemberRepository;
+import com.hdung7903.erp.modules.project.repository.ProjectRepository;
+import com.hdung7903.erp.modules.project.repository.SprintRepository;
+import com.hdung7903.erp.modules.user.entity.Department;
+import com.hdung7903.erp.modules.user.entity.JobLevel;
+import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.modules.user.repository.DepartmentRepository;
+import com.hdung7903.erp.modules.user.repository.JobLevelRepository;
+import com.hdung7903.erp.modules.user.repository.RoleRepository;
+import com.hdung7903.erp.modules.user.repository.UserRepository;
+import com.hdung7903.erp.modules.worklog.entity.WorkLog;
+import com.hdung7903.erp.modules.worklog.repository.WorkLogRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Seeds a realistic software-company dataset (projects, sprints, issues, worklogs) so a fresh
+ * deployment is not empty. Opt-in via {@code app.demo.enabled=true}; idempotent (does nothing if
+ * a project already exists).
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
+public class DemoDataSeeder implements ApplicationRunner {
+
+    private static final String DEMO_PASSWORD = "123456789";
+
+    private final ProjectRepository projectRepository;
+    private final SprintRepository sprintRepository;
+    private final IssueRepository issueRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final WorkLogRepository workLogRepository;
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final DepartmentRepository departmentRepository;
+    private final JobLevelRepository jobLevelRepository;
+    private final ChatChannelRepository channelRepository;
+    private final ChatChannelMemberRepository channelMemberRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (projectRepository.count() > 0) {
+            log.info("Demo seeder skipped: projects already exist");
+            return;
+        }
+        User pm = userRepository.findByEmail("pm@hdung7903.com").orElse(null);
+        User dev = userRepository.findByEmail("dev@hdung7903.com").orElse(null);
+        if (pm == null || dev == null) {
+            log.warn("Demo seeder skipped: base demo accounts missing");
+            return;
+        }
+
+        UUID devDept = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        UUID qaDept = UUID.fromString("44444444-4444-4444-4444-444444444444");
+        Department dDev = departmentRepository.findById(devDept).orElse(null);
+        Department dQa = departmentRepository.findById(qaDept).orElse(null);
+        JobLevel mid = jobLevelRepository.findById(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd")).orElse(null);
+        JobLevel jun = jobLevelRepository.findById(UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")).orElse(null);
+        JobLevel lead = jobLevelRepository.findById(UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc")).orElse(null);
+
+        User linh = ensureUser("linh.tran@hdung7903.com", "Trần Khánh Linh", dDev, lead);
+        User nam = ensureUser("nam.le@hdung7903.com", "Lê Hoài Nam", dDev, mid);
+        User an = ensureUser("an.pham@hdung7903.com", "Phạm Thu An", dQa, mid);
+        User huy = ensureUser("huy.vo@hdung7903.com", "Võ Quốc Huy", dDev, jun);
+        List<User> team = List.of(dev, linh, nam, an, huy);
+
+        // ---- Project 1: HDW (current: 2 closed sprints, 1 active, 1 planned) ----
+        LocalDate today = LocalDate.now();
+        Project hdw = projectRepository.save(Project.builder()
+                .name("HDWorkspace Platform").projectKey("HDW")
+                .description("Nền tảng quản lý dự án nội bộ: board, backlog, timesheet và chi phí.")
+                .status("ACTIVE").methodology("SCRUM")
+                .startDate(today.minusWeeks(8)).endDate(today.plusWeeks(8)).build());
+        addMembers(hdw, pm, "SCRUM_MASTER", "PRODUCT_OWNER", team);
+
+        Sprint s1 = sprint(hdw, "Sprint 1", "Khởi tạo hệ thống & đăng nhập", today.minusWeeks(6), today.minusWeeks(4), "COMPLETED");
+        Sprint s2 = sprint(hdw, "Sprint 2", "Board và quản lý issue", today.minusWeeks(4), today.minusWeeks(2), "COMPLETED");
+        Sprint s3 = sprint(hdw, "Sprint 3", "Timesheet, báo cáo và chi phí", today.minusWeeks(2).plusDays(1), today.plusDays(1), "ACTIVE");
+        Sprint s4 = sprint(hdw, "Sprint 4", "Release 1.0", today.plusDays(2), today.plusWeeks(2).plusDays(2), "PLANNING");
+
+        List<Issue> all = new ArrayList<>();
+        int n = 1;
+        String[][] done1 = {
+            {"Thiết lập CI/CD pipeline", "TASK", "5"}, {"Đăng nhập JWT và refresh token", "STORY", "8"},
+            {"Phân quyền theo vai trò", "STORY", "8"}, {"Thiết kế schema database", "TASK", "5"}};
+        String[][] done2 = {
+            {"Kanban board kéo thả", "STORY", "8"}, {"Tạo và sửa issue", "STORY", "5"},
+            {"Bình luận trên issue", "STORY", "3"}, {"Lỗi mất thứ tự cột khi tải lại", "BUG", "2"},
+            {"Bộ lọc theo assignee", "STORY", "3"}};
+        for (String[] r : done1) all.add(issue(hdw, s1, "HDW-" + n++, r, "DONE", team, today.minusWeeks(4).minusDays(2), pm));
+        for (String[] r : done2) all.add(issue(hdw, s2, "HDW-" + n++, r, "DONE", team, today.minusWeeks(2).minusDays(2), pm));
+        // sprint 3 active: mixed statuses
+        String[][] s3Issues = {
+            {"Nhập giờ làm (worklog) trên issue", "STORY", "5", "DONE"},
+            {"Bảng chấm công cá nhân theo tuần", "STORY", "5", "DONE"},
+            {"Báo cáo chi phí dự án theo job level", "STORY", "8", "IN_REVIEW"},
+            {"Burndown chart hiển thị sai ngày cuối", "BUG", "2", "IN_PROGRESS"},
+            {"Hoàn thành sprint và chuyển issue dang dở", "STORY", "5", "IN_PROGRESS"},
+            {"Xuất timesheet ra CSV", "TASK", "3", "TODO"},
+            {"Thông báo khi được giao issue", "STORY", "5", "TODO"}};
+        for (int i = 0; i < s3Issues.length; i++) {
+            String[] r = s3Issues[i];
+            Issue is = issue(hdw, s3, "HDW-" + n++, r, r[3], team, today.minusDays(i < 2 ? 3 : 0), pm);
+            all.add(is);
+        }
+        String[][] s4Issues = {
+            {"Tài liệu API với OpenAPI", "TASK", "3"}, {"Dark mode", "STORY", "5"}, {"Dashboard cho Project Manager", "STORY", "8"}};
+        for (String[] r : s4Issues) all.add(issue(hdw, s4, "HDW-" + n++, r, "TODO", team, today, pm));
+        String[][] backlog = {
+            {"Tích hợp GitHub webhook", "STORY", "8"}, {"Quản lý khách hàng và hợp đồng", "EPIC", "21"},
+            {"Lập kế hoạch nguồn lực theo tuần", "STORY", "13"}, {"Release notes tự động", "STORY", "5"},
+            {"Tìm kiếm toàn cục issue", "STORY", "5"}, {"Sửa lỗi múi giờ trong lịch", "BUG", "2"}};
+        for (String[] r : backlog) all.add(issue(hdw, null, "HDW-" + n++, r, "BACKLOG", team, today, pm));
+        issueRepository.saveAll(all);
+
+        // ---- Project 2: SHOP (smaller) ----
+        Project shop = projectRepository.save(Project.builder()
+                .name("Cửa hàng trực tuyến Acme").projectKey("ACM")
+                .description("Dự án khách hàng: website thương mại điện tử (Kanban).")
+                .status("ACTIVE").methodology("KANBAN")
+                .startDate(today.minusWeeks(3)).endDate(today.plusWeeks(6)).build());
+        addMembers(shop, pm, "SCRUM_MASTER", "PRODUCT_OWNER", List.of(linh, huy, an));
+        Sprint a1 = sprint(shop, "Sprint 1", "MVP giỏ hàng và thanh toán", today.minusWeeks(1), today.plusWeeks(1), "ACTIVE");
+        List<Issue> acm = new ArrayList<>();
+        String[][] shopIssues = {
+            {"Trang danh sách sản phẩm", "STORY", "5", "DONE"}, {"Giỏ hàng", "STORY", "8", "IN_PROGRESS"},
+            {"Tích hợp cổng thanh toán", "STORY", "13", "TODO"}, {"Ảnh sản phẩm tải chậm", "BUG", "3", "IN_REVIEW"}};
+        int m = 1;
+        for (String[] r : shopIssues) acm.add(issue(shop, a1, "ACM-" + m++, r, r[3], List.of(linh, huy, an), today.minusDays(2), pm));
+        issueRepository.saveAll(acm);
+
+        // ---- Worklogs: spread over the last 3 weeks on in-progress / done issues ----
+        List<WorkLog> logs = new ArrayList<>();
+        List<Issue> worked = new ArrayList<>();
+        for (Issue i : all) if (i.getAssignee() != null && !"BACKLOG".equals(i.getStatus()) && !"TODO".equals(i.getStatus())) worked.add(i);
+        worked.addAll(acm.stream().filter(i -> !"TODO".equals(i.getStatus())).toList());
+        int k = 0;
+        for (LocalDate d = today.minusWeeks(3); !d.isAfter(today); d = d.plusDays(1)) {
+            if (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY) continue;
+            for (User u : team) {
+                List<Issue> mine = worked.stream().filter(i -> u.equals(i.getAssignee())).toList();
+                if (mine.isEmpty()) continue;
+                Issue target = mine.get(k++ % mine.size());
+                double hours = 4 + (k % 4); // 4..7h
+                logs.add(WorkLog.builder().issue(target).user(u).workDate(d)
+                        .hours(BigDecimal.valueOf(hours)).description("Phát triển / review").build());
+            }
+        }
+        workLogRepository.saveAll(logs);
+        for (Issue i : worked) {
+            BigDecimal sum = logs.stream().filter(l -> l.getIssue() == i)
+                    .map(WorkLog::getHours).reduce(BigDecimal.ZERO, BigDecimal::add);
+            i.setActualHours(sum);
+        }
+        issueRepository.saveAll(worked);
+
+        // ---- Chat channels ----
+        for (Project p : List.of(hdw, shop)) {
+            ChatChannel ch = channelRepository.save(ChatChannel.builder().name(p.getProjectKey().toLowerCase() + "-general").project(p).build());
+            List<User> members = new ArrayList<>(projectMemberRepository.findAll().stream()
+                    .filter(pm2 -> pm2.getProject().getId().equals(p.getId())).map(ProjectMember::getUser).toList());
+            for (User u : members) channelMemberRepository.save(ChatChannelMember.builder().channel(ch).user(u).build());
+        }
+        log.info("Demo data seeded: 2 projects, {} issues, {} worklogs", all.size() + acm.size(), logs.size());
+    }
+
+    private User ensureUser(String email, String name, Department dept, JobLevel level) {
+        return userRepository.findByEmail(email).orElseGet(() -> userRepository.save(User.builder()
+                .email(email).fullName(name)
+                .passwordHash(passwordEncoder.encode(DEMO_PASSWORD))
+                .role(roleRepository.findByName("DEVELOPER").orElseThrow())
+                .department(dept).level(level)
+                .joinDate(LocalDate.now().minusMonths(6))
+                .requirePasswordChange(false).build()));
+    }
+
+    private void addMembers(Project p, User pm, String pmRole, String poRole, List<User> devs) {
+        projectMemberRepository.save(ProjectMember.builder().project(p).user(pm).projectRole(pmRole).build());
+        for (User u : devs) {
+            projectMemberRepository.save(ProjectMember.builder().project(p).user(u).projectRole("DEVELOPER").build());
+        }
+    }
+
+    private Sprint sprint(Project p, String name, String goal, LocalDate start, LocalDate end, String status) {
+        return sprintRepository.save(Sprint.builder().project(p).name(name).goal(goal)
+                .startDate(start.atStartOfDay()).endDate(end.atTime(23, 59)).status(status).build());
+    }
+
+    private Issue issue(Project p, Sprint s, String key, String[] r, String status, List<User> team,
+                        LocalDate updated, User reporter) {
+        int idx = Math.abs(key.hashCode()) % team.size();
+        int points = Integer.parseInt(r[2]);
+        return Issue.builder().project(p).sprint(s).issueKey(key).title(r[0]).issueType(r[1])
+                .priority(r[1].equals("BUG") ? "HIGH" : "MEDIUM").status(status).storyPoints(points)
+                .estimatedHours(BigDecimal.valueOf(points * 3L))
+                .reporter(reporter).assignee("BACKLOG".equals(status) ? null : team.get(idx))
+                .createdAt(updated.minusDays(7).atStartOfDay())
+                .updatedAt("DONE".equals(status) ? updated.atTime(15, 0) : LocalDateTime.now()).build();
+    }
+}
