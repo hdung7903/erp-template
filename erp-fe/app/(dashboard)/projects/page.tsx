@@ -434,6 +434,11 @@ export default function ProjectsPage() {
                   </span>
                 </div>
 
+                <Link href={`/projects/${proj.key}/releases`} className="w-full -mb-1">
+                  <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
+                    Releases & Release notes
+                  </Button>
+                </Link>
                 <Link href={`/projects/${proj.key}/backlog`} className="w-full -mb-1">
                   <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
                     Backlog & Sprint planning

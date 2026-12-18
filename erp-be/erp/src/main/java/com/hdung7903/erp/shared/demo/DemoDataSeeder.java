@@ -6,6 +6,8 @@ import com.hdung7903.erp.modules.billing.entity.ContractMilestone;
 import com.hdung7903.erp.modules.billing.repository.ClientContractRepository;
 import com.hdung7903.erp.modules.billing.repository.ClientRepository;
 import com.hdung7903.erp.modules.billing.repository.ContractMilestoneRepository;
+import com.hdung7903.erp.modules.release.entity.Release;
+import com.hdung7903.erp.modules.release.repository.ReleaseRepository;
 import com.hdung7903.erp.modules.chat.entity.ChatChannel;
 import com.hdung7903.erp.modules.chat.entity.ChatChannelMember;
 import com.hdung7903.erp.modules.chat.repository.ChatChannelMemberRepository;
@@ -74,6 +76,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ClientRepository clientRepository;
     private final ClientContractRepository contractRepository;
     private final ContractMilestoneRepository milestoneRepository;
+    private final ReleaseRepository releaseRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -82,6 +85,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         if (projectRepository.count() > 0) {
             seedAllocations(LocalDate.now());
             seedBilling(LocalDate.now());
+            seedReleases(LocalDate.now());
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
@@ -198,6 +202,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
         seedAllocations(today);
         seedBilling(today);
+        seedReleases(today);
 
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {
@@ -207,6 +212,27 @@ public class DemoDataSeeder implements ApplicationRunner {
             for (User u : members) channelMemberRepository.save(ChatChannelMember.builder().channel(ch).user(u).build());
         }
         log.info("Demo data seeded: 2 projects, {} issues, {} worklogs", all.size() + acm.size(), logs.size());
+    }
+
+    /** Idempotent: v1.0.0 (released) from sprints 1-2, v1.1.0 (planned) from the active sprint. */
+    private void seedReleases(LocalDate today) {
+        if (releaseRepository.count() > 0) return;
+        Project hdw = projectRepository.findByProjectKey("HDW").orElse(null);
+        if (hdw == null) return;
+        List<Issue> issues = issueRepository.findByProjectId(hdw.getId());
+        Release v1 = Release.builder().project(hdw).version("1.0.0").name("Nền tảng cơ bản")
+                .description("Đăng nhập, phân quyền, Kanban board và quản lý issue.")
+                .status("RELEASED").releaseDate(today.minusWeeks(2)).build();
+        Release v11 = Release.builder().project(hdw).version("1.1.0").name("Timesheet và chi phí")
+                .description("Ghi nhận giờ làm, báo cáo chi phí và burndown.").releaseDate(today.plusWeeks(2)).build();
+        for (Issue i : issues) {
+            if (i.getSprint() == null) continue;
+            String sprint = i.getSprint().getName();
+            if ("Sprint 1".equals(sprint) || "Sprint 2".equals(sprint)) v1.getIssues().add(i);
+            else if ("Sprint 3".equals(sprint)) v11.getIssues().add(i);
+        }
+        releaseRepository.save(v1);
+        releaseRepository.save(v11);
     }
 
     /** Idempotent: only runs when no clients exist and the demo projects are present. */
