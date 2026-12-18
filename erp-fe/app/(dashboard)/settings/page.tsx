@@ -402,7 +402,7 @@ export default function SettingsPage() {
   const [notifyChat, setNotifyChat] = useState(false);
 
   // SYSTEM SETTINGS STATE
-  const [companyName, setCompanyName] = useState('Acme Inc Enterprise');
+  const [companyName, setCompanyName] = useState('hdung7903');
   const [sessionTimeout, setSessionTimeout] = useState('30');
   const [allowedIp, setAllowedIp] = useState('192.168.1.12, 172.16.8.54');
   const [maintenanceMode, setMaintenanceMode] = useState('ACTIVE');
@@ -419,7 +419,7 @@ export default function SettingsPage() {
   // SYSTEM SERVER & SMTP CONFIG STATE
   const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
   const [smtpPort, setSmtpPort] = useState('587');
-  const [smtpUser, setSmtpUser] = useState('erp-system@acme.com');
+  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.com');
   const [smtpPass, setSmtpPass] = useState('••••••••••••');
   const [smtpSecure, setSmtpSecure] = useState('STARTTLS');
   const [showSmtpPass, setShowSmtpPass] = useState(false);
@@ -872,7 +872,7 @@ export default function SettingsPage() {
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
-                      placeholder="Ví dụ: system@acme.com"
+                      placeholder="Ví dụ: system@hdung7903.com"
                     />
                   </div>
                   <div className="space-y-2">

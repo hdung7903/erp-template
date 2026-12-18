@@ -1,0 +1,329 @@
+package com.hdung7903.erp.modules.ticket.service;
+
+import com.hdung7903.erp.modules.hrm.dto.OnboardEmployeeRequest;
+import com.hdung7903.erp.modules.hrm.service.EmployeeService;
+import com.hdung7903.erp.modules.ticket.dto.*;
+import com.hdung7903.erp.modules.ticket.entity.Ticket;
+import com.hdung7903.erp.modules.ticket.entity.TicketComment;
+import com.hdung7903.erp.modules.ticket.entity.TicketTimeline;
+import com.hdung7903.erp.modules.ticket.repository.TicketCommentRepository;
+import com.hdung7903.erp.modules.ticket.repository.TicketRepository;
+import com.hdung7903.erp.modules.ticket.repository.TicketTimelineRepository;
+import com.hdung7903.erp.modules.user.entity.Department;
+import com.hdung7903.erp.modules.user.entity.JobLevel;
+import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.modules.user.repository.DepartmentRepository;
+import com.hdung7903.erp.modules.user.repository.JobLevelRepository;
+import com.hdung7903.erp.modules.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class TicketService {
+
+    private final TicketRepository ticketRepository;
+    private final TicketCommentRepository ticketCommentRepository;
+    private final TicketTimelineRepository ticketTimelineRepository;
+    private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
+    private final JobLevelRepository jobLevelRepository;
+    private final EmployeeService employeeService;
+    private final com.hdung7903.erp.modules.notification.service.NotificationService notificationService;
+
+    @Transactional
+    public TicketDto createTicket(CreateTicketRequest request, User creator) {
+        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+            throw new IllegalArgumentException("Tiêu đề yêu cầu không được để trống.");
+        }
+        if (request.getCategory() == null || request.getCategory().trim().isEmpty()) {
+            throw new IllegalArgumentException("Danh mục yêu cầu không được để trống.");
+        }
+
+        User targetUser = null;
+        if ("ACCOUNT_REQUEST".equals(request.getCategory()) && "LOCK".equals(request.getAccountAction())) {
+            if (request.getTargetUserId() == null) {
+                throw new IllegalArgumentException("Cần cung cấp ID nhân sự để thực hiện khóa tài khoản.");
+            }
+            targetUser = userRepository.findById(request.getTargetUserId())
+                    .orElseThrow(() -> new NoSuchElementException("Không tìm thấy nhân sự cần khóa với ID cung cấp."));
+        }
+
+        Ticket ticket = Ticket.builder()
+                .title(request.getTitle().trim())
+                .description(request.getDescription())
+                .category(request.getCategory().toUpperCase())
+                .priority(request.getPriority() != null ? request.getPriority().toUpperCase() : "MEDIUM")
+                .status("NEW")
+                .creator(creator)
+                .accountAction(request.getAccountAction() != null ? request.getAccountAction().toUpperCase() : null)
+                .targetFullName(request.getTargetFullName())
+                .targetEmail(request.getTargetEmail())
+                .targetRole(request.getTargetRole())
+                .targetSystemRole(request.getTargetSystemRole() != null ? request.getTargetSystemRole().toUpperCase() : null)
+                .targetLevel(request.getTargetLevel())
+                .targetUser(targetUser)
+                .fileUrl(request.getFileUrl())
+                .fileName(request.getFileName())
+                .build();
+
+        Ticket savedTicket = ticketRepository.save(ticket);
+
+        // Save initial timeline
+        TicketTimeline timeline = TicketTimeline.builder()
+                .ticket(savedTicket)
+                .title("Khởi tạo yêu cầu")
+                .description("Yêu cầu hỗ trợ đã được tạo thành công trên hệ thống.")
+                .status("NEW")
+                .build();
+        ticketTimelineRepository.save(timeline);
+
+        return mapToDto(savedTicket);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TicketDto> getTickets(String status, String category, User currentUser, Pageable pageable) {
+        // Normal users can only see their own tickets, ADMIN and HR_MANAGER can see all tickets
+        boolean isStaff = currentUser.getRole().getName().equalsIgnoreCase("DEVELOPER") ||
+                          currentUser.getRole().getName().equalsIgnoreCase("PROJECT_MANAGER");
+
+        Page<Ticket> ticketsPage;
+        if (isStaff) {
+            ticketsPage = ticketRepository.findByCreatorId(currentUser.getId(), pageable);
+        } else if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+            ticketsPage = ticketRepository.findByStatus(status.trim().toUpperCase(), pageable);
+        } else if (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category)) {
+            ticketsPage = ticketRepository.findByCategory(category.trim().toUpperCase(), pageable);
+        } else {
+            ticketsPage = ticketRepository.findAll(pageable);
+        }
+
+        return ticketsPage.map(this::mapToDto);
+    }
+
+    @Transactional(readOnly = true)
+    public TicketDto getTicketDetail(UUID id) {
+        Ticket ticket = ticketRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        
+        List<TicketComment> comments = ticketCommentRepository.findByTicketIdOrderByCreatedAtAsc(id);
+        List<TicketTimeline> timeline = ticketTimelineRepository.findByTicketIdOrderByCreatedAtAsc(id);
+
+        return mapToDtoWithDetails(ticket, comments, timeline);
+    }
+
+    @Transactional
+    public TicketDto updateTicketStatus(UUID ticketId, UpdateTicketStatusRequest request, User currentUser) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+
+        String oldStatus = ticket.getStatus();
+        String newStatus = request.getStatus().trim().toUpperCase();
+
+        if (request.getAssigneeId() != null) {
+            User assignee = userRepository.findById(request.getAssigneeId())
+                    .orElseThrow(() -> new NoSuchElementException("Không tìm thấy kỹ thuật viên được gán với ID cung cấp."));
+            if (ticket.getAssignee() == null || !ticket.getAssignee().getId().equals(assignee.getId())) {
+                ticket.setAssignee(assignee);
+                // Notify assignee
+                notificationService.createNotification(
+                        assignee,
+                        "Phân công yêu cầu hỗ trợ",
+                        String.format("Bạn đã được gán xử lý yêu cầu hỗ trợ '%s'.", ticket.getTitle()),
+                        "TICKET",
+                        ticket.getId()
+                );
+            }
+        }
+
+        ticket.setStatus(newStatus);
+        ticket.setUpdatedAt(LocalDateTime.now());
+
+        // Notify ticket creator
+        if (!ticket.getCreator().getId().equals(currentUser.getId())) {
+            notificationService.createNotification(
+                    ticket.getCreator(),
+                    "Cập nhật yêu cầu hỗ trợ",
+                    String.format("Yêu cầu '%s' của bạn đã được cập nhật trạng thái sang %s.", ticket.getTitle(), newStatus),
+                    "TICKET",
+                    ticket.getId()
+            );
+        }
+
+        // Save timeline event
+        String desc = String.format("Trạng thái chuyển đổi từ %s sang %s. Chú thích: %s",
+                oldStatus, newStatus, request.getComment() != null ? request.getComment() : "Cập nhật định kỳ.");
+        
+        TicketTimeline timeline = TicketTimeline.builder()
+                .ticket(ticket)
+                .title("Cập nhật trạng thái")
+                .description(desc)
+                .status(newStatus)
+                .build();
+        ticketTimelineRepository.save(timeline);
+
+        // INTEGRATION FLOW: Auto-Provisioning & Auto-Locking
+        if ("ACCOUNT_REQUEST".equals(ticket.getCategory()) && 
+            ("RESOLVED".equals(newStatus) || "CLOSED".equals(newStatus)) && 
+            !List.of("RESOLVED", "CLOSED").contains(oldStatus)) {
+            
+            if ("CREATE".equals(ticket.getAccountAction())) {
+                // AUTO-PROVISIONING: Create staff account automatically
+                if (ticket.getTargetUser() == null) {
+                    log.info("Auto-provisioning user from ticket approval: {}", ticket.getTargetEmail());
+                    
+                    // Fetch default department and jobLevel
+                    Department department = departmentRepository.findAll().stream().findFirst()
+                            .orElseThrow(() -> new NoSuchElementException("Không tìm thấy phòng ban mặc định nào để gán."));
+                    
+                    JobLevel level = jobLevelRepository.findAll().stream().findFirst().orElse(null);
+                    
+                    OnboardEmployeeRequest onboardRequest = OnboardEmployeeRequest.builder()
+                            .fullName(ticket.getTargetFullName())
+                            .email(ticket.getTargetEmail())
+                            .phone("0987654321")
+                            .identityNumber("123456789")
+                            .departmentId(department.getId())
+                            .levelId(level != null ? level.getId() : null)
+                            .joinDate(LocalDate.now())
+                            .skills(List.of("Java", "Spring Boot", "Git"))
+                            .bankName("Vietcombank")
+                            .bankAccount("1234567890")
+                            .roleName(ticket.getTargetSystemRole() != null ? ticket.getTargetSystemRole() : "DEVELOPER")
+                            .build();
+
+                    try {
+                        var employeeDto = employeeService.onboardEmployee(onboardRequest);
+                        
+                        // Set the created target user back to ticket
+                        User createdUser = userRepository.findById(employeeDto.getId()).orElse(null);
+                        ticket.setTargetUser(createdUser);
+                        
+                        // Log timeline log
+                        TicketTimeline provisionTimeline = TicketTimeline.builder()
+                                .ticket(ticket)
+                                .title("Tự động tạo tài khoản")
+                                .description("Tài khoản người dùng đã được tạo và kích hoạt tự động thành công. Mật khẩu tạm thời đã được gửi qua email.")
+                                .status(newStatus)
+                                .build();
+                        ticketTimelineRepository.save(provisionTimeline);
+                    } catch (Exception e) {
+                        log.error("Failed to auto-provision user from ticket approval", e);
+                        throw new IllegalArgumentException("Lỗi tự động kích hoạt tài khoản: " + e.getMessage());
+                    }
+                }
+            } else if ("LOCK".equals(ticket.getAccountAction())) {
+                // AUTO-LOCKING: Disable staff account automatically
+                if (ticket.getTargetUser() != null) {
+                    log.info("Auto-locking user from ticket approval: {}", ticket.getTargetUser().getEmail());
+                    try {
+                        employeeService.updateEmployeeStatus(ticket.getTargetUser().getId(), "INACTIVE");
+                        
+                        // Log timeline log
+                        TicketTimeline lockTimeline = TicketTimeline.builder()
+                                .ticket(ticket)
+                                .title("Tự động khóa tài khoản")
+                                .description("Tài khoản người dùng đã bị vô hiệu hóa (INACTIVE) tự động và tất cả phiên làm việc hiện tại đã bị chấm dứt.")
+                                .status(newStatus)
+                                .build();
+                        ticketTimelineRepository.save(lockTimeline);
+                    } catch (Exception e) {
+                        log.error("Failed to auto-lock user from ticket approval", e);
+                        throw new IllegalArgumentException("Lỗi tự động khóa tài khoản: " + e.getMessage());
+                    }
+                }
+            }
+        }
+
+        Ticket savedTicket = ticketRepository.save(ticket);
+        return mapToDto(savedTicket);
+    }
+
+    @Transactional
+    public TicketCommentDto addComment(UUID ticketId, String content, User sender) {
+        if (content == null || content.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nội dung bình luận không được để trống.");
+        }
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+
+        TicketComment comment = TicketComment.builder()
+                .ticket(ticket)
+                .sender(sender)
+                .content(content.trim())
+                .build();
+
+        TicketComment savedComment = ticketCommentRepository.save(comment);
+
+        return TicketCommentDto.builder()
+                .id(savedComment.getId())
+                .senderName(savedComment.getSender().getFullName())
+                .senderEmail(savedComment.getSender().getEmail())
+                .content(savedComment.getContent())
+                .createdAt(savedComment.getCreatedAt())
+                .build();
+    }
+
+    private TicketDto mapToDto(Ticket ticket) {
+        return mapToDtoWithDetails(ticket, Collections.emptyList(), Collections.emptyList());
+    }
+
+    private TicketDto mapToDtoWithDetails(Ticket ticket, List<TicketComment> comments, List<TicketTimeline> timeline) {
+        List<TicketCommentDto> commentDtos = comments.stream()
+                .map(c -> TicketCommentDto.builder()
+                        .id(c.getId())
+                        .senderName(c.getSender().getFullName())
+                        .senderEmail(c.getSender().getEmail())
+                        .content(c.getContent())
+                        .createdAt(c.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        List<TicketTimelineDto> timelineDtos = timeline.stream()
+                .map(t -> TicketTimelineDto.builder()
+                        .id(t.getId())
+                        .title(t.getTitle())
+                        .description(t.getDescription())
+                        .status(t.getStatus())
+                        .createdAt(t.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        return TicketDto.builder()
+                .id(ticket.getId())
+                .title(ticket.getTitle())
+                .description(ticket.getDescription())
+                .category(ticket.getCategory())
+                .priority(ticket.getPriority())
+                .status(ticket.getStatus())
+                .creatorName(ticket.getCreator().getFullName())
+                .creatorEmail(ticket.getCreator().getEmail())
+                .assigneeName(ticket.getAssignee() != null ? ticket.getAssignee().getFullName() : null)
+                .assigneeEmail(ticket.getAssignee() != null ? ticket.getAssignee().getEmail() : null)
+                .createdAt(ticket.getCreatedAt())
+                .updatedAt(ticket.getUpdatedAt())
+                .accountAction(ticket.getAccountAction())
+                .targetFullName(ticket.getTargetFullName())
+                .targetEmail(ticket.getTargetEmail())
+                .targetRole(ticket.getTargetRole())
+                .targetSystemRole(ticket.getTargetSystemRole())
+                .targetLevel(ticket.getTargetLevel())
+                .targetUserId(ticket.getTargetUser() != null ? ticket.getTargetUser().getId() : null)
+                .fileUrl(ticket.getFileUrl())
+                .fileName(ticket.getFileName())
+                .comments(commentDtos)
+                .timeline(timelineDtos)
+                .build();
+    }
+}

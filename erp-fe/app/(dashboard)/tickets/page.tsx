@@ -107,7 +107,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@erp.company.com",
+    creatorEmail: "tranthib@hdung7903.com",
     createdAt: "2026-05-30T08:00:00Z",
     comments: [],
     timeline: [
@@ -121,7 +121,7 @@ const INITIAL_TICKETS: Ticket[] = [
     ],
     accountAction: "CREATE",
     targetFullName: "Nguyễn Hoàng Nam",
-    targetEmail: "nam.nguyen@erp.company.com",
+    targetEmail: "nam.nguyen@hdung7903.com",
     targetRole: "Frontend Developer",
     targetSystemRole: "DEVELOPER",
     targetLevel: "Junior Developer"
@@ -136,7 +136,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_MANAGER",
-    creatorEmail: "tranthib@erp.company.com",
+    creatorEmail: "tranthib@hdung7903.com",
     createdAt: "2026-05-30T08:10:00Z",
     comments: [],
     timeline: [
@@ -162,7 +162,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Nguyễn Văn Hùng",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@acme.com",
+    creatorEmail: "hung.nguyen@hdung7903.com",
     createdAt: "2026-05-29T08:15:00Z",
     comments: [],
     timeline: [
@@ -185,7 +185,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Trần Thị Bích",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "bich.tran@acme.com",
+    creatorEmail: "bich.tran@hdung7903.com",
     assigneeName: "Phạm Văn Minh",
     assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     createdAt: "2026-05-28T09:30:00Z",
@@ -234,7 +234,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Lê Tuấn Anh",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "anh.le@acme.com",
+    creatorEmail: "anh.le@hdung7903.com",
     assigneeName: "Nguyễn Hoàng Nam",
     assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     createdAt: "2026-05-27T14:00:00Z",
@@ -290,7 +290,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Hoàng Thanh Tâm",
     creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
     creatorRole: "HR_SPECIALIST",
-    creatorEmail: "tam.hoang@acme.com",
+    creatorEmail: "tam.hoang@hdung7903.com",
     assigneeName: "Phạm Văn Minh",
     assigneeAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     createdAt: "2026-05-26T08:30:00Z",
@@ -338,15 +338,15 @@ const INITIAL_TICKETS: Ticket[] = [
   },
   {
     id: "TCK-8544",
-    title: "Sóng mạng Wifi văn phòng 'Acme_5G' chập chờn mất kết nối",
+    title: "Sóng mạng Wifi văn phòng 'hdung7903_5G' chập chờn mất kết nối",
     category: "OTHER",
     priority: "HIGH",
     status: "NEW",
-    description: "Khu vực bàn làm việc của phòng Phát triển (dọc cửa sổ hướng Đông) sóng wifi Acme_5G bắt rất chập chờn, thường xuyên bị rớt kết nối đột ngột gây gián đoạn các buổi họp online Daily Standup. Điện thoại và laptop cá nhân đều gặp hiện tượng tương tự. Nhờ IT kiểm tra lại bộ phát Access Point ở góc cột.",
+    description: "Khu vực bàn làm việc của phòng Phát triển (dọc cửa sổ hướng Đông) sóng wifi hdung7903_5G bắt rất chập chờn, thường xuyên bị rớt kết nối đột ngột gây gián đoạn các buổi họp online Daily Standup. Điện thoại và laptop cá nhân đều gặp hiện tượng tương tự. Nhờ IT kiểm tra lại bộ phát Access Point ở góc cột.",
     creatorName: "Nguyễn Văn Hùng",
     creatorAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "hung.nguyen@acme.com",
+    creatorEmail: "hung.nguyen@hdung7903.com",
     createdAt: "2026-05-29T09:00:00Z",
     comments: [],
     timeline: [
@@ -369,7 +369,7 @@ const INITIAL_TICKETS: Ticket[] = [
     creatorName: "Phạm Văn Minh",
     creatorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     creatorRole: "DEVELOPER",
-    creatorEmail: "minh.pham@acme.com",
+    creatorEmail: "minh.pham@hdung7903.com",
     assigneeName: "Nguyễn Hoàng Nam",
     assigneeAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
     createdAt: "2026-05-28T16:45:00Z",
@@ -1140,7 +1140,7 @@ export default function TicketsPage() {
                           <Input
                             id="targetEmail"
                             type="email"
-                            placeholder="a.nguyen@company.com"
+                            placeholder="a.nguyen@hdung7903.com"
                             value={targetEmail}
                             onChange={(e) => setTargetEmail(e.target.value)}
                             className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"

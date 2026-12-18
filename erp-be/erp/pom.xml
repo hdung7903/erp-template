@@ -8,7 +8,7 @@
         <version>4.0.6</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.example</groupId>
+    <groupId>com.hdung7903</groupId>
     <artifactId>erp</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>erp</name>

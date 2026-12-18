@@ -324,7 +324,7 @@ export default function EmployeesPage() {
                       <Input
                         id="email"
                         type="email"
-                        placeholder="a.nguyen@company.com"
+                        placeholder="a.nguyen@hdung7903.com"
                         value={email}
                         disabled={isSubmitting}
                         onChange={(e) => {

@@ -227,7 +227,7 @@ export default function DashboardPage() {
                 {
                   author: 'Lê Hoàng Nam',
                   action: 'đã kích hoạt Sprint 6',
-                  project: 'Dự án ERP-Template',
+                  project: 'Dự án hdung7903 Workspace',
                   time: '30 phút trước',
                 },
                 {

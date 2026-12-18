@@ -15,7 +15,7 @@ erp-template/
 └── docker-compose.yml # PostgreSQL + Redis + Backend
 ```
 
-- **Backend** là một *modular monolith*: mỗi nghiệp vụ là một module độc lập trong `com.example.erp.modules` (auth, hrm, project, issue, ticket, calendar, chat, notification, dashboard, setting, user).
+- **Backend** là một *modular monolith*: mỗi nghiệp vụ là một module độc lập trong `com.hdung7903.erp.modules` (auth, hrm, project, issue, ticket, calendar, chat, notification, dashboard, setting, user).
 - **Frontend** dùng App Router của Next.js, tổ chức theo nhóm route `(dashboard)` cho khu vực sau đăng nhập và `auth` cho luồng xác thực.
 - **Hạ tầng** gồm PostgreSQL (lưu trữ chính), Redis (cache/session), và service backend được build từ `Dockerfile`.
 

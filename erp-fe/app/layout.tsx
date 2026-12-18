@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Hệ thống Quản lý Doanh nghiệp ERP",
-  description: "Dự án ERP tích hợp Quản lý nhân sự, Chấm công, Agile Board, Calendar và Chat.",
+  title: "hdung7903 Workspace — Quản lý dự án phần mềm",
+  description: "hdung7903 Workspace: quản lý dự án Agile/Scrum, nhân sự, timesheet, lịch và chat cho công ty phần mềm.",
 };
 
 export default function RootLayout({
