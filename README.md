@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/hdung7903/erp-template/actions/workflows/ci.yml/badge.svg)](https://github.com/hdung7903/erp-template/actions/workflows/ci.yml)
 
-Hệ thống quản lý dự án nội bộ cho **công ty phần mềm hdung7903**: Agile/Scrum (Sprint, Kanban, Burndown/Velocity), **timesheet & chi phí nhân công theo dự án**, quản lý nhân sự, lịch họp, chat thời gian thực và thông báo. Backend Spring Boot + frontend Next.js, chạy toàn bộ bằng Docker Compose.
+Hệ thống quản lý dự án cho **công ty phần mềm**: Agile/Scrum (Sprint, Kanban realtime, Burndown/Velocity/CFD), **timesheet và chi phí nhân công**, **kế hoạch nguồn lực**, **khách hàng, hợp đồng và lợi nhuận dự án**, release notes tự sinh, liên kết commit/PR GitHub, nhân sự, chat thời gian thực. Backend Spring Boot + frontend Next.js, chạy toàn bộ bằng Docker Compose.
 
-> Dự án portfolio. Lộ trình phát triển và đánh giá kỹ thuật: [`docs/PLAN.md`](docs/PLAN.md).
+> Dự án portfolio. **Demo trực tuyến: https://erp.hdung7903.id.vn** (tài khoản demo bên dưới). Lộ trình và đánh giá kỹ thuật: [`docs/PLAN.md`](docs/PLAN.md) · Kiến trúc: [`docs/architecture.md`](docs/architecture.md) · ERD: [`docs/erd.md`](docs/erd.md) · Quyết định kiến trúc: [`docs/adr`](docs/adr).
 
 ## Tính năng chính
 
@@ -12,6 +12,12 @@ Hệ thống quản lý dự án nội bộ cho **công ty phần mềm hdung790
 | :--- | :--- |
 | **Dự án & Scrum** | Tạo dự án (Scrum/Kanban), quản lý thành viên & vai trò (PO/SM/Dev/QA…), vòng đời Sprint *Planning → Active → Completed* (chuyển issue dở dang sang backlog/Sprint sau), issue key tự sinh `HDW-123`, Epic/Story/Task/Bug, Kanban kéo-thả, bình luận, Burndown & Velocity |
 | **Timesheet & chi phí** | Ghi nhận giờ làm theo issue (≤ 24h/ngày), tiến độ so với ước lượng, timesheet tuần cá nhân, timesheet tháng theo dự án kèm **chi phí nhân công** tính theo đơn giá cấp bậc |
+| **Nguồn lực** | Phân bổ % nhân sự vào dự án theo khoảng ngày, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt, cảnh báo quá tải |
+| **Khách hàng & doanh thu** | Khách hàng, hợp đồng trọn gói / T&M, milestone *Dự kiến → Đã xuất hoá đơn → Đã thanh toán*, doanh thu − chi phí − biên lợi nhuận theo dự án (quy tắc ở [ADR-0007](docs/adr/0007-revenue-recognition.md)) |
+| **Phát hành** | Release theo phiên bản, gán issue, phát hành, release notes Markdown tự sinh (tính năng / sửa lỗi / cải tiến) |
+| **Tích hợp GitHub** | Webhook ký HMAC: commit/PR chứa `HDW-123` tự liên kết vào issue, hiển thị trạng thái PR |
+| **Báo cáo luồng & dashboard** | Cumulative Flow, cycle/lead time, throughput; dashboard theo vai trò (việc của tôi, sức khoẻ sprint, quá tải, công nợ) |
+| **Realtime** | Board tự cập nhật khi người khác đổi issue, trạng thái online thật qua WebSocket (chỉ đẩy id, xem [ADR-0003](docs/adr/0003-realtime-ids-only.md)) |
 | **Nhân sự (HRM)** | Hồ sơ, kỹ năng, phòng ban, cấp bậc, hợp đồng (validation Luật Lao động VN), nghỉ phép duyệt 2 cấp PM → HR, chấm công IP/GPS |
 | **Cộng tác** | Chat kênh dự án tự đồng bộ thành viên, DM, thông báo realtime (WebSocket), lịch họp, ticket hỗ trợ nội bộ |
 | **Bảo mật** | JWT access/refresh tách loại + thu hồi khi logout, RBAC theo permission, OTP khôi phục mật khẩu (giới hạn lượt thử, chống dò email), audit log, soft delete |
@@ -80,7 +86,7 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/erp SPRING_DATASOURCE_PAS
 cd erp-fe && npm install && npm run dev
 ```
 
-Biến môi trường được liệt kê trong [`.env.example`](.env.example). Không commit `.env` hay bất kỳ secret nào.
+Đặt `APP_DEMO_ENABLED=true` để tự nạp dữ liệu demo (2 dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release); seeder idempotent. Webhook GitHub cần `GITHUB_WEBHOOK_SECRET`. Biến môi trường được liệt kê trong [`.env.example`](.env.example). Không commit `.env` hay bất kỳ secret nào.
 
 ## Testing
 
