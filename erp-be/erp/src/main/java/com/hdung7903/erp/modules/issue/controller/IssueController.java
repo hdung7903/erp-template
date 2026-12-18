@@ -32,6 +32,20 @@ public class IssueController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<Map<String, Object>> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) UUID assigneeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(issueService.searchIssues(q, projectId, status, type, priority, assigneeId, page, size));
+    }
+
     @GetMapping("/project/{projectId}")
     public ResponseEntity<List<IssueDto>> getIssuesByProject(
             @PathVariable UUID projectId,

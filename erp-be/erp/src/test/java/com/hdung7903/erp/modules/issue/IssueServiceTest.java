@@ -80,6 +80,34 @@ public class IssueServiceTest {
         assertEquals("IN_PROGRESS", updated.getStatus());
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    public void searchFiltersByTextStatusAndTreatsWildcardsLiterally() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "SRCH");
+        issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Fix login crash").issueType("BUG").build(), user);
+        IssueDto b = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Add 100% coverage report").issueType("TASK").build(), user);
+        issueService.updateIssueStatus(b.getId(), UpdateIssueStatusRequest.builder().status("DONE").build(), user);
+        em.flush();
+        em.clear();
+
+        var byTitle = issueService.searchIssues("LOGIN", p.getId(), null, null, null, null, 0, 20);
+        assertEquals(1L, byTitle.get("totalElements"));
+        var byKey = issueService.searchIssues("srch-2", p.getId(), null, null, null, null, 0, 20);
+        assertEquals(1L, byKey.get("totalElements"));
+        var byStatus = issueService.searchIssues(null, p.getId(), "DONE", null, null, null, 0, 20);
+        assertEquals(1L, byStatus.get("totalElements"));
+        var byType = issueService.searchIssues(null, p.getId(), null, "BUG", null, null, 0, 20);
+        assertEquals(1L, byType.get("totalElements"));
+        // "%" must match only the literal percent sign, not everything
+        var wildcard = issueService.searchIssues("%", p.getId(), null, null, null, null, 0, 20);
+        assertEquals(1L, wildcard.get("totalElements"));
+        var capped = issueService.searchIssues(null, p.getId(), null, null, null, null, 0, 999);
+        assertEquals(50, capped.get("size"));
+    }
+
     private ProjectDto newProject(User user, String key) {
         return projectService.createProject(CreateProjectRequest.builder()
                 .name("Project " + key).projectKey(key).methodology("SCRUM").sprintCycle("2").build(), user);

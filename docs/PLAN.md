@@ -10,7 +10,7 @@
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Phần lớn xong (đã có từ trước), còn nợ kỹ thuật FE |
-| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, tìm kiếm, UI thành viên |
+| 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | 🟡 Backlog & Sprint planning xong; còn rank, sub-task, UI thành viên |
 | 3 | Nghiệp vụ công ty phần mềm | 🟡 Worklog/Timesheet/chi phí xong; còn GitHub webhook |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ⏳ (đã có Burndown/Velocity) |
@@ -56,7 +56,7 @@
 - [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.
 - [ ] Quản lý thành viên dự án trên UI (API đã có).
 - [ ] Sắp xếp thứ tự backlog (rank), sub-task, liên kết issue (blocks/relates).
-- [ ] Tìm kiếm/lọc issue (Postgres full-text + JPA Specification).
+- [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Chưa dùng Postgres full-text.
 - [ ] Kiểm tra quyền theo **thành viên dự án** (hiện quyền là global theo role).
 
 ### Phase 3 — đặc thù công ty phần mềm

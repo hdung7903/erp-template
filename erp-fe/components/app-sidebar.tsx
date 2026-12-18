@@ -40,6 +40,7 @@ import {
   Ticket,
   Gauge,
   Receipt,
+  Search,
 } from "lucide-react"
 import {
   Select,
@@ -144,6 +145,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           url: "/timesheet",
           icon: <Timer className="h-4 w-4" />,
           allowedPermissions: ["WORKLOG_LOG"],
+        },
+        {
+          title: "Tìm kiếm issue",
+          url: "/issues",
+          icon: <Search className="h-4 w-4" />,
         },
         {
           title: "Kế hoạch nguồn lực",

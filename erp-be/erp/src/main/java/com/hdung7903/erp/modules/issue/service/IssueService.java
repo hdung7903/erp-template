@@ -5,6 +5,7 @@ import com.hdung7903.erp.modules.issue.entity.Issue;
 import com.hdung7903.erp.modules.issue.entity.IssueComment;
 import com.hdung7903.erp.modules.issue.repository.IssueCommentRepository;
 import com.hdung7903.erp.modules.issue.repository.IssueRepository;
+import com.hdung7903.erp.modules.issue.repository.IssueSpecifications;
 import com.hdung7903.erp.modules.project.entity.Project;
 import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
@@ -108,6 +109,27 @@ public class IssueService {
 
         return mapToDto(savedIssue);
     }
+    @Transactional(readOnly = true)
+    public Map<String, Object> searchIssues(String q, UUID projectId, String status, String type,
+                                            String priority, UUID assigneeId, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        org.springframework.data.jpa.domain.Specification<Issue> spec = org.springframework.data.jpa.domain.Specification.allOf(
+                java.util.stream.Stream.of(IssueSpecifications.text(q), IssueSpecifications.project(projectId),
+                        IssueSpecifications.assignee(assigneeId), IssueSpecifications.field("status", status),
+                        IssueSpecifications.field("issueType", type), IssueSpecifications.field("priority", priority))
+                        .filter(java.util.Objects::nonNull).collect(Collectors.toList()));
+        org.springframework.data.domain.Page<Issue> result = issueRepository.findAll(spec,
+                org.springframework.data.domain.PageRequest.of(Math.max(page, 0), safeSize,
+                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("content", result.getContent().stream().map(this::mapToDto).collect(Collectors.toList()));
+        body.put("page", result.getNumber());
+        body.put("size", result.getSize());
+        body.put("totalElements", result.getTotalElements());
+        body.put("totalPages", result.getTotalPages());
+        return body;
+    }
+
 
     @Transactional(readOnly = true)
     public List<IssueDto> getIssuesByProject(UUID projectId, UUID sprintId, String status, String issueType) {

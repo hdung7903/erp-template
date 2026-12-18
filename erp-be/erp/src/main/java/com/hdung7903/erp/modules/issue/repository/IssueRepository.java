@@ -9,7 +9,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public interface IssueRepository extends JpaRepository<Issue, UUID> {
+public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Issue> {
+
+    @Override
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"project", "sprint", "assignee", "reporter"})
+    org.springframework.data.domain.Page<Issue> findAll(org.springframework.data.jpa.domain.Specification<Issue> spec, org.springframework.data.domain.Pageable pageable);
+
     long countByProjectId(UUID projectId);
 
     /**

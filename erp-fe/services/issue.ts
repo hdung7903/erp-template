@@ -76,7 +76,30 @@ export interface UpdateIssueRequest {
   clearSprint?: boolean;
 }
 
+export interface IssueSearchParams {
+  q?: string;
+  projectId?: string;
+  status?: string;
+  type?: string;
+  priority?: string;
+  assigneeId?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface IssueSearchResult {
+  content: IssueDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export const issueService = {
+  searchIssues: (params: IssueSearchParams) => {
+    return apiFetch<IssueSearchResult>('/api/v1/issues/search', { method: 'GET', params: { ...params } });
+  },
+
   createIssue: (request: CreateIssueRequest) => {
     return apiFetch<IssueDto>('/api/v1/issues', {
       method: 'POST',
