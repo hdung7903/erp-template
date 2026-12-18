@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store';
+import { apiFetch } from '@/lib/api-client';
 import {
   loginThunk,
   logout as authLogout,
@@ -52,6 +53,8 @@ export function useAuth() {
   }, [dispatch]);
 
   const logout = useCallback(() => {
+    // Revoke the refresh token server-side (best effort) before clearing local state
+    apiFetch('/api/auth/logout', { method: 'POST', showErrorToast: false }).catch(() => undefined);
     clearSessionCookie();
     dispatch(authLogout());
   }, [dispatch]);

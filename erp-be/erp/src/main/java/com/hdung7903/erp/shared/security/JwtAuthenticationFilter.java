@@ -29,7 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try {
             String jwt = parseJwt(request);
-            if (jwt != null && jwtTokenProvider.validateJwtToken(jwt)) {
+            if (jwt != null && jwtTokenProvider.validateAccessToken(jwt)) {
                 String username = jwtTokenProvider.getUsernameFromJwtToken(jwt);
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
                 

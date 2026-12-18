@@ -45,21 +45,12 @@ public class TimekeepingController {
         return ResponseEntity.ok(logs);
     }
 
+    /**
+     * Client IP as resolved by the servlet container. Forwarded headers are only honoured from
+     * trusted reverse proxies (server.forward-headers-strategy=native), so users cannot spoof
+     * an office IP by sending their own X-Forwarded-For header.
+     */
     private String getClientIp(HttpServletRequest request) {
-        String ipAddress = request.getHeader("X-Forwarded-For");
-        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
-            ipAddress = request.getHeader("Proxy-Client-IP");
-        }
-        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
-            ipAddress = request.getHeader("WL-Proxy-Client-IP");
-        }
-        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
-            ipAddress = request.getRemoteAddr();
-        }
-        // In case of multiple proxies, take the first IP
-        if (ipAddress != null && ipAddress.contains(",")) {
-            ipAddress = ipAddress.split(",")[0].trim();
-        }
-        return ipAddress;
+        return request.getRemoteAddr();
     }
 }

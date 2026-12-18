@@ -15,6 +15,8 @@ public class RedisTokenService {
     private static final String REFRESH_TOKEN_PREFIX = "refresh_token:";
     private static final String OTP_PREFIX = "otp:";
     private static final String RESET_TOKEN_PREFIX = "reset_token:";
+    private static final String OTP_ATTEMPTS_PREFIX = "otp_attempts:";
+    private static final String OTP_COOLDOWN_PREFIX = "otp_cooldown:";
 
     // --- Refresh Token ---
     public void saveRefreshToken(String userId, String token, long durationMs) {
@@ -39,7 +41,24 @@ public class RedisTokenService {
     }
 
     public void deleteOtp(String email) {
-        redisTemplate.delete(OTP_PREFIX + email);
+        redisTemplate.delete(java.util.List.of(OTP_PREFIX + email, OTP_ATTEMPTS_PREFIX + email));
+    }
+
+    /** Increments the failed-attempt counter for an email's OTP and returns the new count. */
+    public long incrementOtpAttempts(String email, long ttlMinutes) {
+        String key = OTP_ATTEMPTS_PREFIX + email;
+        Long count = redisTemplate.opsForValue().increment(key);
+        if (count != null && count == 1L) {
+            redisTemplate.expire(key, Duration.ofMinutes(ttlMinutes));
+        }
+        return count == null ? 0 : count;
+    }
+
+    /** Returns true if the caller may request a new OTP now (sets a cooldown marker atomically). */
+    public boolean tryAcquireOtpRequestSlot(String email, long cooldownSeconds) {
+        Boolean ok = redisTemplate.opsForValue()
+                .setIfAbsent(OTP_COOLDOWN_PREFIX + email, "1", Duration.ofSeconds(cooldownSeconds));
+        return Boolean.TRUE.equals(ok);
     }
     
     // --- Reset Token ---

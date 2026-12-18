@@ -27,6 +27,14 @@ public class AuthController {
         return ResponseEntity.ok(authService.refreshToken(request));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(Authentication authentication) {
+        if (authentication != null) {
+            authService.logout(authentication.getName());
+        }
+        return ResponseEntity.ok(Map.of("message", "Đăng xuất thành công"));
+    }
+
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request, Authentication authentication) {
         authService.changePassword(authentication.getName(), request);
@@ -52,7 +60,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
-        return ResponseEntity.ok(Map.of("message", "Mã OTP đã được gửi đến email của bạn"));
+        return ResponseEntity.ok(Map.of("message", "Nếu email tồn tại trong hệ thống, mã OTP đã được gửi tới hộp thư của bạn"));
     }
     
     @PostMapping("/verify-otp")

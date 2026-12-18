@@ -91,6 +91,39 @@ export default function SettingsPage() {
   const [isLoadingRoles, setIsLoadingRoles] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // PERSONAL SETTINGS STATE
+  const [language, setLanguage] = useState('vi');
+  const [notifyLeave, setNotifyLeave] = useState(true);
+  const [notifyMeeting, setNotifyMeeting] = useState(true);
+  const [notifyChat, setNotifyChat] = useState(false);
+
+  // SYSTEM SETTINGS STATE
+  const [companyName, setCompanyName] = useState('hdung7903');
+  const [sessionTimeout, setSessionTimeout] = useState('30');
+  const [allowedIp, setAllowedIp] = useState('192.168.1.12, 172.16.8.54');
+  const [maintenanceMode, setMaintenanceMode] = useState('ACTIVE');
+  
+  // SYSTEM WORKING HOURS CONFIG STATE
+  const [workingConfig, setWorkingConfig] = useState({
+    startHour: '08:00',
+    endHour: '17:00',
+    lunchStart: '12:00',
+    lunchEnd: '13:00',
+    workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  });
+
+  // SYSTEM SERVER & SMTP CONFIG STATE
+  const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
+  const [smtpPort, setSmtpPort] = useState('587');
+  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.com');
+  const [smtpPass, setSmtpPass] = useState('••••••••••••');
+  const [smtpSecure, setSmtpSecure] = useState('STARTTLS');
+  const [showSmtpPass, setShowSmtpPass] = useState(false);
+
+  const [serverPort, setServerPort] = useState('8080');
+  const [maxUpload, setMaxUpload] = useState('50');
+  const [forceSsl, setForceSsl] = useState(true);
+
   useEffect(() => {
     setMounted(true);
     // Parse query params to set active tab
@@ -394,39 +427,6 @@ export default function SettingsPage() {
     }
   };
 
-
-  // PERSONAL SETTINGS STATE
-  const [language, setLanguage] = useState('vi');
-  const [notifyLeave, setNotifyLeave] = useState(true);
-  const [notifyMeeting, setNotifyMeeting] = useState(true);
-  const [notifyChat, setNotifyChat] = useState(false);
-
-  // SYSTEM SETTINGS STATE
-  const [companyName, setCompanyName] = useState('hdung7903');
-  const [sessionTimeout, setSessionTimeout] = useState('30');
-  const [allowedIp, setAllowedIp] = useState('192.168.1.12, 172.16.8.54');
-  const [maintenanceMode, setMaintenanceMode] = useState('ACTIVE');
-  
-  // SYSTEM WORKING HOURS CONFIG STATE
-  const [workingConfig, setWorkingConfig] = useState({
-    startHour: '08:00',
-    endHour: '17:00',
-    lunchStart: '12:00',
-    lunchEnd: '13:00',
-    workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-  });
-
-  // SYSTEM SERVER & SMTP CONFIG STATE
-  const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
-  const [smtpPort, setSmtpPort] = useState('587');
-  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.com');
-  const [smtpPass, setSmtpPass] = useState('••••••••••••');
-  const [smtpSecure, setSmtpSecure] = useState('STARTTLS');
-  const [showSmtpPass, setShowSmtpPass] = useState(false);
-
-  const [serverPort, setServerPort] = useState('8080');
-  const [maxUpload, setMaxUpload] = useState('50');
-  const [forceSsl, setForceSsl] = useState(true);
 
   const handleSavePersonal = (e: React.FormEvent) => {
     e.preventDefault();

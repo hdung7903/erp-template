@@ -13,3 +13,11 @@ walkthrough.md
 # Editor
 .vscode/
 .idea/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data
+erp-be/erp/uploads/

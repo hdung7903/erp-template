@@ -16,6 +16,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const [isConnected, setIsConnected] = useState(false);
   const reconnectTimeoutRef = useRef<any>(null);
   const reconnectAttemptsRef = useRef(0);
+  // Indirection so the reconnect timer can call the latest `connect` without self-reference
+  const connectRef = useRef<() => void>(() => {});
 
   const { onChannelMessage, onDirectMessage, onNotification } = options;
 
@@ -76,7 +78,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
 
         reconnectTimeoutRef.current = setTimeout(() => {
           reconnectAttemptsRef.current += 1;
-          connect();
+          connectRef.current();
         }, delay);
       }
     };
@@ -105,6 +107,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     console.warn('WebSocket: Cannot send message, socket is not connected.');
     return false;
   }, []);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   useEffect(() => {
     connect();

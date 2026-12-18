@@ -45,7 +45,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         String query = session.getUri().getQuery();
         String token = getTokenFromQuery(query);
 
-        if (token != null && jwtTokenProvider.validateJwtToken(token)) {
+        if (token != null && jwtTokenProvider.validateAccessToken(token)) {
             String email = jwtTokenProvider.getUsernameFromJwtToken(token);
             Optional<User> userOpt = userRepository.findByEmail(email);
             if (userOpt.isPresent()) {

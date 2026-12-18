@@ -23,6 +23,7 @@ import java.util.NoSuchElementException;
  *  - Catch-all (500)
  */
 @RestControllerAdvice
+@lombok.extern.slf4j.Slf4j
 public class GlobalExceptionHandler {
 
     // ─── Validation failures (@Valid / @NotBlank / @Email / @Pattern) ─────────
@@ -57,6 +58,18 @@ public class GlobalExceptionHandler {
                 .build();
 
         return ResponseEntity.badRequest().body(body);
+    }
+
+    // ─── State conflicts (e.g. closing an already-closed sprint) ───────────────
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalState(IllegalStateException ex) {
+        ApiErrorResponse body = ApiErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.CONFLICT.value())
+                .error("Conflict")
+                .message(ex.getMessage())
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     // ─── Resource not found ───────────────────────────────────────────────────
@@ -100,7 +113,7 @@ public class GlobalExceptionHandler {
     // ─── Catch-all fallback ───────────────────────────────────────────────────
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneral(Exception ex) {
-        ex.printStackTrace(); // Log the stacktrace to console so we can see the exact error
+        log.error("Unhandled exception", ex);
         ApiErrorResponse body = ApiErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())

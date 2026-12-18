@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
+import jakarta.annotation.PostConstruct;
 import com.hdung7903.erp.modules.setting.service.SystemConfigService;
 
 import javax.crypto.SecretKey;
@@ -21,7 +22,8 @@ public class JwtTokenProvider {
     @Autowired
     private SystemConfigService systemConfigService;
 
-    @Value("${app.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    /** Base64-encoded HMAC key. When blank, a random per-process key is generated (dev only). */
+    @Value("${app.jwt.secret:}")
     private String jwtSecret;
 
     @Value("${app.jwt.expiration-ms:3600000}")
@@ -30,9 +32,25 @@ public class JwtTokenProvider {
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs; // 7 days by default
 
+    static final String CLAIM_TOKEN_TYPE = "typ";
+    static final String TYPE_ACCESS = "access";
+    static final String TYPE_REFRESH = "refresh";
+
+    private SecretKey signingKey;
+
+    @PostConstruct
+    void initSigningKey() {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            log.warn("APP_JWT_SECRET is not set: generating an ephemeral signing key. "
+                    + "Tokens will be invalidated on restart. Set APP_JWT_SECRET in production.");
+            this.signingKey = Jwts.SIG.HS256.key().build();
+        } else {
+            this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+        }
+    }
+
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return signingKey;
     }
 
     /**
@@ -42,7 +60,7 @@ public class JwtTokenProvider {
     private long resolveAccessExpirationMs() {
         try {
             Long minutes = systemConfigService.getSessionTimeoutMinutes();
-            if (minutes != null) {
+            if (minutes != null && minutes > 0) {
                 return minutes * 60_000L;
             }
         } catch (Exception e) {
@@ -53,26 +71,28 @@ public class JwtTokenProvider {
 
     public String generateAccessToken(Authentication authentication) {
         CustomUserDetails userPrincipal = (CustomUserDetails) authentication.getPrincipal();
-        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), resolveAccessExpirationMs());
+        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), resolveAccessExpirationMs(), TYPE_ACCESS);
     }
     
     public String generateAccessTokenFromEmail(String email, String userId) {
-        return generateToken(email, userId, resolveAccessExpirationMs());
+        return generateToken(email, userId, resolveAccessExpirationMs(), TYPE_ACCESS);
     }
 
     public String generateRefreshToken(Authentication authentication) {
         CustomUserDetails userPrincipal = (CustomUserDetails) authentication.getPrincipal();
-        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), refreshExpirationMs);
+        return generateToken(userPrincipal.getUsername(), userPrincipal.getUser().getId().toString(), refreshExpirationMs, TYPE_REFRESH);
     }
     
     public String generateRefreshTokenFromEmail(String email, String userId) {
-        return generateToken(email, userId, refreshExpirationMs);
+        return generateToken(email, userId, refreshExpirationMs, TYPE_REFRESH);
     }
 
-    private String generateToken(String username, String userId, long expirationMs) {
+    private String generateToken(String username, String userId, long expirationMs, String tokenType) {
         return Jwts.builder()
                 .subject(username)
+                .id(UUID.randomUUID().toString())
                 .claim("userId", userId)
+                .claim(CLAIM_TOKEN_TYPE, tokenType)
                 .issuedAt(new Date())
                 .expiration(new Date((new Date()).getTime() + expirationMs))
                 .signWith(getSigningKey())
@@ -88,22 +108,33 @@ public class JwtTokenProvider {
                 .getSubject();
     }
 
-    public boolean validateJwtToken(String authToken) {
+    /** Validates signature/expiry and that the token is an access token (refresh tokens are rejected). */
+    public boolean validateAccessToken(String token) {
+        return validateToken(token, TYPE_ACCESS);
+    }
+
+    /** Validates signature/expiry and that the token is a refresh token. */
+    public boolean validateRefreshToken(String token) {
+        return validateToken(token, TYPE_REFRESH);
+    }
+
+    private boolean validateToken(String token, String expectedType) {
         try {
-            Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(authToken);
+            Claims claims = Jwts.parser().verifyWith(getSigningKey()).build()
+                    .parseSignedClaims(token).getPayload();
+            if (!expectedType.equals(claims.get(CLAIM_TOKEN_TYPE, String.class))) {
+                log.warn("Rejected JWT: expected type '{}' but got '{}'", expectedType, claims.get(CLAIM_TOKEN_TYPE));
+                return false;
+            }
             return true;
-        } catch (MalformedJwtException e) {
-            log.error("Invalid JWT token: {}", e.getMessage());
         } catch (ExpiredJwtException e) {
-            log.error("JWT token is expired: {}", e.getMessage());
-        } catch (UnsupportedJwtException e) {
-            log.error("JWT token is unsupported: {}", e.getMessage());
-        } catch (IllegalArgumentException e) {
-            log.error("JWT claims string is empty: {}", e.getMessage());
+            log.debug("JWT token is expired: {}", e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
+            log.warn("Invalid JWT token: {}", e.getMessage());
         }
         return false;
     }
-    
+
     public long getRefreshExpirationMs() {
         return refreshExpirationMs;
     }

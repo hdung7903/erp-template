@@ -15,12 +15,18 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Random;
+import java.security.SecureRandom;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final long OTP_TTL_MINUTES = 5;
+    private static final long RESET_TOKEN_TTL_MINUTES = 15;
+    private static final long OTP_REQUEST_COOLDOWN_SECONDS = 60;
+    private static final int MAX_OTP_ATTEMPTS = 5;
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
@@ -32,7 +38,7 @@ public class AuthService {
 
     @Transactional
     public LoginResponse authenticateUser(LoginRequest loginRequest) {        User user = userRepository.findByEmail(loginRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("Tài khoản hoặc mật khẩu không chính xác"));
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Tài khoản hoặc mật khẩu không chính xác"));
 
         if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
             throw new IllegalArgumentException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
@@ -69,14 +75,14 @@ public class AuthService {
     @Transactional(readOnly = true)
     public ProfileDto getProfile(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản"));
         return mapToProfileDto(user);
     }
 
     @Transactional
     public ProfileDto updateProfile(String email, UpdateProfileRequest request) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản"));
 
         if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
             user.setFullName(request.getFullName().trim());
@@ -110,12 +116,12 @@ public class AuthService {
     public LoginResponse refreshToken(TokenRefreshRequest request) {
         String requestRefreshToken = request.getRefreshToken();
         
-        if (jwtTokenProvider.validateJwtToken(requestRefreshToken)) {
+        if (jwtTokenProvider.validateRefreshToken(requestRefreshToken)) {
             String email = jwtTokenProvider.getUsernameFromJwtToken(requestRefreshToken);
-            User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+            User user = userRepository.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("User not found"));
             
             if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
-                throw new RuntimeException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
+                throw new IllegalArgumentException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.");
             }
             
             String storedToken = redisTokenService.getRefreshToken(user.getId().toString());
@@ -136,7 +142,7 @@ public class AuthService {
                         .build();
             }
         }
-        throw new RuntimeException("Refresh token was expired or invalid");
+        throw new org.springframework.security.authentication.BadCredentialsException("Refresh token đã hết hạn hoặc không hợp lệ");
     }
 
     @Transactional
@@ -144,7 +150,7 @@ public class AuthService {
         User user = userRepository.findByEmail(userEmail).orElseThrow();
         
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
-            throw new RuntimeException("Mật khẩu cũ không chính xác");
+            throw new IllegalArgumentException("Mật khẩu cũ không chính xác");
         }
         
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
@@ -156,39 +162,62 @@ public class AuthService {
     public void firstTimeChangePassword(String userEmail, FirstTimeChangePasswordRequest request) {
         User user = userRepository.findByEmail(userEmail).orElseThrow();
         if (!user.getRequirePasswordChange()) {
-            throw new RuntimeException("Tài khoản này không cần đổi mật khẩu lần đầu");
+            throw new IllegalArgumentException("Tài khoản này không cần đổi mật khẩu lần đầu");
         }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setRequirePasswordChange(false);
         userRepository.save(user);
     }
 
+    /**
+     * Sends a reset OTP. Always completes silently for unknown/inactive emails so the endpoint
+     * cannot be used to enumerate accounts. Requests are throttled per email.
+     */
     public void forgotPassword(ForgotPasswordRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email không tồn tại trong hệ thống"));
-                
-        String otp = generateOtp();
-        redisTokenService.saveOtp(user.getEmail(), otp, 5); // 5 minutes
-        
-        mailService.sendOtpEmail(user.getEmail(), user.getFullName(), otp, 5);
-    }
-    
-    public String verifyOtp(VerifyOtpRequest request) {
-        String storedOtp = redisTokenService.getOtp(request.getEmail());
-        if (storedOtp != null && storedOtp.equals(request.getOtp())) {
-            redisTokenService.deleteOtp(request.getEmail());
-            String resetToken = UUID.randomUUID().toString();
-            redisTokenService.saveResetToken(resetToken, request.getEmail(), 15); // 15 minutes
-            return resetToken;
+        String email = request.getEmail().trim().toLowerCase();
+        if (!redisTokenService.tryAcquireOtpRequestSlot(email, OTP_REQUEST_COOLDOWN_SECONDS)) {
+            throw new IllegalArgumentException("Bạn vừa yêu cầu mã OTP. Vui lòng đợi " + OTP_REQUEST_COOLDOWN_SECONDS + " giây rồi thử lại.");
         }
-        throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
+        userRepository.findByEmail(email)
+                .filter(user -> !"INACTIVE".equalsIgnoreCase(user.getStatus()))
+                .ifPresent(user -> {
+                    String otp = generateOtp();
+                    redisTokenService.saveOtp(user.getEmail(), otp, OTP_TTL_MINUTES);
+                    mailService.sendOtpEmail(user.getEmail(), user.getFullName(), otp, (int) OTP_TTL_MINUTES);
+                });
+    }
+
+    public String verifyOtp(VerifyOtpRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+        String storedOtp = redisTokenService.getOtp(email);
+        if (storedOtp == null) {
+            throw new IllegalArgumentException("OTP không hợp lệ hoặc đã hết hạn");
+        }
+        if (!java.security.MessageDigest.isEqual(storedOtp.getBytes(), request.getOtp().getBytes())) {
+            long attempts = redisTokenService.incrementOtpAttempts(email, OTP_TTL_MINUTES);
+            if (attempts >= MAX_OTP_ATTEMPTS) {
+                redisTokenService.deleteOtp(email);
+                throw new IllegalArgumentException("Nhập sai OTP quá " + MAX_OTP_ATTEMPTS + " lần. Vui lòng yêu cầu mã mới.");
+            }
+            throw new IllegalArgumentException("OTP không hợp lệ hoặc đã hết hạn");
+        }
+        redisTokenService.deleteOtp(email);
+        String resetToken = UUID.randomUUID().toString();
+        redisTokenService.saveResetToken(resetToken, email, RESET_TOKEN_TTL_MINUTES);
+        return resetToken;
+    }
+
+    /** Revokes the user's refresh token so the session cannot be renewed. */
+    public void logout(String userEmail) {
+        userRepository.findByEmail(userEmail)
+                .ifPresent(user -> redisTokenService.deleteRefreshToken(user.getId().toString()));
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         String email = redisTokenService.getEmailByResetToken(request.getResetToken());
         if (email == null) {
-            throw new RuntimeException("Reset token không hợp lệ hoặc đã hết hạn");
+            throw new IllegalArgumentException("Reset token không hợp lệ hoặc đã hết hạn");
         }
         
         User user = userRepository.findByEmail(email).orElseThrow();
@@ -197,11 +226,10 @@ public class AuthService {
         userRepository.save(user);
         
         redisTokenService.deleteResetToken(request.getResetToken());
+        redisTokenService.deleteRefreshToken(user.getId().toString());
     }
 
     private String generateOtp() {
-        Random random = new Random();
-        int otp = 100000 + random.nextInt(900000);
-        return String.valueOf(otp);
+        return String.valueOf(100000 + SECURE_RANDOM.nextInt(900000));
     }
 }

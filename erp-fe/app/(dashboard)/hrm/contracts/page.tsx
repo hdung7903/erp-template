@@ -542,7 +542,7 @@ export default function ContractsPage() {
           <div className="space-y-1">
             <h4 className="text-xs font-bold text-amber-800 dark:text-amber-400">Cảnh báo hết hạn hợp đồng!</h4>
             <p className="text-xxs text-amber-700 dark:text-amber-500 leading-normal">
-              Có <strong className="font-extrabold">{expiringCount} hợp đồng lao động</strong> sắp hết hạn trong vòng 30 ngày tới. Vui lòng kiểm tra danh sách hợp đồng "Sắp hết hạn" để kịp thời làm thủ tục gia hạn hoặc đàm phán lại.
+              Có <strong className="font-extrabold">{expiringCount} hợp đồng lao động</strong> sắp hết hạn trong vòng 30 ngày tới. Vui lòng kiểm tra danh sách hợp đồng &ldquo;Sắp hết hạn&rdquo; để kịp thời làm thủ tục gia hạn hoặc đàm phán lại.
             </p>
           </div>
         </div>
