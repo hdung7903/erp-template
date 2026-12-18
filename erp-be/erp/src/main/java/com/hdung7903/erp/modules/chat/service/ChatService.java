@@ -64,6 +64,18 @@ public class ChatService {
                 .collect(Collectors.toList());
     }
 
+    /** Active colleagues a user can start a direct message with (does not need HR permissions). */
+    @Transactional(readOnly = true)
+    public List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto> getDirectory(UUID currentUserId) {
+        return userRepository.findAll().stream()
+                .filter(u -> "ACTIVE".equals(u.getStatus()) && !u.getId().equals(currentUserId))
+                .map(u -> com.hdung7903.erp.modules.chat.dto.ChatMemberDto.builder()
+                        .userId(u.getId()).fullName(u.getFullName())
+                        .role(u.getRole() != null ? u.getRole().getName() : null).build())
+                .sorted(java.util.Comparator.comparing(com.hdung7903.erp.modules.chat.dto.ChatMemberDto::getFullName))
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto> getChannelMembers(UUID channelId, UUID userId) {
         ChatChannel channel = chatChannelRepository.findById(channelId)

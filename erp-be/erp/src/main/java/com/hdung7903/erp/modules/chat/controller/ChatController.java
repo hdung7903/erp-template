@@ -42,6 +42,12 @@ public class ChatController {
         return ResponseEntity.ok(com.hdung7903.erp.shared.websocket.ChatWebSocketHandler.onlineUserIds());
     }
 
+    @GetMapping("/directory")
+    public ResponseEntity<List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto>> directory(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(chatService.getDirectory(userDetails.getUser().getId()));
+    }
+
     @GetMapping("/channels/{id}/members")
     public ResponseEntity<List<com.hdung7903.erp.modules.chat.dto.ChatMemberDto>> getChannelMembers(
             @PathVariable UUID id,

@@ -150,21 +150,37 @@ export const AppHeader: React.FC = () => {
     segments.forEach((seg, index) => {
       currentHref += `/${seg}`;
       let label = seg;
-      if (seg === 'dashboard') label = 'Tổng quan';
+      const isProjectKey = segments[index - 1] === 'projects' && !['members'].includes(seg);
+      if (isProjectKey) {
+        label = seg.toUpperCase();
+        // A project key has no page of its own; link back to the list instead of a 404
+        currentHref = '/projects/' + seg;
+      }
+      else if (seg === 'dashboard') label = 'Tổng quan';
       else if (seg === 'hrm') label = 'Quản lý Nhân sự';
       else if (seg === 'employees') label = 'Hồ sơ Nhân viên';
       else if (seg === 'contracts') label = 'Hợp đồng';
       else if (seg === 'timekeeping') label = 'Chấm công';
       else if (seg === 'leaves') label = 'Nghỉ phép';
       else if (seg === 'projects') label = 'Quản lý Dự án';
-      else if (seg === 'board') label = 'Kanban Board';
+      else if (seg === 'board') label = 'Bảng Kanban';
+      else if (seg === 'members') label = 'Thành viên';
+      else if (seg === 'releases') label = 'Phát hành (Releases)';
+      else if (seg === 'reports') label = 'Báo cáo luồng';
+      else if (seg === 'issues') label = 'Tìm kiếm issue';
+      else if (seg === 'resources') label = 'Kế hoạch nguồn lực';
+      else if (seg === 'billing') label = 'Khách hàng & Doanh thu';
+      else if (seg === 'timesheet') label = 'Timesheet & Chi phí';
+      else if (seg === 'tickets') label = 'Hỗ trợ & Yêu cầu';
+      else if (seg === 'settings') label = 'Cài đặt';
+      else if (seg === 'profile') label = 'Hồ sơ cá nhân';
       else if (seg === 'backlog') label = 'Product Backlog';
       else if (seg === 'calendar') label = 'Lịch biểu & Phòng họp';
       else if (seg === 'chat') label = 'Chat nội bộ';
 
       breadcrumbs.push({
         label: label.charAt(0).toUpperCase() + label.slice(1),
-        href: currentHref,
+        href: isProjectKey ? '/projects' : currentHref,
         active: index === segments.length - 1,
       });
     });
@@ -177,26 +193,26 @@ export const AppHeader: React.FC = () => {
       case 'ADMIN':
         return (
           <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Shield className="h-3 w-3" /> Admin Mode
+            <Shield className="h-3 w-3" /> Quản trị viên
           </Badge>
         );
       case 'HR_MANAGER':
         return (
           <Badge className="bg-sky-50 text-sky-700 border border-sky-200 shadow-none hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 dark:border-sky-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Briefcase className="h-3 w-3" /> HR Manager
+            <Briefcase className="h-3 w-3" /> Nhân sự
           </Badge>
         );
       case 'PROJECT_MANAGER':
         return (
           <Badge className="bg-amber-50 text-amber-700 border border-amber-200 shadow-none hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50 flex items-center gap-1 py-1 px-2.5">
-            <FolderDot className="h-3 w-3" /> Project Manager
+            <FolderDot className="h-3 w-3" /> Quản lý dự án
           </Badge>
         );
       case 'DEVELOPER':
       default:
         return (
           <Badge className="bg-teal-50 text-teal-700 border border-teal-200 shadow-none hover:bg-teal-50 dark:bg-teal-950/20 dark:text-teal-400 dark:border-teal-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Code className="h-3 w-3" /> Team Member
+            <Code className="h-3 w-3" /> Thành viên
           </Badge>
         );
     }

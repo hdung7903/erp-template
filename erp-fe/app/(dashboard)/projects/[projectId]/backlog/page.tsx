@@ -14,6 +14,7 @@ import { SprintActions } from '@/features/projects/sprint-actions';
 import { EditIssueDialog } from '@/features/projects/edit-issue-dialog';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { useAuth } from '@/hooks/use-auth';
+import { label, STATUS_LABEL } from '@/lib/labels';
 import { issueService, type IssueDto } from '@/services/issue';
 import { projectService, type ProjectDto, type SprintDto } from '@/services/project';
 
@@ -66,7 +67,7 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
       </span>
       <span className="hidden lg:inline w-32 truncate text-zinc-500 shrink-0">{issue.assigneeName}</span>
       <span className="hidden sm:inline w-20 text-right text-[10px] font-semibold text-zinc-400 shrink-0">
-        {issue.status.replace('_', ' ')}
+        {label(STATUS_LABEL, issue.status)}
       </span>
       {canEdit && (
         <>

@@ -32,7 +32,6 @@ import {
   LayoutDashboard,
   Shield,
   Briefcase,
-  Terminal,
   Ticket,
   Gauge,
   Receipt,
@@ -45,22 +44,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
   const pathname = usePathname()
 
-  // MOCK TEAMS/DEPARTMENTS
+  const ROLE_LABEL: Record<string, string> = {
+    ADMIN: "Quản trị viên",
+    HR_MANAGER: "Nhân sự",
+    PROJECT_MANAGER: "Quản lý dự án",
+    DEVELOPER: "Lập trình viên",
+  }
   const teams = [
     {
-      name: "Ban Giám Đốc",
-      logo: <Shield className="h-4.5 w-4.5 text-amber-500" />,
-      plan: "Director Board",
-    },
-    {
-      name: "Phòng Phát triển",
-      logo: <Terminal className="h-4.5 w-4.5 text-indigo-500" />,
-      plan: "Development Dept",
-    },
-    {
-      name: "Hành chính Nhân sự",
-      logo: <Briefcase className="h-4.5 w-4.5 text-rose-500" />,
-      plan: "HR Department",
+      name: "HDWorkspace",
+      logo: <Briefcase className="h-4.5 w-4.5 text-indigo-500" />,
+      plan: ROLE_LABEL[user?.role?.name ?? ""] ?? "Thành viên",
     },
   ]
 

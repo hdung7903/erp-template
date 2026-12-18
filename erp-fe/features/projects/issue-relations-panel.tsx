@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PermissionGate } from '@/components/shared/permission-gate';
+import { label, STATUS_LABEL } from '@/lib/labels';
 import {
   issueRelationService,
   issueService,
@@ -88,7 +89,7 @@ export function IssueRelationsPanel({
               <li key={s.id} className="flex items-center gap-2 text-xs">
                 <span className="font-mono text-zinc-500">{s.issueKey}</span>
                 <span className="flex-1 truncate">{s.title}</span>
-                <Badge variant="outline" className="text-[10px]">{s.status}</Badge>
+                <Badge variant="outline" className="text-[10px]">{label(STATUS_LABEL, s.status)}</Badge>
               </li>
             ))}
           </ul>
@@ -108,7 +109,7 @@ export function IssueRelationsPanel({
               </span>
               <span className="font-mono">{r.issueKey}</span>
               <span className="flex-1 truncate">{r.title}</span>
-              <Badge variant="outline" className="text-[10px]">{r.status}</Badge>
+              <Badge variant="outline" className="text-[10px]">{label(STATUS_LABEL, r.status)}</Badge>
               <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
                 <button type="button" onClick={() => remove(r.id)} aria-label={`Gỡ liên kết ${r.issueKey}`} className="text-zinc-400 hover:text-rose-500">
                   <X className="h-3.5 w-3.5" />

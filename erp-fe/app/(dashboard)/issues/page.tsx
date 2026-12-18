@@ -11,10 +11,11 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { label, PRIORITY_LABEL, STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
 import { issueService } from '@/services/issue';
 import { projectService, type ProjectDto } from '@/services/project';
 
-const STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'];
+const STATUSES = ['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'];
 const TYPES = ['EPIC', 'STORY', 'TASK', 'BUG'];
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const PAGE_SIZE = 20;
@@ -65,12 +66,12 @@ export default function IssueSearchPage() {
     placeholderData: keepPreviousData,
   });
 
-  const select = (value: string, set: (v: string) => void, label: string, options: string[]) => (
-    <NativeSelect value={value} onChange={(e) => set(e.target.value)} aria-label={label}>
-      <NativeSelectOption value="">{label}</NativeSelectOption>
+  const select = (value: string, set: (v: string) => void, placeholder: string, options: string[], names: Record<string, string>) => (
+    <NativeSelect value={value} onChange={(e) => set(e.target.value)} aria-label={placeholder}>
+      <NativeSelectOption value="">{placeholder}</NativeSelectOption>
       {options.map((o) => (
         <NativeSelectOption key={o} value={o}>
-          {o}
+          {names[o] ?? o}
         </NativeSelectOption>
       ))}
     </NativeSelect>
@@ -103,9 +104,9 @@ export default function IssueSearchPage() {
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            {select(status, setStatus, 'Mọi trạng thái', STATUSES)}
-            {select(type, setType, 'Mọi loại', TYPES)}
-            {select(priority, setPriority, 'Mọi ưu tiên', PRIORITIES)}
+            {select(status, setStatus, 'Mọi trạng thái', STATUSES, STATUS_LABEL)}
+            {select(type, setType, 'Mọi loại', TYPES, TYPE_LABEL)}
+            {select(priority, setPriority, 'Mọi ưu tiên', PRIORITIES, PRIORITY_LABEL)}
           </div>
         </CardContent>
       </Card>
@@ -132,11 +133,11 @@ export default function IssueSearchPage() {
                     </Link>
                   </TableCell>
                   <TableCell className="max-w-md truncate">{i.title}</TableCell>
-                  <TableCell>{i.issueType}</TableCell>
+                  <TableCell>{label(TYPE_LABEL, i.issueType)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{i.status}</Badge>
+                    <Badge variant="outline">{label(STATUS_LABEL, i.status)}</Badge>
                   </TableCell>
-                  <TableCell>{i.priority}</TableCell>
+                  <TableCell>{label(PRIORITY_LABEL, i.priority)}</TableCell>
                   <TableCell>{i.assigneeName ?? '—'}</TableCell>
                 </TableRow>
               ))}

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { label, PROJECT_ROLE_LABEL } from '@/lib/labels';
 import { useAuth } from '@/hooks/use-auth';
 import {
   projectService,
@@ -124,7 +125,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
             </NativeSelect>
             <NativeSelect value={role} onChange={(e) => setRole(e.target.value as ProjectRole)} aria-label="Vai trò">
               {ROLES.map((r) => (
-                <NativeSelectOption key={r} value={r}>{r}</NativeSelectOption>
+                <NativeSelectOption key={r} value={r}>{label(PROJECT_ROLE_LABEL, r)}</NativeSelectOption>
               ))}
             </NativeSelect>
             <Button disabled={!userId || busy} onClick={add}>
@@ -154,11 +155,11 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
                     {canEdit ? (
                       <NativeSelect value={m.role} onChange={(e) => changeRole(m, e.target.value as ProjectRole)} aria-label={`Vai trò của ${m.fullName}`}>
                         {ROLES.map((r) => (
-                          <NativeSelectOption key={r} value={r}>{r}</NativeSelectOption>
+                          <NativeSelectOption key={r} value={r}>{label(PROJECT_ROLE_LABEL, r)}</NativeSelectOption>
                         ))}
                       </NativeSelect>
                     ) : (
-                      <Badge variant="outline">{m.role}</Badge>
+                      <Badge variant="outline">{label(PROJECT_ROLE_LABEL, m.role)}</Badge>
                     )}
                   </TableCell>
                   <TableCell>

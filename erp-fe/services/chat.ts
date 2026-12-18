@@ -49,6 +49,8 @@ export interface ChatMemberDto {
 }
 
 export const chatMemberService = {
+  getDirectory: () =>
+    apiFetch<ChatMemberDto[]>('/api/v1/chat/directory', { method: 'GET', showErrorToast: false }),
   getChannelMembers: (channelId: string) =>
     apiFetch<ChatMemberDto[]>(`/api/v1/chat/channels/${channelId}/members`, { method: 'GET', showErrorToast: false }),
 };

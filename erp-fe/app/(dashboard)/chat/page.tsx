@@ -1,5 +1,6 @@
 'use client';
 
+import { label, SYSTEM_ROLE_LABEL } from '@/lib/labels';
 import type { WsChannelMessage, WsDirectMessage } from '@/types/realtime';
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -9,28 +10,18 @@ import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
   Hash,
   Send,
-  Paperclip,
-  Smile,
   Search,
-  Phone,
-  Video,
   Info,
   MoreVertical,
-  Pin,
-  Image as ImageIcon,
-  Mic,
   Settings,
-  FolderOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { chatService, chatMemberService, chatPresenceService, ChatChannelDto, ChatMessageDto, type ChatMemberDto } from '@/services/chat';
 import { useRealtimeEvent } from '@/hooks/use-realtime-event';
-import { employeeService, EmployeeDto } from '@/services/hrm';
 import { useWebSocket } from '@/hooks/use-websocket';
 
 interface Message {
@@ -89,7 +80,7 @@ export default function ChatPage() {
     try {
       const [channelsData, employeesPage] = await Promise.all([
         chatService.getChannels().catch(() => [] as ChatChannelDto[]),
-        employeeService.getEmployees(undefined, undefined, undefined, 0, 100).catch(() => ({ content: [] as EmployeeDto[] }))
+        chatMemberService.getDirectory().catch(() => [] as ChatMemberDto[])
       ]);
 
       // Map channels to ChatRoom
@@ -104,19 +95,17 @@ export default function ChatPage() {
       }));
 
       // Map employees to ChatRoom (excluding current user)
-      const dmRooms: ChatRoom[] = (employeesPage.content || [])
-        .filter((emp: EmployeeDto) => emp.id !== user?.id && emp.email !== user?.email)
-        .map((emp: EmployeeDto) => {
-          return {
-            id: emp.id,
-            name: emp.fullName,
-            type: 'DM',
-            subtext: 'Nhấp để chat trực tiếp...',
-            lastMessageTime: '',
-            roleDescription: emp.role || 'Thành viên',
-            messages: []
-          };
-        });
+      const dmRooms: ChatRoom[] = (employeesPage || [])
+        .filter((emp) => emp.userId !== user?.id)
+        .map((emp): ChatRoom => ({
+          id: emp.userId,
+          name: emp.fullName,
+          type: 'DM',
+          subtext: 'Nhấp để chat trực tiếp...',
+          lastMessageTime: '',
+          roleDescription: label(SYSTEM_ROLE_LABEL, emp.role),
+          messages: []
+        }));
 
       const combinedRooms = [...channelRooms, ...dmRooms];
       setRooms(combinedRooms);
@@ -160,7 +149,7 @@ export default function ChatPage() {
           id: msg.id,
           sender: {
             name: msg.senderName || 'User',
-            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            avatar: msg.senderAvatar || '',
             email: ''
           },
           content: msg.content,
@@ -196,7 +185,7 @@ export default function ChatPage() {
           id: msg.id,
           sender: {
             name: msg.senderName,
-            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            avatar: msg.senderAvatar || '',
             email: ''
           },
           content: msg.content,
@@ -242,7 +231,7 @@ export default function ChatPage() {
           id: msg.id,
           sender: {
             name: msg.senderName,
-            avatar: msg.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+            avatar: msg.senderAvatar || '',
             email: ''
           },
           content: msg.content,
@@ -401,7 +390,6 @@ export default function ChatPage() {
           <div className="space-y-1">
             <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 flex items-center justify-between">
               Kênh nhóm dự án (#)
-              <Badge className="bg-amber-400 hover:bg-amber-400 text-zinc-950 border-none font-bold text-[9px] py-0 px-1 font-mono rounded">SPRINT 6</Badge>
             </p>
             
             {rooms
@@ -564,12 +552,6 @@ export default function ChatPage() {
 
           {/* Action buttons on header bar */}
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900">
-              <Phone className="h-4.5 w-4.5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900">
-              <Video className="h-4.5 w-4.5" />
-            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -638,48 +620,13 @@ export default function ChatPage() {
         {/* Message Input Box (Floating style) */}
         <div className="p-4 bg-white border-t border-zinc-200 dark:bg-zinc-950 dark:border-zinc-800 shrink-0">
           <form onSubmit={handleSendMessage} className="flex items-center gap-3">
-            <div className="flex gap-1 shrink-0">
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="h-9 w-9 rounded-xl text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-900"
-              >
-                <Paperclip className="h-4.5 w-4.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="h-9 w-9 rounded-xl text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-900"
-              >
-                <ImageIcon className="h-4.5 w-4.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="h-9 w-9 rounded-xl text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-900"
-              >
-                <Mic className="h-4.5 w-4.5" />
-              </Button>
-            </div>
-
             <div className="relative flex-1">
               <Input
                 placeholder={`Nhập tin nhắn...`}
                 value={typedMessage}
                 onChange={(e) => setTypedMessage(e.target.value)}
-                className="rounded-2xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900/50 text-xs h-10 pr-10"
+                className="rounded-2xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900/50 text-xs h-10"
               />
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="absolute right-1 top-1 h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-600"
-              >
-                <Smile className="h-4.5 w-4.5" />
-              </Button>
             </div>
 
             <Button
@@ -724,26 +671,6 @@ export default function ChatPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-6 text-xs">
-            {/* Options list */}
-            <div className="space-y-3">
-              <h5 className="font-bold text-zinc-400 dark:text-zinc-500 uppercase text-[9px] tracking-wider px-2">Cấu hình cuộc trò chuyện</h5>
-              
-              <div className="space-y-1">
-                <Button variant="ghost" className="w-full justify-between text-zinc-700 dark:text-zinc-300 font-medium h-9 px-2.5 rounded-lg dark:hover:bg-zinc-900">
-                  <span>Tìm kiếm tin nhắn</span>
-                  <Search className="h-3.5 w-3.5 text-zinc-400" />
-                </Button>
-                <Button variant="ghost" className="w-full justify-between text-zinc-700 dark:text-zinc-300 font-medium h-9 px-2.5 rounded-lg dark:hover:bg-zinc-900">
-                  <span>Tin nhắn đã ghim</span>
-                  <Pin className="h-3.5 w-3.5 text-zinc-400" />
-                </Button>
-                <Button variant="ghost" className="w-full justify-between text-zinc-700 dark:text-zinc-300 font-medium h-9 px-2.5 rounded-lg dark:hover:bg-zinc-900">
-                  <span>Tài liệu đã chia sẻ</span>
-                  <FolderOpen className="h-3.5 w-3.5 text-zinc-400" />
-                </Button>
-              </div>
-            </div>
-
             {/* Members section in Channels (real data) */}
             {activeRoom.type === 'CHANNEL' && (
               <div className="space-y-3">
@@ -755,7 +682,7 @@ export default function ChatPage() {
                         <AvatarFallback>{m.fullName.split(' ').pop()?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                        {m.fullName}{m.role ? ` (${m.role})` : ''}
+                        {m.fullName}{m.role ? ` (${label(SYSTEM_ROLE_LABEL, m.role)})` : ''}
                       </span>
                     </div>
                   ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { AccessDenied } from '@/components/shared/access-denied';
 import React, { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
@@ -305,6 +306,8 @@ export default function BillingPage() {
   const canManage = hasPermission('BILLING_MANAGE');
   const [version, setVersion] = useState(0);
   const bump = () => setVersion((v) => v + 1);
+
+  if (!hasPermission('BILLING_VIEW')) return <AccessDenied what="khách hàng và doanh thu" />;
 
   return (
     <div className="p-6 space-y-6">

@@ -1,5 +1,6 @@
 'use client';
 
+import { AccessDenied } from '@/components/shared/access-denied';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addWeeks, format, startOfWeek } from 'date-fns';
@@ -266,6 +267,8 @@ export default function ResourcesPage() {
   const canManage = hasPermission('RESOURCE_MANAGE');
   const [from, setFrom] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [version, setVersion] = useState(0);
+
+  if (!hasPermission('RESOURCE_VIEW')) return <AccessDenied what="kế hoạch nguồn lực" />;
 
   return (
     <div className="p-6 space-y-6">

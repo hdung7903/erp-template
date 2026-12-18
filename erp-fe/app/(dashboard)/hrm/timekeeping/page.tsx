@@ -198,9 +198,6 @@ export default function TimekeepingPage() {
                 <span className="text-[10px] text-zinc-400 font-bold font-mono mt-1">Hà Nội, VN</span>
               </div>
               <div className="space-y-2 flex-1 text-center sm:text-left">
-                <div className="flex items-center justify-center sm:justify-start gap-1 text-xxs text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/15 py-1 px-2.5 rounded-full w-fit">
-                  <Globe className="h-3 w-3" /> Mạng Wi-Fi Hợp lệ: 192.168.1.12
-                </div>
                 <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
                   {isCheckedIn ? `Giờ vào: ${checkInTime}` : 'Hôm nay bạn chưa Check-in'}
                 </h4>

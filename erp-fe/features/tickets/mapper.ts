@@ -11,7 +11,7 @@ export function mapDtoToTicket(dto: TicketDto): Ticket {
     status: dto.status,
     description: dto.description || '',
     creatorName: dto.creatorName,
-    creatorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+    creatorAvatar: undefined,
     creatorRole: 'STAFF',
     creatorEmail: dto.creatorEmail,
     assigneeName: dto.assigneeName || undefined,
@@ -31,7 +31,7 @@ export function mapDtoToTicket(dto: TicketDto): Ticket {
     comments: (dto.comments || []).map((c) => ({
       id: c.id,
       senderName: c.senderName,
-      senderAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100",
+      senderAvatar: undefined,
       senderRole: 'USER',
       content: c.content,
       createdAt: c.createdAt

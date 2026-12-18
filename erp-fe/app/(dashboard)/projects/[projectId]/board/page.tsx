@@ -137,7 +137,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         sprintId: iss.sprintId,
         assignee: {
           name: iss.assigneeName || 'Chưa phân công',
-          avatar: iss.assigneeAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
+          avatar: iss.assigneeAvatar || '',
         },
       }));
       setIssues(mapped);
@@ -308,14 +308,14 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   const getPriorityBadge = (prio: KanbanIssue['priority']) => {
     switch (prio) {
       case 'CRITICAL':
-        return <span className="text-xxxxs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-0.5"><AlertCircle className="h-3 w-3" /> Nguy cấp</span>;
+        return <span className="whitespace-nowrap text-xxxxs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-0.5"><AlertCircle className="h-3 w-3" /> Nguy cấp</span>;
       case 'HIGH':
-        return <span className="text-xxxxs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-0.5"><TrendingUp className="h-3 w-3" /> Cao</span>;
+        return <span className="whitespace-nowrap text-xxxxs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-0.5"><TrendingUp className="h-3 w-3" /> Cao</span>;
       case 'MEDIUM':
-        return <span className="text-xxxxs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-0.5"><FileText className="h-3 w-3" /> Trung bình</span>;
+        return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-0.5"><FileText className="h-3 w-3" /> Trung bình</span>;
       case 'LOW':
       default:
-        return <span className="text-xxxxs font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-0.5"><User className="h-3 w-3" /> Thấp</span>;
+        return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-0.5"><User className="h-3 w-3" /> Thấp</span>;
     }
   };
 
@@ -386,10 +386,10 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
               onDragEnd={() => setDraggedIssueId(null)}
             >
               <CardContent className="p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {getIssueTypeIcon(issue.type)}
-                    <span className="font-mono text-xxxxs font-bold text-zinc-400 dark:text-zinc-500">{issue.key}</span>
+                    <span className="font-mono text-xxxxs font-bold text-zinc-400 dark:text-zinc-500 whitespace-nowrap">{issue.key}</span>
                   </div>
                   {getPriorityBadge(issue.priority)}
                 </div>
@@ -401,7 +401,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                 <div className="flex items-center justify-between border-t border-zinc-50 pt-3 dark:border-zinc-900/50">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-5.5 w-5.5 border border-zinc-100 dark:border-zinc-800">
-                      <AvatarImage src={issue.assignee.avatar} />
+                      <AvatarImage src={issue.assignee.avatar || undefined} />
                       <AvatarFallback className="text-xxxxs bg-zinc-100 font-bold dark:bg-zinc-900">
                         {issue.assignee.name.split(' ').pop()?.charAt(0)}
                       </AvatarFallback>
@@ -464,7 +464,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Bảng Kanban Sprint</h2>
             <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50 font-bold text-xxxxs">
-              Sprint Active
+              Đang chạy
             </Badge>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -625,7 +625,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         <CardContent className="p-5 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
           <div className="space-y-1.5 max-w-2xl">
             <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-              🎯 Mục tiêu Sprint:
+              Mục tiêu Sprint:
             </h4>
             <p className="text-xxs text-zinc-500 dark:text-zinc-400 leading-normal">{sprint.goal}</p>
           </div>
@@ -737,7 +737,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                       selectedIssue.comments.map((comment) => (
                         <div key={comment.id} className="flex gap-2.5 items-start text-xs">
                           <Avatar className="h-6 w-6 shrink-0 border border-zinc-100 dark:border-zinc-800">
-                            <AvatarImage src={comment.senderAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} />
+                            <AvatarImage src={comment.senderAvatar || undefined} />
                             <AvatarFallback className="text-[10px] bg-zinc-100 font-bold dark:bg-zinc-900">
                               {comment.senderName.split(' ').pop()?.charAt(0)}
                             </AvatarFallback>
@@ -831,7 +831,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
                     <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Người thực hiện</Label>
                     <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
                       <Avatar className="h-6.5 w-6.5 border border-zinc-100 dark:border-zinc-800">
-                        <AvatarImage src={selectedIssue.assigneeAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'} />
+                        <AvatarImage src={selectedIssue.assigneeAvatar || undefined} />
                         <AvatarFallback className="text-xxxxs font-bold">
                           {selectedIssue.assigneeName ? selectedIssue.assigneeName.split(' ').pop()?.charAt(0) : '?'}
                         </AvatarFallback>

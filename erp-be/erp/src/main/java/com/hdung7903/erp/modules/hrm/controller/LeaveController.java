@@ -40,9 +40,12 @@ public class LeaveController {
     }
 
     @GetMapping("/requests")
-    @PreAuthorize("hasAuthority('HRM_VIEW')")
-    public ResponseEntity<List<LeaveRequestDto>> getLeaveRequests(@RequestParam(required = false) String status) {
-        List<LeaveRequestDto> requests = leaveService.getLeaveRequests(status);
+    public ResponseEntity<List<LeaveRequestDto>> getLeaveRequests(
+            @RequestParam(required = false) String status,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        // HR sees everyone's requests; everybody else sees only their own
+        boolean seesAll = userDetails.getAuthorities().stream().anyMatch(a -> "HRM_VIEW".equals(a.getAuthority()));
+        List<LeaveRequestDto> requests = leaveService.getLeaveRequests(status, seesAll ? null : userDetails.getUser().getId());
         return ResponseEntity.ok(requests);
     }
 

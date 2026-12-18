@@ -80,18 +80,12 @@ export default function DashboardPage() {
       {/* Welcome Banner */}
       <div className="rounded-2xl bg-zinc-900 p-8 text-white dark:bg-zinc-900 dark:border dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
-          <Badge className="bg-amber-400 text-zinc-950 hover:bg-amber-400 font-semibold text-xs px-2.5 py-0.5 rounded-full">
-            Version 1.0 Active
-          </Badge>
           <h1 className="text-3xl font-bold tracking-tight">
             {getGreeting()}, {user?.fullName}!
           </h1>
           <p className="text-sm text-zinc-400 max-w-xl">
-            Chào mừng bạn đến với hệ thống quản lý tổng thể ERP. Dưới vai trò là{' '}
-            <span className="font-semibold text-white">
-              {user?.role?.description}
-            </span>
-            , bạn có đầy đủ công cụ để quản trị dự án, nhân sự và thảo luận trực tuyến.
+            Bạn đang đăng nhập với vai trò{' '}
+            <span className="font-semibold text-white">{user?.role?.description}</span>.
           </p>
         </div>
 
@@ -109,7 +103,7 @@ export default function DashboardPage() {
               </h4>
               <p className="text-xxs text-zinc-500 flex items-center justify-center gap-1">
                 <MapPin className="h-3 w-3 text-red-500" />
-                Văn phòng: 192.168.1.100 (IP Hợp lệ)
+                Chấm công hôm nay
               </p>
             </div>
 

@@ -93,7 +93,7 @@ public class LeaveService {
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveRequestDto> getLeaveRequests(String status) {
+    public List<LeaveRequestDto> getLeaveRequests(String status, UUID onlyUserId) {
         List<LeaveRequest> requests;
         if (status != null && !status.trim().isEmpty()) {
             requests = leaveRequestRepository.findByStatus(status.toUpperCase());
@@ -101,6 +101,7 @@ public class LeaveService {
             requests = leaveRequestRepository.findAll();
         }
         return requests.stream()
+                .filter(r -> onlyUserId == null || r.getUser().getId().equals(onlyUserId))
                 .sorted(Comparator.comparing(LeaveRequest::getCreatedAt).reversed())
                 .map(this::mapToLeaveRequestDto)
                 .collect(Collectors.toList());
