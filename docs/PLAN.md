@@ -62,7 +62,7 @@
 ### Phase 3 — đặc thù công ty phần mềm
 - [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Còn: tìm người theo skill.
 - [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Còn: xuất hoá đơn PDF, nhiều tiền tệ.
-- [ ] Duyệt timesheet theo tuần (submit → PM approve).
+- [x] Duyệt timesheet theo tuần: nộp (SUBMITTED) → PM duyệt/từ chối kèm lý do; tuần đã nộp hoặc duyệt bị khoá, bị từ chối thì sửa và nộp lại; không tự duyệt của chính mình.
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
 - [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
 - [ ] Biến trang Tickets thành **Service desk** cho khách hàng → tạo issue.

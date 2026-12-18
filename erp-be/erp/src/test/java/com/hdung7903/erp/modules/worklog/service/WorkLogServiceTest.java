@@ -39,6 +39,7 @@ class WorkLogServiceTest {
     @Mock private IssueRepository issueRepository;
     @Mock private ProjectRepository projectRepository;
     @Mock private ProjectMemberRepository projectMemberRepository;
+    @Mock com.hdung7903.erp.modules.worklog.repository.TimesheetSubmissionRepository submissionRepository;
 
     @InjectMocks private WorkLogService service;
 
@@ -86,6 +87,19 @@ class WorkLogServiceTest {
         verify(issueRepository).save(issue);
     }
 
+
+    @Test
+    void logWork_inSubmittedWeek_isRejected() {
+        LocalDate today = LocalDate.now();
+        when(issueRepository.findById(issue.getId())).thenReturn(Optional.of(issue));
+        when(projectMemberRepository.existsByProjectIdAndUserId(project.getId(), dev.getId())).thenReturn(true);
+        when(submissionRepository.existsByUserIdAndWeekStartAndStatusIn(eq(dev.getId()), any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.logWork(issue.getId(), request("2", today), dev))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("đã được nộp hoặc duyệt");
+        verify(workLogRepository, never()).save(any());
+    }
     @Test
     void logWork_nonMember_isDenied() {
         User outsider = User.builder().id(UUID.randomUUID()).build();
@@ -110,7 +124,7 @@ class WorkLogServiceTest {
 
     @Test
     void deleteWorkLog_ofAnotherUser_requiresManagePermission() {
-        WorkLog log = WorkLog.builder().id(UUID.randomUUID()).user(dev).issue(issue).hours(BigDecimal.ONE).build();
+        WorkLog log = WorkLog.builder().id(UUID.randomUUID()).user(dev).issue(issue).workDate(java.time.LocalDate.now()).hours(BigDecimal.ONE).build();
         when(workLogRepository.findById(log.getId())).thenReturn(Optional.of(log));
 
         assertThatThrownBy(() -> service.deleteWorkLog(log.getId(), pm, false))

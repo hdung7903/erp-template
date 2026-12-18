@@ -64,3 +64,30 @@ export const worklogService = {
       params: { from, to },
     }),
 };
+
+export interface TimesheetSubmissionDto {
+  id?: string;
+  userId: string;
+  userName: string;
+  weekStart: string;
+  status: 'NONE' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+  totalHours: number;
+  submittedAt?: string;
+  reviewComment?: string | null;
+  reviewedByName?: string | null;
+}
+
+export const timesheetApprovalService = {
+  getStatus: (week: string) =>
+    apiFetch<TimesheetSubmissionDto>('/api/v1/timesheets/me/status', { method: 'GET', params: { week } }),
+  submit: (week: string) =>
+    apiFetch<TimesheetSubmissionDto>('/api/v1/timesheets/me/submit', { method: 'POST', params: { week } }),
+  getPending: () => apiFetch<TimesheetSubmissionDto[]>('/api/v1/timesheets/approvals', { method: 'GET' }),
+  approve: (id: string) =>
+    apiFetch<TimesheetSubmissionDto>(`/api/v1/timesheets/approvals/${id}/approve`, { method: 'POST' }),
+  reject: (id: string, comment: string) =>
+    apiFetch<TimesheetSubmissionDto>(`/api/v1/timesheets/approvals/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }),
+};

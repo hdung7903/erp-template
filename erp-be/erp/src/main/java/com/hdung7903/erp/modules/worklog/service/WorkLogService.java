@@ -34,6 +34,7 @@ public class WorkLogService {
     private final IssueRepository issueRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final com.hdung7903.erp.modules.worklog.repository.TimesheetSubmissionRepository submissionRepository;
 
     @Transactional
     public WorkLogDto logWork(UUID issueId, CreateWorkLogRequest request, User user) {
@@ -46,6 +47,7 @@ public class WorkLogService {
             throw new AccessDeniedException("Bạn không phải thành viên dự án nên không thể ghi nhận giờ cho công việc này.");
         }
 
+        assertWeekEditable(user.getId(), request.getWorkDate());
         BigDecimal loggedThatDay = workLogRepository.sumHoursByUserAndDate(user.getId(), request.getWorkDate());
         if (loggedThatDay.add(request.getHours()).compareTo(MAX_HOURS_PER_DAY) > 0) {
             throw new IllegalArgumentException("Tổng số giờ ghi nhận trong ngày " + request.getWorkDate()
@@ -71,12 +73,21 @@ public class WorkLogService {
         if (!canManageAll && !workLog.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("Bạn chỉ có thể xóa bản ghi giờ làm của chính mình.");
         }
+        assertWeekEditable(workLog.getUser().getId(), workLog.getWorkDate());
         Issue issue = workLog.getIssue();
         workLogRepository.delete(workLog);
         workLogRepository.flush();
         syncActualHours(issue);
     }
 
+
+    private void assertWeekEditable(UUID userId, LocalDate workDate) {
+        LocalDate week = TimesheetApprovalService.weekStartOf(workDate);
+        if (submissionRepository.existsByUserIdAndWeekStartAndStatusIn(userId, week,
+                List.of("SUBMITTED", "APPROVED"))) {
+            throw new IllegalStateException("Timesheet tuần " + week + " đã được nộp hoặc duyệt nên không thể thay đổi giờ làm.");
+        }
+    }
     @Transactional(readOnly = true)
     public List<WorkLogDto> getIssueWorkLogs(UUID issueId) {
         if (!issueRepository.existsById(issueId)) {

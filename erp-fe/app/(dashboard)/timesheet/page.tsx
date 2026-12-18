@@ -13,7 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { StatCard } from '@/components/shared/stat-card';
 import { useAuth } from '@/hooks/use-auth';
 import { projectService, type ProjectDto } from '@/services/project';
-import { worklogService, type TimesheetDto } from '@/services/worklog';
+import { worklogService, timesheetApprovalService, type TimesheetDto, type TimesheetSubmissionDto } from '@/services/worklog';
+import { toast } from 'sonner';
 
 const ISO = 'yyyy-MM-dd';
 const hoursFmt = (h: number) => `${Number(h).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}h`;
@@ -50,17 +51,166 @@ function DailyHoursBars({ hoursByDate }: { hoursByDate: Record<string, number> }
   );
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  NONE: 'Chưa nộp',
+  SUBMITTED: 'Đã nộp, chờ duyệt',
+  APPROVED: 'Đã được duyệt',
+  REJECTED: 'Bị từ chối',
+};
+const STATUS_STYLE: Record<string, string> = {
+  NONE: 'border-zinc-200 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300',
+  SUBMITTED: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200',
+  APPROVED: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200',
+  REJECTED: 'border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200',
+};
+
+function SubmissionBar({
+  submission,
+  totalHours,
+  futureWeek,
+  submitting,
+  onSubmit,
+}: {
+  submission: TimesheetSubmissionDto | null;
+  totalHours: number;
+  futureWeek: boolean;
+  submitting: boolean;
+  onSubmit: () => void;
+}) {
+  if (!submission) return null;
+  const status = submission.status;
+  const locked = status === 'SUBMITTED' || status === 'APPROVED';
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${STATUS_STYLE[status]}`}>
+      <div>
+        <span className="font-semibold">{STATUS_LABEL[status]}</span>
+        {status === 'REJECTED' && submission.reviewComment && (
+          <span className="ml-2">— {submission.reviewedByName}: {submission.reviewComment}</span>
+        )}
+        {status === 'APPROVED' && submission.reviewedByName && <span className="ml-2">bởi {submission.reviewedByName}</span>}
+        {locked && <span className="ml-2 text-xs opacity-80">Giờ làm của tuần này đã bị khoá.</span>}
+      </div>
+      {!locked && (
+        <Button size="sm" disabled={submitting || futureWeek || totalHours === 0} onClick={onSubmit}>
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {status === 'REJECTED' ? 'Nộp lại' : 'Nộp timesheet tuần'}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Approvals() {
+  const [items, setItems] = useState<TimesheetSubmissionDto[] | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [comment, setComment] = useState('');
+
+  const load = useCallback(() => {
+    timesheetApprovalService.getPending().then(setItems).catch(() => setItems([]));
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn();
+      toast.success(ok);
+      setRejecting(null);
+      setComment('');
+      load();
+    } catch {
+      /* apiFetch toasts */
+    }
+  };
+
+  if (!items) return <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />;
+  return (
+    <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
+      <CardHeader>
+        <CardTitle className="text-sm">Timesheet chờ duyệt</CardTitle>
+        <CardDescription className="text-xs">Nhân sự nộp timesheet theo tuần; bạn không thể tự duyệt timesheet của chính mình.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {items.length === 0 ? (
+          <p className="text-xs text-zinc-400">Không có timesheet nào đang chờ duyệt.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nhân sự</TableHead>
+                <TableHead>Tuần</TableHead>
+                <TableHead className="text-right">Tổng giờ</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((s) => (
+                <React.Fragment key={s.id}>
+                  <TableRow>
+                    <TableCell className="text-xs font-medium">{s.userName}</TableCell>
+                    <TableCell className="text-xs">
+                      {format(new Date(`${s.weekStart}T00:00:00`), 'dd/MM')} – {format(addDays(new Date(`${s.weekStart}T00:00:00`), 6), 'dd/MM/yyyy')}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs font-semibold">{hoursFmt(s.totalHours)}</TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button size="sm" onClick={() => run(() => timesheetApprovalService.approve(s.id!), 'Đã duyệt')}>Duyệt</Button>
+                      <Button size="sm" variant="outline" onClick={() => setRejecting(rejecting === s.id ? null : s.id!)}>Từ chối</Button>
+                    </TableCell>
+                  </TableRow>
+                  {rejecting === s.id && (
+                    <TableRow>
+                      <TableCell colSpan={4}>
+                        <form
+                          className="flex gap-2"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void run(() => timesheetApprovalService.reject(s.id!, comment), 'Đã từ chối');
+                          }}
+                        >
+                          <input
+                            aria-label="Lý do từ chối"
+                            className="h-9 flex-1 rounded-md border bg-transparent px-3 text-sm"
+                            placeholder="Lý do từ chối (bắt buộc)"
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            required
+                          />
+                          <Button type="submit" size="sm" variant="destructive">Xác nhận từ chối</Button>
+                        </form>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function MyTimesheet() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [data, setData] = useState<TimesheetDto | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [submission, setSubmission] = useState<TimesheetSubmissionDto | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const weekEnd = addDays(weekStart, 6);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await worklogService.getMyTimesheet(format(weekStart, ISO), format(addDays(weekStart, 6), ISO)));
+      const week = format(weekStart, ISO);
+      const [sheet, sub] = await Promise.all([
+        worklogService.getMyTimesheet(week, format(addDays(weekStart, 6), ISO)),
+        timesheetApprovalService.getStatus(week).catch(() => null),
+      ]);
+      setData(sheet);
+      setSubmission(sub);
     } catch {
       setData(null);
     } finally {
@@ -92,6 +242,24 @@ function MyTimesheet() {
           Tuần này
         </Button>
       </div>
+
+      <SubmissionBar
+        submission={submission}
+        totalHours={data ? Number(data.totalHours) : 0}
+        futureWeek={weekStart > startOfWeek(new Date(), { weekStartsOn: 1 })}
+        submitting={submitting}
+        onSubmit={async () => {
+          setSubmitting(true);
+          try {
+            setSubmission(await timesheetApprovalService.submit(format(weekStart, ISO)));
+            toast.success('Đã nộp timesheet để duyệt');
+          } catch {
+            /* apiFetch toasts */
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard title="Tổng giờ tuần" value={data ? hoursFmt(data.totalHours) : '–'} icon={<Clock className="h-4 w-4" />} />
@@ -291,6 +459,7 @@ function ProjectTimesheet() {
 export default function TimesheetPage() {
   const { hasPermission } = useAuth();
   const canViewProjects = hasPermission('TIMESHEET_VIEW_ALL');
+  const canApprove = hasPermission('TIMESHEET_APPROVE');
 
   return (
     <div className="space-y-6">
@@ -305,6 +474,7 @@ export default function TimesheetPage() {
         <TabsList>
           <TabsTrigger value="me">Của tôi</TabsTrigger>
           {canViewProjects && <TabsTrigger value="project">Theo dự án</TabsTrigger>}
+          {canApprove && <TabsTrigger value="approvals">Chờ duyệt</TabsTrigger>}
         </TabsList>
         <TabsContent value="me" className="mt-4">
           <MyTimesheet />
@@ -312,6 +482,11 @@ export default function TimesheetPage() {
         {canViewProjects && (
           <TabsContent value="project" className="mt-4">
             <ProjectTimesheet />
+          </TabsContent>
+        )}
+        {canApprove && (
+          <TabsContent value="approvals" className="mt-4">
+            <Approvals />
           </TabsContent>
         )}
       </Tabs>
