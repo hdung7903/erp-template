@@ -28,12 +28,12 @@ Hệ thống quản lý dự án cho **công ty phần mềm**: Agile/Scrum (Spr
 erp-template/
 ├── erp-be/erp/          # Backend  — Spring Boot 4 (Java 17), modular monolith
 ├── erp-fe/              # Frontend — Next.js 16 (React 19, TypeScript)
-├── docs/PLAN.md         # Review & roadmap
+├── docs/                # PLAN, architecture, ERD, ADR, screenshots
 ├── docker-compose.yml   # PostgreSQL + Redis + Backend + Frontend
 └── .github/             # CI (GitHub Actions) + Dependabot
 ```
 
-- **Backend** — *modular monolith*, mỗi nghiệp vụ là một module trong `com.hdung7903.erp.modules` (auth, hrm, project, issue, worklog, ticket, calendar, chat, notification, dashboard, setting, user). Flyway quản lý schema, Hibernate ở chế độ `validate`.
+- **Backend** — *modular monolith*, mỗi nghiệp vụ là một module trong `com.hdung7903.erp.modules` (auth, user, hrm, project, issue, worklog, resource, billing, release, integration, report, dashboard, ticket, calendar, chat, notification, setting). Flyway quản lý schema, Hibernate ở chế độ `validate`.
 - **Frontend** — App Router; logic nghiệp vụ tách dần vào `erp-fe/features/<module>`, gọi API qua `erp-fe/services`.
 - **API docs** — Swagger UI tại `http://localhost:8080/api/v1/swagger-ui.html`.
 

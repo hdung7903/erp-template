@@ -73,9 +73,9 @@
 
 ### Phase 6 — portfolio
 - [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
-- [ ] Demo mode: seed dữ liệu phong phú (Flyway `R__demo_data` hoặc profile `demo`), nút đăng nhập nhanh theo vai trò, reset dữ liệu hàng đêm.
-- [ ] Ảnh chụp/GIF + sơ đồ kiến trúc & ERD trong README, ADR cho các quyết định chính.
-- [ ] Testcontainers thay cho DB local khi chạy `contextLoads`; Spring Modulith/ArchUnit kiểm soát ranh giới module.
+- [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Còn: nút đăng nhập nhanh theo vai trò, reset dữ liệu hàng đêm.
+- [~] Sơ đồ kiến trúc, ERD và 7 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
+- [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Còn: Testcontainers (cần Docker; CI hiện đã dùng Postgres/Redis service thật) và Spring Modulith.
 
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.
