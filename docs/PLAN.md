@@ -104,7 +104,7 @@
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
 - [ ] Comment + @mention trong issue, đính kèm file.
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
-- [ ] Postgres full-text search cho issue.
+- [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
 - [ ] Responsive mobile cho board/dashboard (dark mode đã có).
 
