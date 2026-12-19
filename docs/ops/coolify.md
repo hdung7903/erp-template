@@ -64,9 +64,24 @@ Coolify manages the database itself, so use its built-in scheduled backups inste
 | `APP_DEMO_RESET_DATA` | `true` only on the public demo | periodically resets data; never on real data |
 | `APP_DEMO_LOCKDOWN` | `true` on the public demo | restricts destructive actions; confirm the running version supports it (not read by the backend at the time of writing, so it is ignored until implemented) |
 | `SPRING_MAIL_*`, `APP_MAIL_ENABLED` | leave unset / `false` | no SMTP needed in demo |
+| `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS` | `1` (default, Traefik only) | number of trusted reverse proxies in front of the backend; see below |
 | `GITHUB_WEBHOOK_SECRET` | `openssl rand -hex 32` | only if the GitHub integration is used |
 
 After saving, redeploy and check `/api/v1/actuator/health`.
+
+### Client IP and trusted proxy hops
+
+The client IP (used by the auth rate limiter and the timekeeping office-IP check) comes from one component,
+`ClientIpResolver`. `X-Forwarded-For` is trusted only as far as `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS`:
+
+- `1` (default): one proxy (Traefik) appends the real client IP; the last entry is used. Entries further left are
+  client-supplied and ignored.
+- `0`: ignore `X-Forwarded-For`, use the socket address. Use this if the backend port is reachable directly
+  (otherwise anyone can forge their IP and bypass the rate limit).
+- `N`: N proxies chained (e.g. Cloudflare then Traefik = `2`); the Nth entry from the right is used.
+- If the header has fewer entries than hops, the socket address is used.
+
+Spring's own forwarded-header handling is off (`server.forward-headers-strategy=none`) so there is a single trust rule.
 
 ## 3. Rotate the leaked SMTP password
 

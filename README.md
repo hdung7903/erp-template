@@ -131,6 +131,12 @@ cd erp-fe && npm install && npm run dev
 
 **Chế độ khóa demo (`APP_DEMO_LOCKDOWN`)**: khi `true` (mặc định trong `docker-compose.yml`, mặc định `false` trong code), chỉ các tài khoản demo được seed mới đăng nhập được; mọi đường tạo tài khoản/khôi phục mật khẩu/đổi mật khẩu, onboarding nhân sự, ticket ACCOUNT_REQUEST, gửi email và WebSocket (`/api/v1/ws/**`) đều bị chặn (403). Cờ `app.demoLockdown` hiển thị ở `/api/v1/actuator/info`. Xem [ADR-0009](docs/adr/0009-demo-lockdown.md). Đặt `APP_DEMO_LOCKDOWN=false` cho môi trường thật.
 
+## Vận hành: IP client sau reverse proxy
+
+Rate limit đăng nhập và kiểm tra IP chấm công dùng chung `ClientIpResolver`. Biến `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS`
+(mặc định `1` = chỉ Traefik) là số proxy tin cậy phía trước backend: `0` bỏ qua `X-Forwarded-For` (khi backend bị truy
+cập trực tiếp), `N` lấy phần tử thứ N tính từ bên phải. Chi tiết: [docs/ops/coolify.md](docs/ops/coolify.md).
+
 ## Vận hành: sao lưu PostgreSQL
 
 ```bash
