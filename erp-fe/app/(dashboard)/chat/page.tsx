@@ -25,6 +25,8 @@ import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { useRouter } from 'next/navigation';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 interface Message {
   id: string;
@@ -52,6 +54,7 @@ interface ChatRoom {
 }
 
 function ChatPageInner() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const params = useParams();
   const userId = params?.userId as string;
@@ -91,7 +94,7 @@ function ChatPageInner() {
         name: ch.name,
         type: 'CHANNEL',
         unreadCount: 0,
-        subtext: 'Kênh chat nhóm',
+        subtext: tr('chat.groupChatChannels'),
         lastMessageTime: '',
         messages: []
       }));
@@ -103,7 +106,7 @@ function ChatPageInner() {
           id: emp.userId,
           name: emp.fullName,
           type: 'DM',
-          subtext: 'Nhấp để chat trực tiếp...',
+          subtext: tr('chat.clickToChatDirectly'),
           lastMessageTime: '',
           roleDescription: label(SYSTEM_ROLE_LABEL, emp.role),
           messages: []
@@ -119,7 +122,7 @@ function ChatPageInner() {
       }
     } catch (error) {
       console.error('Failed to load chat rooms:', error);
-      toast.error('Không thể tải danh sách cuộc trò chuyện.');
+      toast.error(tr('chat.couldNotLoadThe'));
     } finally {
       setIsLoading(false);
     }
@@ -205,7 +208,7 @@ function ChatPageInner() {
             minute: '2-digit'
           });
           const isSelf = msg.senderId === user?.id;
-          const senderPrefix = isSelf ? 'Bạn: ' : `${msg.senderName}: `;
+          const senderPrefix = isSelf ? tr('chat.you') : `${msg.senderName}: `;
           return {
             ...r,
             subtext: `${senderPrefix}${msg.content.substring(0, 15)}${msg.content.length > 15 ? '...' : ''}`,
@@ -250,7 +253,7 @@ function ChatPageInner() {
             hour: '2-digit',
             minute: '2-digit'
           });
-          const senderPrefix = isSelf ? 'Bạn: ' : '';
+          const senderPrefix = isSelf ? tr('chat.you') : '';
           return {
             ...r,
             subtext: `${senderPrefix}${msg.content.substring(0, 15)}${msg.content.length > 15 ? '...' : ''}`,
@@ -279,7 +282,7 @@ function ChatPageInner() {
 
   const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0] || {
     id: '',
-    name: 'Không có phòng',
+    name: t('chat.noRoom'),
     type: 'CHANNEL',
     messages: []
   };
@@ -315,7 +318,7 @@ function ChatPageInner() {
     if (!typedMessage.trim()) return;
 
     if (!isConnected) {
-      toast.error('Kết nối WebSocket đang gián đoạn, vui lòng thử lại sau.');
+      toast.error(t('chat.theWebsocketConnectionIs'));
       return;
     }
 
@@ -354,7 +357,7 @@ function ChatPageInner() {
       <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center bg-zinc-50 dark:bg-zinc-950">
         <div className="flex flex-col items-center space-y-4">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-600 border-t-transparent" />
-          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Đang tải cuộc trò chuyện...</p>
+          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t('chat.loadingConversation')}</p>
         </div>
       </div>
     );
@@ -369,7 +372,7 @@ function ChatPageInner() {
         {/* Header Sidebar */}
         <div className="p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">Hội thoại</h3>
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">{t('chat.conversations')}</h3>
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl dark:hover:bg-zinc-900">
               <Settings className="h-4.5 w-4.5 text-zinc-500" />
             </Button>
@@ -379,7 +382,7 @@ function ChatPageInner() {
           <div className="relative">
             <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
             <Input
-              placeholder="Tìm kiếm người nhắn, Kênh nhóm..."
+              placeholder={t('chat.searchPeopleGroupChannels')}
               className="pl-9 text-xs rounded-xl h-9 dark:border-zinc-800 dark:bg-zinc-950 border-zinc-200"
             />
           </div>
@@ -391,7 +394,7 @@ function ChatPageInner() {
           {/* Channels category */}
           <div className="space-y-1">
             <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 flex items-center justify-between">
-              Kênh nhóm dự án (#)
+              {t('chat.projectGroupChannels')}
             </p>
             
             {rooms
@@ -437,7 +440,7 @@ function ChatPageInner() {
                         <p className={`text-[11px] truncate ${
                           isActive ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'
                         } ${room.unreadCount ? 'font-bold text-zinc-900 dark:text-zinc-100' : 'font-normal'}`}>
-                          {room.subtext || 'Nhấp vào để chat...'}
+                          {room.subtext || t('chat.clickToChat')}
                         </p>
                         {room.unreadCount ? (
                           <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white font-mono animate-pulse">
@@ -454,7 +457,7 @@ function ChatPageInner() {
           {/* DMs category */}
           <div className="space-y-1">
             <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Hội thoại cá nhân (DM)
+              {t('chat.directMessagesDm')}
             </p>
             
             {rooms
@@ -502,7 +505,7 @@ function ChatPageInner() {
                         <p className={`text-[11px] truncate ${
                           isActive ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'
                         } ${room.unreadCount ? 'font-bold text-zinc-900 dark:text-zinc-100' : 'font-normal'}`}>
-                          {room.subtext || 'Nhấp để chat trực tiếp...'}
+                          {room.subtext || t('chat.clickToChatDirectly')}
                         </p>
                         {room.unreadCount ? (
                           <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white font-mono animate-pulse">
@@ -546,8 +549,8 @@ function ChatPageInner() {
               </h4>
               <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
                 {activeRoom.type === 'CHANNEL' 
-                  ? 'Kênh chung trao đổi nghiệp vụ' 
-                  : (activeRoom.presence === 'online' ? 'Đang hoạt động' : (activeRoom.roleDescription || 'Ngoại tuyến'))}
+                  ? t('chat.generalChannelForWork') 
+                  : (activeRoom.presence === 'online' ? t('common.online') : (activeRoom.roleDescription || t('chat.offline')))}
               </p>
             </div>
           </div>
@@ -624,7 +627,7 @@ function ChatPageInner() {
           <form onSubmit={handleSendMessage} className="flex items-center gap-3">
             <div className="relative flex-1">
               <Input
-                placeholder={`Nhập tin nhắn...`}
+                placeholder={t('chat.typeAMessage')}
                 value={typedMessage}
                 onChange={(e) => setTypedMessage(e.target.value)}
                 className="rounded-2xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900/50 text-xs h-10"
@@ -667,7 +670,7 @@ function ChatPageInner() {
                 {activeRoom.type === 'CHANNEL' ? '#' : ''}{activeRoom.name}
               </h4>
               <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
-                {activeRoom.type === 'CHANNEL' ? 'Kênh dự án' : activeRoom.roleDescription}
+                {activeRoom.type === 'CHANNEL' ? t('chat.projectChannel') : activeRoom.roleDescription}
               </p>
             </div>
           </div>
@@ -676,7 +679,7 @@ function ChatPageInner() {
             {/* Members section in Channels (real data) */}
             {activeRoom.type === 'CHANNEL' && (
               <div className="space-y-3">
-                <h5 className="font-bold text-zinc-400 dark:text-zinc-500 uppercase text-[9px] tracking-wider px-2">Thành viên kênh ({members.length})</h5>
+                <h5 className="font-bold text-zinc-400 dark:text-zinc-500 uppercase text-[9px] tracking-wider px-2">{t('chat.channelMembers', { n: members.length })}</h5>
                 <div className="space-y-2">
                   {members.map((m) => (
                     <div key={m.userId} className="flex items-center gap-2 px-2.5 py-1">

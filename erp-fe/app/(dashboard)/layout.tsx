@@ -7,6 +7,8 @@ import { AppShell } from '@/components/layout/app-shell';
 import { Spinner } from '@/components/ui/spinner';
 import { ForcePasswordChange } from '@/components/auth/force-password-change';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 /**
  * Routes that require a specific permission to access.
@@ -23,6 +25,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   const { user, loading, requirePasswordChange, hasPermission, permissionsReady, myPermissionsStatus, loadMyPermissions } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -44,7 +47,7 @@ export default function DashboardLayout({
     if (loading || !user || requirePasswordChange) return;
     const match = ROUTE_PERMISSIONS.find((r) => pathname.startsWith(r.prefix));
     if (match && !hasPermission(match.permission)) {
-      toast.error('Bạn không có quyền truy cập trang này.');
+      toast.error(tr('common.youDoNotHave'));
       router.replace('/dashboard');
     }
   }, [pathname, user, loading, requirePasswordChange, hasPermission, router]);
@@ -55,7 +58,7 @@ export default function DashboardLayout({
         <div className="flex flex-col items-center gap-4">
           <Spinner className="h-10 w-10 text-zinc-900 dark:text-white" />
           <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-            Đang tải dữ liệu ...
+            {t('common.loadingData')}
           </p>
         </div>
       </div>

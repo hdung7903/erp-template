@@ -12,6 +12,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Mail, Briefcase, Calendar, Shield, Lock, Save, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
 
 interface MeProfile {
   fullName?: string;
@@ -22,6 +23,7 @@ interface MeProfile {
 }
 
 export default function ProfilePage() {
+  const { t } = useI18n();
   const { locked } = useDemoLockdown();
   const { user, currentRole } = useAuth();
 
@@ -56,7 +58,7 @@ export default function ProfilePage() {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !phone || !bankAccount) {
-      toast.error('Vui lòng nhập đầy đủ các thông tin cá nhân bắt buộc.');
+      toast.error(t('profile.pleaseFillInAll'));
       return;
     }
     try {
@@ -65,7 +67,7 @@ export default function ProfilePage() {
         method: 'PUT',
         body: JSON.stringify({ fullName, phoneNumber: phone, bankAccount }),
       });
-      toast.success('Cập nhật hồ sơ cá nhân thành công.');
+      toast.success(t('profile.personalProfileUpdatedSuccessfully'));
     } catch (err) {
       console.error('Cập nhật hồ sơ thất bại', err);
     } finally {
@@ -76,15 +78,15 @@ export default function ProfilePage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!oldPassword || !newPassword || !confirmPassword) {
-      toast.error('Vui lòng điền đầy đủ thông tin đổi mật khẩu.');
+      toast.error(t('profile.pleaseFillInAll2'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('Mật khẩu mới và mật khẩu xác nhận không khớp nhau.');
+      toast.error(t('profile.theNewPasswordAnd'));
       return;
     }
     if (newPassword.length < 6) {
-      toast.error('Mật khẩu mới phải chứa ít nhất 6 ký tự.');
+      toast.error(t('profile.theNewPasswordMust'));
       return;
     }
 
@@ -94,7 +96,7 @@ export default function ProfilePage() {
         method: 'POST',
         body: JSON.stringify({ oldPassword, newPassword }),
       });
-      toast.success('Thay đổi mật khẩu tài khoản thành công. Vui lòng ghi nhớ mật khẩu mới.');
+      toast.success(t('profile.accountPasswordChangedSuccessfully'));
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -111,9 +113,9 @@ export default function ProfilePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Hồ sơ cá nhân</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('header.profile')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Xem hồ sơ nhân sự chính thức của bạn, chỉnh sửa thông tin liên hệ và quản lý bảo mật mật khẩu.
+            {t('profile.viewYourOfficialEmployee')}
           </p>
         </div>
       </div>
@@ -134,7 +136,7 @@ export default function ProfilePage() {
             <div className="space-y-1">
               <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-50">{fullName}</h3>
               <p className="text-xxs text-zinc-400 dark:text-zinc-500 font-medium flex items-center justify-center gap-1">
-                <Briefcase className="h-3 w-3" /> {user?.email.includes('admin') ? 'Quản trị viên hệ thống' : 'Lập trình viên Senior'}
+                <Briefcase className="h-3 w-3" /> {user?.email.includes('admin') ? t('profile.systemAdministrator') : t('profile.seniorDeveloper')}
               </p>
               <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border-none shadow-none font-semibold text-[10px] py-0.5 px-2 mt-1.5 dark:bg-zinc-900 dark:text-zinc-400">
                 {currentRole}
@@ -148,11 +150,11 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center text-zinc-500 dark:text-zinc-400 gap-2">
                 <Shield className="h-4 w-4 text-zinc-400 shrink-0" />
-                <span>Số CCCD: <strong className="font-mono text-zinc-700 dark:text-zinc-300 tracking-wider">{nationalId}</strong></span>
+                <span>{t('profile.nationalId')} <strong className="font-mono text-zinc-700 dark:text-zinc-300 tracking-wider">{nationalId}</strong></span>
               </div>
               <div className="flex items-center text-zinc-500 dark:text-zinc-400 gap-2">
                 <Calendar className="h-4 w-4 text-zinc-400 shrink-0" />
-                <span>Ngày vào làm: <strong className="text-zinc-700 dark:text-zinc-300">{joinDate || '—'}</strong></span>
+                <span>{t('profile.startDate')} <strong className="text-zinc-700 dark:text-zinc-300">{joinDate || '—'}</strong></span>
               </div>
             </div>
           </CardContent>
@@ -163,14 +165,14 @@ export default function ProfilePage() {
           {/* Edit Profile Form */}
           <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
             <CardHeader>
-              <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Cập nhật Hồ sơ</CardTitle>
-              <CardDescription className="text-xxs text-zinc-400">Thay đổi thông tin liên lạc và số tài khoản nhận lương cá nhân.</CardDescription>
+              <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('profile.updateProfile')}</CardTitle>
+              <CardDescription className="text-xxs text-zinc-400">{t('profile.changeYourContactInformation')}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="pName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Họ và tên hiển thị</Label>
+                    <Label htmlFor="pName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('profile.displayFullName')}</Label>
                     <Input
                       id="pName"
                       value={fullName}
@@ -179,7 +181,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pPhone" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Số điện thoại liên lạc</Label>
+                    <Label htmlFor="pPhone" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('profile.contactPhoneNumber')}</Label>
                     <Input
                       id="pPhone"
                       value={phone}
@@ -191,7 +193,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-2 gap-4 border-t border-zinc-100 dark:border-zinc-900/60 pt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="pBank" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ngân hàng thụ hưởng lương</Label>
+                    <Label htmlFor="pBank" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('profile.salaryBeneficiaryBank')}</Label>
                     <Input
                       id="pBank"
                       value={bankName}
@@ -200,7 +202,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pAcc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Số tài khoản nhận lương</Label>
+                    <Label htmlFor="pAcc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('profile.salaryAccountNumber')}</Label>
                     <Input
                       id="pAcc"
                       value={bankAccount}
@@ -212,7 +214,7 @@ export default function ProfilePage() {
 
                 <div className="flex justify-end pt-2">
                   <Button type="submit" disabled={isSavingProfile} className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
-                    <Save className="h-4 w-4" /> {isSavingProfile ? 'Đang lưu...' : 'Lưu thông tin thay đổi'}
+                    <Save className="h-4 w-4" /> {isSavingProfile ? t('common.saving') : t('profile.saveChanges')}
                   </Button>
                 </div>
               </form>
@@ -225,14 +227,14 @@ export default function ProfilePage() {
             <CardHeader>
               <div className="flex items-center gap-1.5">
                 <Lock className="h-4.5 w-4.5 text-zinc-500" />
-                <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Đổi mật khẩu bảo mật</CardTitle>
+                <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('profile.changeSecurityPassword')}</CardTitle>
               </div>
-              <CardDescription className="text-xxs text-zinc-400">Thay đổi mật khẩu định kỳ để nâng cao tính bảo mật cho tài khoản của bạn.</CardDescription>
+              <CardDescription className="text-xxs text-zinc-400">{t('profile.changeYourPasswordPeriodically')}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleChangePassword} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="oldPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mật khẩu hiện tại</Label>
+                  <Label htmlFor="oldPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('profile.currentPassword')}</Label>
                   <Input
                     id="oldPass"
                     type="password"
@@ -244,7 +246,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="newPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mật khẩu mới</Label>
+                    <Label htmlFor="newPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('common.newPassword')}</Label>
                     <Input
                       id="newPass"
                       type="password"
@@ -254,7 +256,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Xác nhận mật khẩu mới</Label>
+                    <Label htmlFor="confPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('common.confirmNewPassword')}</Label>
                     <Input
                       id="confPass"
                       type="password"
@@ -267,7 +269,7 @@ export default function ProfilePage() {
 
                 <div className="flex justify-end pt-2">
                   <Button type="submit" disabled={isChangingPassword} className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs">
-                    <KeyRound className="h-4 w-4" /> {isChangingPassword ? 'Đang xử lý...' : 'Xác nhận đổi mật khẩu'}
+                    <KeyRound className="h-4 w-4" /> {isChangingPassword ? t('common.processing') : t('profile.confirmPasswordChange')}
                   </Button>
                 </div>
               </form>

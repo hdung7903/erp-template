@@ -12,8 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Save, Building2, Clock, Globe, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { settingsService } from '@/services/settings';
+import { useI18n } from '@/lib/i18n';
 
 export function SystemSettingsTab() {
+  const { t } = useI18n();
   const { locked } = useDemoLockdown();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
@@ -112,7 +114,7 @@ export function SystemSettingsTab() {
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
-      toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
+      toast.error(t('settings.youAreNotAuthorized'));
       return;
     }
     localStorage.setItem('erp_system_company_name', companyName);
@@ -124,7 +126,7 @@ export function SystemSettingsTab() {
         session_timeout: sessionTimeout,
         maintenance_mode: maintenanceMode,
       });
-      toast.success('Cập nhật cấu hình Vận hành & Doanh nghiệp thành công.');
+      toast.success(t('settings.operationsBusinessConfigurationUpdated'));
     } catch (err) {
       console.error('Lưu cấu hình thất bại', err);
     }
@@ -133,7 +135,7 @@ export function SystemSettingsTab() {
   const handleSaveWorkingHours = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
-      toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
+      toast.error(t('settings.youAreNotAuthorized'));
       return;
     }
     localStorage.setItem('erp_system_working_config', JSON.stringify(workingConfig));
@@ -141,7 +143,7 @@ export function SystemSettingsTab() {
       await settingsService.updateConfigs({
         working_config: JSON.stringify(workingConfig),
       });
-      toast.success('Cập nhật khung giờ làm việc và ma trận lịch tuần thành công.');
+      toast.success(t('settings.workingHoursAndWeekly'));
     } catch (err) {
       console.error('Lưu cấu hình thất bại', err);
     }
@@ -150,7 +152,7 @@ export function SystemSettingsTab() {
   const handleSaveNetworkSecurity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
-      toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
+      toast.error(t('settings.youAreNotAuthorized'));
       return;
     }
     localStorage.setItem('erp_system_allowed_ip', allowedIp);
@@ -165,7 +167,7 @@ export function SystemSettingsTab() {
         max_upload: maxUpload,
         force_ssl: String(forceSsl),
       });
-      toast.success('Cập nhật cấu hình Mạng & Bảo mật máy chủ thành công.');
+      toast.success(t('settings.serverNetworkSecurityConfiguration'));
     } catch (err) {
       console.error('Lưu cấu hình thất bại', err);
     }
@@ -174,7 +176,7 @@ export function SystemSettingsTab() {
   const handleSaveSmtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
-      toast.error('Bạn không có thẩm quyền cấu hình tham số hệ thống.');
+      toast.error(t('settings.youAreNotAuthorized'));
       return;
     }
     const serverConfig = {
@@ -193,7 +195,7 @@ export function SystemSettingsTab() {
         payload.smtp_pass = smtpPass;
       }
       await settingsService.updateConfigs(payload);
-      toast.success('Cập nhật cấu hình Máy chủ Gửi thư (SMTP) thành công.');
+      toast.success(t('settings.mailServerSmtpConfiguration'));
     } catch (err) {
       console.error('Lưu cấu hình thất bại', err);
     }
@@ -210,15 +212,15 @@ export function SystemSettingsTab() {
                   <Building2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Cấu hình Vận hành & Doanh nghiệp</CardTitle>
-                  <CardDescription className="text-xxs text-zinc-400">Thiết lập các thông số cơ bản cho việc vận hành hệ thống ERP.</CardDescription>
+                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('settings.operationsBusinessConfiguration')}</CardTitle>
+                  <CardDescription className="text-xxs text-zinc-400">{t('settings.setUpTheBasic')}</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveGeneral} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tên doanh nghiệp hiển thị</Label>
+                  <Label htmlFor="companyName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.displayedCompanyName')}</Label>
                   <Input
                     id="companyName"
                     value={companyName}
@@ -229,7 +231,7 @@ export function SystemSettingsTab() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="session" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Thời gian tự động đăng xuất (Phút)</Label>
+                    <Label htmlFor="session" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.autoSignOutTime')}</Label>
                     <Input
                       id="session"
                       type="number"
@@ -239,15 +241,15 @@ export function SystemSettingsTab() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="sysStatus" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Trạng thái hoạt động</Label>
+                    <Label htmlFor="sysStatus" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('common.availabilityStatus')}</Label>
                     <Select value={maintenanceMode} onValueChange={setMaintenanceMode}>
                       <SelectTrigger id="sysStatus" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                        <SelectItem value="ACTIVE">Hoạt động bình thường</SelectItem>
-                        <SelectItem value="MAINTENANCE">Bảo trì hệ thống</SelectItem>
-                        <SelectItem value="READ_ONLY">Chế độ Chỉ đọc</SelectItem>
+                        <SelectItem value="ACTIVE">{t('settings.operatingNormally')}</SelectItem>
+                        <SelectItem value="MAINTENANCE">{t('settings.systemMaintenance')}</SelectItem>
+                        <SelectItem value="READ_ONLY">{t('settings.readOnlyMode')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -255,7 +257,7 @@ export function SystemSettingsTab() {
 
                 <div className="flex gap-4 pt-2">
                   <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs">
-                    <Save className="h-4 w-4" /> Lưu vận hành
+                    <Save className="h-4 w-4" /> {t('settings.saveOperations')}
                   </Button>
                 </div>
               </form>
@@ -270,8 +272,8 @@ export function SystemSettingsTab() {
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Cấu hình Thời gian & Lịch làm việc</CardTitle>
-                  <CardDescription className="text-xxs text-zinc-400">Quy chuẩn khung giờ hành chính và ngày làm việc tuần của công ty.</CardDescription>
+                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('settings.timeWorkScheduleConfiguration')}</CardTitle>
+                  <CardDescription className="text-xxs text-zinc-400">{t('settings.standardOfficeHoursAnd')}</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -279,7 +281,7 @@ export function SystemSettingsTab() {
               <form onSubmit={handleSaveWorkingHours} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="startHour" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Giờ bắt đầu làm việc</Label>
+                    <Label htmlFor="startHour" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.workStartTime')}</Label>
                     <Input
                       id="startHour"
                       type="time"
@@ -289,7 +291,7 @@ export function SystemSettingsTab() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="endHour" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Giờ kết thúc làm việc</Label>
+                    <Label htmlFor="endHour" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.workEndTime')}</Label>
                     <Input
                       id="endHour"
                       type="time"
@@ -302,7 +304,7 @@ export function SystemSettingsTab() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="lunchStart" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Giờ nghỉ trưa bắt đầu</Label>
+                    <Label htmlFor="lunchStart" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.lunchBreakStart')}</Label>
                     <Input
                       id="lunchStart"
                       type="time"
@@ -312,7 +314,7 @@ export function SystemSettingsTab() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="lunchEnd" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Giờ nghỉ trưa kết thúc</Label>
+                    <Label htmlFor="lunchEnd" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.lunchBreakEnd')}</Label>
                     <Input
                       id="lunchEnd"
                       type="time"
@@ -324,16 +326,16 @@ export function SystemSettingsTab() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ma trận ngày làm việc trong tuần</Label>
+                  <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.weeklyWorkingDayMatrix')}</Label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
                     {[
-                      { id: 'Mon', label: 'Thứ 2' },
-                      { id: 'Tue', label: 'Thứ 3' },
-                      { id: 'Wed', label: 'Thứ 4' },
-                      { id: 'Thu', label: 'Thứ 5' },
-                      { id: 'Fri', label: 'Thứ 6' },
-                      { id: 'Sat', label: 'Thứ 7' },
-                      { id: 'Sun', label: 'CN' },
+                      { id: 'Mon', label: t('settings.mon') },
+                      { id: 'Tue', label: t('settings.tue') },
+                      { id: 'Wed', label: t('settings.wed') },
+                      { id: 'Thu', label: t('settings.thu') },
+                      { id: 'Fri', label: t('settings.fri') },
+                      { id: 'Sat', label: t('settings.sat') },
+                      { id: 'Sun', label: t('settings.sun') },
                     ].map((day) => {
                       const isWorking = workingConfig.workdays.includes(day.id);
                       return (
@@ -360,13 +362,13 @@ export function SystemSettingsTab() {
                     })}
                   </div>
                   <p className="text-[10px] text-zinc-400">
-                    Bật các ngày làm việc chính thức của doanh nghiệp. Các ngày nghỉ cuối tuần sẽ được tự động loại bỏ khi tính toán số ngày nghỉ phép thực tế của nhân sự.
+                    {t('settings.enableTheCompanyS')}
                   </p>
                 </div>
 
                 <div className="flex gap-4 pt-2">
                   <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs">
-                    <Save className="h-4 w-4" /> Lưu lịch làm việc
+                    <Save className="h-4 w-4" /> {t('settings.saveWorkSchedule')}
                   </Button>
                 </div>
               </form>
@@ -381,47 +383,47 @@ export function SystemSettingsTab() {
                   <Globe className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Cấu hình Mạng & Bảo mật Server</CardTitle>
-                  <CardDescription className="text-xxs text-zinc-400">Quản lý định tuyến IP, cổng chạy dịch vụ Backend và thiết lập bảo vệ SSL.</CardDescription>
+                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('settings.serverNetworkSecurityConfiguration2')}</CardTitle>
+                  <CardDescription className="text-xxs text-zinc-400">{t('settings.manageIpRoutingThe')}</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveNetworkSecurity} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="allowedIp" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">IP mạng văn phòng được phép chấm công</Label>
+                  <Label htmlFor="allowedIp" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.officeNetworkIpsAllowed')}</Label>
                   <Input
                     id="allowedIp"
                     value={allowedIp}
                     onChange={(e) => setAllowedIp(e.target.value)}
                     className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 font-mono text-xs"
-                    placeholder="Ví dụ: 192.168.1.12, 172.16.8.54"
+                    placeholder={t('settings.eG192168')}
                   />
                   <p className="text-[10px] text-zinc-400">
-                    Phân tách bằng dấu phẩy. Các IP này sẽ được sử dụng để validate vị trí punch-in/out của nhân viên.
+                    {t('settings.commaSeparatedTheseIps')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="serverPort" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Cổng chạy Backend (Server Port)</Label>
+                    <Label htmlFor="serverPort" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.backendPortServerPort')}</Label>
                     <Input
                       id="serverPort"
                       value={serverPort}
                       onChange={(e) => setServerPort(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 font-mono text-xs"
-                      placeholder="Ví dụ: 8080"
+                      placeholder={t('settings.eG8080')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="maxUpload" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Kích thước tải lên tối đa (MB)</Label>
+                    <Label htmlFor="maxUpload" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.maximumUploadSizeMb')}</Label>
                     <Input
                       id="maxUpload"
                       type="number"
                       value={maxUpload}
                       onChange={(e) => setMaxUpload(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 font-mono text-xs"
-                      placeholder="Ví dụ: 50"
+                      placeholder={t('settings.eG50')}
                     />
                   </div>
                 </div>
@@ -430,9 +432,9 @@ export function SystemSettingsTab() {
                   <div className="space-y-0.5">
                     <Label htmlFor="forceSsl" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer">
                       <Lock className="h-3.5 w-3.5 text-indigo-500" />
-                      Bắt buộc bảo mật SSL/TLS (HTTPS)
+                      {t('settings.requireSslTlsHttps')}
                     </Label>
-                    <p className="text-[10px] text-zinc-400">Tự động chuyển hướng toàn bộ lưu lượng không an toàn HTTP sang HTTPS an toàn.</p>
+                    <p className="text-[10px] text-zinc-400">{t('settings.automaticallyRedirectAllInsecure')}</p>
                   </div>
                   <input
                     id="forceSsl"
@@ -445,7 +447,7 @@ export function SystemSettingsTab() {
 
                 <div className="flex gap-4 pt-2">
                   <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs">
-                    <Save className="h-4 w-4" /> Lưu cấu hình máy chủ
+                    <Save className="h-4 w-4" /> {t('settings.saveServerConfiguration')}
                   </Button>
                 </div>
               </form>
@@ -461,8 +463,8 @@ export function SystemSettingsTab() {
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Cấu hình SMTP Email Server</CardTitle>
-                  <CardDescription className="text-xxs text-zinc-400">Cấu hình tài khoản gửi email tự động cho hệ thống phê duyệt và thông báo nội bộ.</CardDescription>
+                  <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('settings.smtpEmailServerConfiguration')}</CardTitle>
+                  <CardDescription className="text-xxs text-zinc-400">{t('settings.configureTheAccountThat')}</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -470,40 +472,40 @@ export function SystemSettingsTab() {
               <form onSubmit={handleSaveSmtp} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="md:col-span-2 space-y-2">
-                    <Label htmlFor="smtpHost" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Máy chủ gửi thư (SMTP Host)</Label>
+                    <Label htmlFor="smtpHost" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.mailServerSmtpHost')}</Label>
                     <Input
                       id="smtpHost"
                       value={smtpHost}
                       onChange={(e) => setSmtpHost(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
-                      placeholder="Ví dụ: smtp.gmail.com"
+                      placeholder={t('settings.eGSmtpGmail')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="smtpPort" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Cổng SMTP (Port)</Label>
+                    <Label htmlFor="smtpPort" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.smtpPort')}</Label>
                     <Input
                       id="smtpPort"
                       value={smtpPort}
                       onChange={(e) => setSmtpPort(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
-                      placeholder="Ví dụ: 587 hoặc 465"
+                      placeholder={t('settings.eG587Or')}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="smtpUser" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tài khoản SMTP (Username)</Label>
+                    <Label htmlFor="smtpUser" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.smtpAccountUsername')}</Label>
                     <Input
                       id="smtpUser"
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs font-mono"
-                      placeholder="Ví dụ: system@hdung7903.id.vn"
+                      placeholder={t('settings.eGSystemHdung7903')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="smtpPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mật khẩu SMTP (Password)</Label>
+                    <Label htmlFor="smtpPass" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.smtpPassword')}</Label>
                     <div className="relative">
                       <Input
                         id="smtpPass"
@@ -524,22 +526,22 @@ export function SystemSettingsTab() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="smtpSecure" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Giao thức bảo mật</Label>
+                  <Label htmlFor="smtpSecure" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.securityProtocol')}</Label>
                   <Select value={smtpSecure} onValueChange={setSmtpSecure}>
                     <SelectTrigger id="smtpSecure" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                      <SelectItem value="STARTTLS">STARTTLS (Khuyên dùng cho cổng 587)</SelectItem>
-                      <SelectItem value="SSL_TLS">SSL / TLS (Khuyên dùng cho cổng 465)</SelectItem>
-                      <SelectItem value="NONE">Không bảo mật (Cổng 25)</SelectItem>
+                      <SelectItem value="STARTTLS">{t('settings.starttlsRecommendedForPort')}</SelectItem>
+                      <SelectItem value="SSL_TLS">{t('settings.sslTlsRecommendedFor')}</SelectItem>
+                      <SelectItem value="NONE">{t('settings.noSecurityPort25')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="flex gap-4 pt-2">
                   <Button type="submit" className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs">
-                    <Save className="h-4 w-4" /> Lưu cấu hình gửi thư
+                    <Save className="h-4 w-4" /> {t('settings.saveMailConfiguration')}
                   </Button>
                 </div>
               </form>

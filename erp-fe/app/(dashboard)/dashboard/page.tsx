@@ -174,7 +174,7 @@ export default function DashboardPage() {
               </CardDescription>
             </div>
             <Badge variant="outline" className="text-xxs dark:border-zinc-800">
-              Sprint 6 kết thúc
+              {t('dashboard.sprint6Ended')}
             </Badge>
           </CardHeader>
           <CardContent className="px-2 pt-4 pb-2">
@@ -225,22 +225,22 @@ export default function DashboardPage() {
             <div className="space-y-5">
               {[
                 {
-                  author: 'Lê Hoàng Nam',
-                  action: 'đã kích hoạt Sprint 6',
-                  project: 'Dự án hdung7903 Workspace',
-                  time: '30 phút trước',
+                  author: t('dashboard.leHoangNam'),
+                  action: t('dashboard.activatedSprint6'),
+                  project: t('dashboard.projectHdung7903Workspace'),
+                  time: t('dashboard.30MinutesAgo'),
                 },
                 {
-                  author: 'Phạm Văn Minh',
-                  action: 'đã chuyển Task "ERP-102" sang IN REVIEW',
+                  author: t('dashboard.phamVanMinh'),
+                  action: t('dashboard.movedTaskErp102'),
                   project: 'Scrum Board ERP',
-                  time: '1 giờ trước',
+                  time: t('dashboard.1HourAgo'),
                 },
                 {
-                  author: 'Trần Thị Bích',
-                  action: 'đã duyệt đơn xin phép của',
-                  project: 'Hoàng Văn Dũng',
-                  time: '3 giờ trước',
+                  author: t('dashboard.tranThiBich'),
+                  action: t('dashboard.approvedTheLeaveRequest'),
+                  project: t('dashboard.hoangVanDung'),
+                  time: t('dashboard.3HoursAgo'),
                 },
               ].map((act, idx) => (
                 <div key={idx} className="flex gap-3 text-xs leading-normal">

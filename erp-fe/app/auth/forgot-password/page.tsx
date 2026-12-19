@@ -8,19 +8,21 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Sparkles, Mail, ArrowLeft, Send } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 export default function ForgotPasswordPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
-      toast.error('Vui lòng điền email của bạn.');
+      toast.error(t('auth.pleaseEnterYourEmail'));
       return;
     }
     setSent(true);
-    toast.success('Hệ thống đã gửi liên kết đặt lại mật khẩu tới email ' + email);
+    toast.success(t('auth.theSystemHasSent') + email);
   };
 
   return (
@@ -30,9 +32,9 @@ export default function ForgotPasswordPage() {
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-md">
             <Sparkles className="h-5 w-5 text-amber-400 fill-amber-400" />
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Quên mật khẩu</CardTitle>
+          <CardTitle className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('auth.forgotPassword')}</CardTitle>
           <CardDescription className="text-xs text-zinc-400 max-w-xs mx-auto">
-            Nhập email tài khoản ERP của bạn, chúng tôi sẽ gửi liên kết khôi phục mật khẩu.
+            {t('auth.enterYourErpAccount')}
           </CardDescription>
         </CardHeader>
 
@@ -40,7 +42,7 @@ export default function ForgotPasswordPage() {
           {!sent ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Email khôi phục</Label>
+                <Label htmlFor="email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('auth.recoveryEmail')}</Label>
                 <div className="relative">
                   <Mail className="absolute top-3 left-3 h-4 w-4 text-zinc-400" />
                   <Input
@@ -59,7 +61,7 @@ export default function ForgotPasswordPage() {
                 type="submit"
                 className="w-full rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold py-5 gap-2"
               >
-                <Send className="h-4 w-4" /> Gửi liên kết khôi phục
+                <Send className="h-4 w-4" /> {t('auth.sendRecoveryLink')}
               </Button>
             </form>
           ) : (
@@ -68,9 +70,9 @@ export default function ForgotPasswordPage() {
                 <Send className="h-6 w-6" />
               </div>
               <div className="space-y-2">
-                <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Đã gửi email khôi phục</h4>
+                <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">{t('auth.recoveryEmailSent')}</h4>
                 <p className="text-xxs text-zinc-400 leading-normal max-w-xs mx-auto">
-                  Hãy kiểm tra hộp thư đến của email <span className="font-semibold text-zinc-900 dark:text-zinc-100">{email}</span> để làm theo hướng dẫn tiếp theo.
+                  {t('auth.checkTheInboxOf')} <span className="font-semibold text-zinc-900 dark:text-zinc-100">{email}</span> {t('auth.toFollowTheNext')}
                 </p>
               </div>
             </div>
@@ -79,7 +81,7 @@ export default function ForgotPasswordPage() {
 
         <CardFooter className="bg-zinc-50 border-t border-zinc-100 py-4 text-center justify-center dark:bg-zinc-900/30 dark:border-zinc-800">
           <Link href="/auth/login" className="text-xxs font-semibold text-zinc-500 hover:text-zinc-700 flex items-center gap-1.5">
-            <ArrowLeft className="h-3.5 w-3.5" /> Quay lại trang Đăng nhập
+            <ArrowLeft className="h-3.5 w-3.5" /> {t('auth.backToLogin')}
           </Link>
         </CardFooter>
       </Card>

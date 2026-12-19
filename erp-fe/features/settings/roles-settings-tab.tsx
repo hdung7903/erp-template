@@ -16,8 +16,10 @@ import { Shield, Save, RefreshCw, Plus, Trash2, Edit3, KeyRound, Grid, ShieldAle
 import { toast } from 'sonner';
 import { Role, Permission } from '@/types/user';
 import { rolePermissionService } from '@/services/role-permission';
+import { useI18n } from '@/lib/i18n';
 
 export function RolesSettingsTab() {
+  const { t } = useI18n();
   const {
     roles,
     permissionsList,
@@ -72,9 +74,9 @@ export function RolesSettingsTab() {
     try {
       await rolePermissionService.updateMatrix(localPermissions);
       updatePermissions(localPermissions);
-      toast.success('Cập nhật ma trận phân quyền thành công! Tất cả phân hệ đã được áp dụng tức thì.');
+      toast.success(t('settings.permissionMatrixUpdatedSuccessfully'));
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể lưu ma trận phân quyền.');
+      toast.error(getErrorMessage(error) || t('settings.couldNotSaveThe'));
     } finally {
       setIsSubmitting(false);
     }
@@ -84,7 +86,7 @@ export function RolesSettingsTab() {
   const groupPermissions = (list: Permission[]) => {
     const groups: Record<string, Permission[]> = {};
     list.forEach(perm => {
-      const cat = perm.category || 'Hệ thống';
+      const cat = perm.category || t('common.system');
       if (!groups[cat]) {
         groups[cat] = [];
       }
@@ -128,7 +130,7 @@ export function RolesSettingsTab() {
   const handleSaveRoleForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleForm.name.trim()) {
-      toast.error('Vui lòng nhập tên vai trò.');
+      toast.error(t('settings.pleaseEnterTheRole'));
       return;
     }
 
@@ -138,19 +140,19 @@ export function RolesSettingsTab() {
       if (editingRole) {
         await rolePermissionService.updateRole(editingRole.id, { name: uppercaseName, description: roleForm.description });
         updateRole(editingRole.id, uppercaseName, roleForm.description);
-        toast.success(`Cập nhật vai trò "${uppercaseName}" thành công.`);
+        toast.success(t('settings.roleUpdatedSuccessfully', { uppercaseName }));
       } else {
         const created = await rolePermissionService.createRole({ name: uppercaseName, description: roleForm.description });
         addRole(uppercaseName, roleForm.description);
         // Sync the server-generated ID back
         await fetchRoles();
-        toast.success(`Tạo vai trò "${created.name}" thành công.`);
+        toast.success(t('settings.roleCreatedSuccessfully', { name: created.name }));
       }
       setIsRoleModalOpen(false);
       // Reload from server to get consistent data
       await fetchRoles();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể lưu vai trò.');
+      toast.error(getErrorMessage(error) || t('settings.couldNotSaveThe2'));
     } finally {
       setIsSubmitting(false);
     }
@@ -158,7 +160,7 @@ export function RolesSettingsTab() {
 
   const triggerDeleteRole = (id: string, name: string) => {
     if (['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(name)) {
-      toast.error('Không thể xóa các vai trò cốt lõi của hệ thống.');
+      toast.error(t('settings.coreSystemRolesCannot'));
       return;
     }
     setConfirmAction({ type: 'ROLE', id, nameOrCode: name });
@@ -174,7 +176,7 @@ export function RolesSettingsTab() {
 
   const handleOpenAddPerm = () => {
     setEditingPerm(null);
-    setPermForm({ name: '', code: '', category: 'Quản trị hệ thống', description: '' });
+    setPermForm({ name: '', code: '', category: t('nav.group.admin'), description: '' });
     setIsPermModalOpen(true);
   };
 
@@ -183,7 +185,7 @@ export function RolesSettingsTab() {
     setPermForm({ 
       name: perm.name, 
       code: perm.code, 
-      category: perm.category || 'Quản trị hệ thống', 
+      category: perm.category || t('nav.group.admin'), 
       description: perm.description || '' 
     });
     setIsPermModalOpen(true);
@@ -192,7 +194,7 @@ export function RolesSettingsTab() {
   const handleSavePermForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!permForm.name.trim() || !permForm.code.trim()) {
-      toast.error('Vui lòng điền đầy đủ Tên và Mã quyền hạn.');
+      toast.error(t('settings.pleaseFillInThe'));
       return;
     }
 
@@ -207,7 +209,7 @@ export function RolesSettingsTab() {
           description: permForm.description,
         });
         updatePermission(editingPerm.id, permForm.name, uppercaseCode, permForm.description, permForm.category);
-        toast.success(`Cập nhật quyền "${uppercaseCode}" thành công.`);
+        toast.success(t('settings.permissionUpdatedSuccessfully', { uppercaseCode }));
       } else {
         await rolePermissionService.createPermission({
           name: permForm.name,
@@ -216,12 +218,12 @@ export function RolesSettingsTab() {
           description: permForm.description,
         });
         addPermission(permForm.name, uppercaseCode, permForm.description, permForm.category);
-        toast.success(`Tạo quyền "${uppercaseCode}" thành công.`);
+        toast.success(t('settings.permissionCreatedSuccessfully', { uppercaseCode }));
       }
       setIsPermModalOpen(false);
       await fetchPermissions();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể lưu quyền hạn.');
+      toast.error(getErrorMessage(error) || t('settings.couldNotSaveThe3'));
     } finally {
       setIsSubmitting(false);
     }
@@ -239,18 +241,18 @@ export function RolesSettingsTab() {
       if (type === 'ROLE') {
         await rolePermissionService.deleteRole(id);
         deleteRole(id);
-        toast.success(`Đã xóa vai trò "${nameOrCode}".`);
+        toast.success(t('settings.roleDeleted', { nameOrCode }));
         await fetchRoles();
       } else {
         await rolePermissionService.deletePermission(id);
         deletePermission(id);
-        toast.success(`Đã xóa quyền "${nameOrCode}".`);
+        toast.success(t('settings.permissionDeleted', { nameOrCode }));
         await fetchPermissions();
         // Also refresh matrix to reflect removed permission
         await fetchMatrix();
       }
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi thao tác xóa.');
+      toast.error(getErrorMessage(error) || t('settings.deleteError'));
     } finally {
       setIsSubmitting(false);
       setConfirmOpen(false);
@@ -273,7 +275,7 @@ export function RolesSettingsTab() {
                   : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
               }`}
             >
-              <Grid className="h-3.5 w-3.5" /> Ma trận Phân quyền
+              <Grid className="h-3.5 w-3.5" /> {t('settings.permissionMatrix')}
             </button>
             <button
               onClick={() => setRoleSubTab('ROLES_LIST')}
@@ -283,7 +285,7 @@ export function RolesSettingsTab() {
                   : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
               }`}
             >
-              <Shield className="h-3.5 w-3.5" /> Quản lý Vai trò ({roles.length})
+              <Shield className="h-3.5 w-3.5" /> {t('settings.manageRoles', { n: roles.length })}
             </button>
             <button
               onClick={() => setRoleSubTab('PERMISSIONS_LIST')}
@@ -293,7 +295,7 @@ export function RolesSettingsTab() {
                   : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
               }`}
             >
-              <KeyRound className="h-3.5 w-3.5" /> Quản lý Quyền ({permissionsList.length})
+              <KeyRound className="h-3.5 w-3.5" /> {t('settings.managePermissions', { n: permissionsList.length })}
             </button>
           </div>
 
@@ -305,9 +307,9 @@ export function RolesSettingsTab() {
                   <div className="flex items-center gap-2">
                     <Grid className="h-5 w-5 text-indigo-500" />
                     <div>
-                      <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Ma trận Phân quyền Vai trò</CardTitle>
+                      <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('settings.rolePermissionMatrix')}</CardTitle>
                       <CardDescription className="text-xxs text-zinc-400">
-                        Bật hoặc tắt quyền truy cập của các vị trí nhân sự trong công ty. Phản hồi tác vụ ngay lập tức.
+                        {t('settings.enableOrDisableAccess')}
                       </CardDescription>
                     </div>
                   </div>
@@ -317,7 +319,7 @@ export function RolesSettingsTab() {
                     className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4 px-6 text-xs shrink-0 disabled:opacity-50"
                   >
                     {isSubmitting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình Phân quyền'}
+                    {isSubmitting ? t('common.saving') : t('settings.savePermissionConfiguration')}
                   </Button>
                 </div>
               </CardHeader>
@@ -325,13 +327,13 @@ export function RolesSettingsTab() {
                 {isLoadingRoles ? (
                   <div className="flex items-center justify-center py-16 gap-3">
                     <RefreshCw className="h-5 w-5 animate-spin text-indigo-500" />
-                    <span className="text-xs text-zinc-400 font-medium">Đang tải dữ liệu từ máy chủ...</span>
+                    <span className="text-xs text-zinc-400 font-medium">{t('settings.loadingDataFromThe')}</span>
                   </div>
                 ) : (
                 <table className="w-full min-w-[800px] border-collapse text-left text-xs leading-normal">
                   <thead>
                     <tr className="border-b border-zinc-200/60 dark:border-zinc-800 font-bold text-zinc-500 dark:text-zinc-400">
-                      <th className="py-3.5 px-6 min-w-[250px]">Chức năng & Quyền hạn</th>
+                      <th className="py-3.5 px-6 min-w-[250px]">{t('settings.featuresPermissions')}</th>
                       {roles.map(role => (
                         <th key={role.id} className="py-3.5 px-4 text-center select-none">
                           {role.name === 'ADMIN' ? '🛡️ ADMIN' :
@@ -396,14 +398,14 @@ export function RolesSettingsTab() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <div className="space-y-0.5">
-                  <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-100">Danh sách Vai trò Hệ thống</h3>
-                  <p className="text-xxs text-zinc-400">Định nghĩa các vị trí chức vụ, làm nền tảng để phân phối ma trận quyền hạn.</p>
+                  <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-100">{t('settings.systemRoleList')}</h3>
+                  <p className="text-xxs text-zinc-400">{t('settings.defineJobPositionsAs')}</p>
                 </div>
                 <Button 
                   onClick={handleOpenAddRole}
                   className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs shrink-0"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Tạo vai trò mới
+                  <Plus className="h-3.5 w-3.5" /> {t('settings.createNewRole')}
                 </Button>
               </div>
 
@@ -420,13 +422,13 @@ export function RolesSettingsTab() {
                             <div className="flex items-center gap-1.5">
                               <span className="text-xs font-bold text-zinc-950 dark:text-zinc-50 font-mono tracking-wide">{role.name}</span>
                               {isCoreRole ? (
-                                <Badge className="bg-zinc-100 dark:bg-zinc-900 border-none text-xxs font-medium text-zinc-500 scale-95 p-0.5 px-1.5">Hệ thống</Badge>
+                                <Badge className="bg-zinc-100 dark:bg-zinc-900 border-none text-xxs font-medium text-zinc-500 scale-95 p-0.5 px-1.5">{t('common.system')}</Badge>
                               ) : (
-                                <Badge className="bg-indigo-50 dark:bg-indigo-950/40 border-none text-xxs font-medium text-indigo-500 scale-95 p-0.5 px-1.5">Tùy biến</Badge>
+                                <Badge className="bg-indigo-50 dark:bg-indigo-950/40 border-none text-xxs font-medium text-indigo-500 scale-95 p-0.5 px-1.5">{t('settings.custom')}</Badge>
                               )}
                             </div>
                             <CardDescription className="text-xxs min-h-[32px] line-clamp-2 mt-1">
-                              {role.description || "Không có mô tả chi tiết."}
+                              {role.description || t('common.noDetailedDescription')}
                             </CardDescription>
                           </div>
                         </div>
@@ -434,7 +436,7 @@ export function RolesSettingsTab() {
                       <CardContent className="pt-2 pb-4">
                         <div className="flex items-center justify-between text-xxs border-t border-zinc-100 dark:border-zinc-900 pt-3">
                           <div className="text-zinc-400">
-                            Số quyền hạn: <strong className="text-indigo-500 dark:text-indigo-400">{role.name === 'ADMIN' ? 'Tất cả' : activePermCount}</strong>
+                            {t('settings.permissions')} <strong className="text-indigo-500 dark:text-indigo-400">{role.name === 'ADMIN' ? t('common.all') : activePermCount}</strong>
                           </div>
                           
                           <div className="flex gap-2">
@@ -471,14 +473,14 @@ export function RolesSettingsTab() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <div className="space-y-0.5">
-                  <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-100">Danh sách Quyền hạn (Permissions)</h3>
-                  <p className="text-xxs text-zinc-400">Định nghĩa chi tiết các quyền thực thi trong các phân hệ phần mềm ERP.</p>
+                  <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-100">{t('settings.permissionList')}</h3>
+                  <p className="text-xxs text-zinc-400">{t('settings.defineInDetailThe')}</p>
                 </div>
                 <Button 
                   onClick={handleOpenAddPerm}
                   className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 py-2.5 px-4 text-xs shrink-0"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Tạo quyền mới
+                  <Plus className="h-3.5 w-3.5" /> {t('settings.createNewPermission')}
                 </Button>
               </div>
 
@@ -488,11 +490,11 @@ export function RolesSettingsTab() {
                   <table className="w-full min-w-[700px] text-xs border-collapse">
                     <thead>
                       <tr className="border-b border-zinc-200/60 dark:border-zinc-800 font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-50/30 dark:bg-zinc-900/10">
-                        <th className="py-3 px-6">Tên Quyền</th>
-                        <th className="py-3 px-4">Mã Code</th>
-                        <th className="py-3 px-4">Phân Hệ</th>
-                        <th className="py-3 px-4">Mô Tả</th>
-                        <th className="py-3 px-4 text-right">Tác Vụ</th>
+                        <th className="py-3 px-6">{t('settings.permissionName')}</th>
+                        <th className="py-3 px-4">{t('settings.code')}</th>
+                        <th className="py-3 px-4">{t('settings.module')}</th>
+                        <th className="py-3 px-4">{t('settings.description')}</th>
+                        <th className="py-3 px-4 text-right">{t('settings.actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900/60">
@@ -508,11 +510,11 @@ export function RolesSettingsTab() {
                           </td>
                           <td className="py-3 px-4">
                             <Badge className="bg-indigo-50 dark:bg-indigo-950/40 border-none text-[10px] text-indigo-500 py-0.5 px-2">
-                              {perm.category || 'Hệ thống'}
+                              {perm.category || t('common.system')}
                             </Badge>
                           </td>
                           <td className="py-3 px-4 text-zinc-400 max-w-[250px] truncate">
-                            {perm.description || 'Chưa cập nhật mô tả.'}
+                            {perm.description || t('settings.noDescriptionYet')}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex gap-2 justify-end">
@@ -551,19 +553,19 @@ export function RolesSettingsTab() {
               <form onSubmit={handleSaveRoleForm}>
                 <DialogHeader className="mb-4">
                   <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-                    {editingRole ? 'Chỉnh sửa vai trò' : 'Khởi tạo vai trò mới'}
+                    {editingRole ? t('settings.editRole') : t('settings.createNewRole2')}
                   </DialogTitle>
                   <DialogDescription className="text-xxs text-zinc-400">
-                    {editingRole ? 'Điều chỉnh chi tiết thông tin và thuộc tính vai trò.' : 'Thiết lập vai trò mới. Mã vai trò sẽ tự động chuyển sang chữ hoa viết liền.'}
+                    {editingRole ? t('settings.adjustTheRoleS') : t('settings.setUpANew')}
                   </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">
                   <div className="space-y-2">
-                    <Label htmlFor="roleName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tên vai trò (Mã Code)</Label>
+                    <Label htmlFor="roleName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.roleNameCode')}</Label>
                     <Input
                       id="roleName"
-                      placeholder="Ví dụ: TECHNICAL_LEADER"
+                      placeholder={t('settings.eGTechnicalLeader')}
                       value={roleForm.name}
                       disabled={isSubmitting || (editingRole !== null && ['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(editingRole.name))}
                       onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })}
@@ -572,10 +574,10 @@ export function RolesSettingsTab() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="roleDesc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mô tả vai trò</Label>
+                    <Label htmlFor="roleDesc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.roleDescription')}</Label>
                     <Textarea
                       id="roleDesc"
-                      placeholder="Mô tả quyền hạn chức năng của vai trò trong hệ thống..."
+                      placeholder={t('settings.describeTheFunctionalPermissions')}
                       value={roleForm.description}
                       disabled={isSubmitting}
                       onChange={(e) => setRoleForm({ ...roleForm, description: e.target.value })}
@@ -592,7 +594,7 @@ export function RolesSettingsTab() {
                     onClick={() => setIsRoleModalOpen(false)}
                     className="rounded-xl px-4 py-2 text-xs"
                   >
-                    Hủy bỏ
+                    {t('common.cancel2')}
                   </Button>
                   <Button 
                     type="submit" 
@@ -600,7 +602,7 @@ export function RolesSettingsTab() {
                     className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold gap-1.5"
                   >
                     {isSubmitting && <RefreshCw className="h-3 w-3 animate-spin" />}
-                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình'}
+                    {isSubmitting ? t('common.saving') : t('settings.saveConfiguration')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -615,20 +617,20 @@ export function RolesSettingsTab() {
               <form onSubmit={handleSavePermForm}>
                 <DialogHeader className="mb-4">
                   <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-                    {editingPerm ? 'Chỉnh sửa quyền hạn' : 'Định nghĩa quyền hạn mới'}
+                    {editingPerm ? t('settings.editPermission') : t('settings.defineNewPermission')}
                   </DialogTitle>
                   <DialogDescription className="text-xxs text-zinc-400">
-                    Định nghĩa chi tiết quyền hạn để đưa vào ma trận cấu hình nghiệp vụ ERP.
+                    {t('settings.defineThePermissionIn')}
                   </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="permName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tên Quyền Hạn</Label>
+                      <Label htmlFor="permName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.permissionName2')}</Label>
                       <Input
                         id="permName"
-                        placeholder="Ví dụ: Xem hợp đồng"
+                        placeholder={t('settings.eGViewContracts')}
                         value={permForm.name}
                         disabled={isSubmitting}
                         onChange={(e) => setPermForm({ ...permForm, name: e.target.value })}
@@ -636,10 +638,10 @@ export function RolesSettingsTab() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="permCode" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mã Quyền (Code)</Label>
+                      <Label htmlFor="permCode" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.permissionCode')}</Label>
                       <Input
                         id="permCode"
-                        placeholder="Ví dụ: CONTRACT_VIEW"
+                        placeholder={t('settings.eGContractView')}
                         value={permForm.code}
                         disabled={isSubmitting}
                         onChange={(e) => setPermForm({ ...permForm, code: e.target.value })}
@@ -649,7 +651,7 @@ export function RolesSettingsTab() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="permCat" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Phân hệ (Category)</Label>
+                    <Label htmlFor="permCat" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.moduleCategory')}</Label>
                     <Select 
                       value={permForm.category} 
                       onValueChange={(val) => setPermForm({ ...permForm, category: val })}
@@ -658,19 +660,19 @@ export function RolesSettingsTab() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                        <SelectItem value="Quản trị hệ thống">Quản trị hệ thống</SelectItem>
-                        <SelectItem value="Nhân sự & Chấm công (HRM)">Nhân sự & Chấm công (HRM)</SelectItem>
-                        <SelectItem value="Quản lý Dự án & Kanban">Quản lý Dự án & Kanban</SelectItem>
-                        <SelectItem value="Hợp tác & Tác vụ cá nhân">Hợp tác & Tác vụ cá nhân</SelectItem>
+                        <SelectItem value={t('nav.group.admin')}>{t('nav.group.admin')}</SelectItem>
+                        <SelectItem value={t('settings.hrTimekeepingHrm')}>{t('settings.hrTimekeepingHrm')}</SelectItem>
+                        <SelectItem value={t('settings.projectManagementKanban')}>{t('settings.projectManagementKanban')}</SelectItem>
+                        <SelectItem value={t('settings.collaborationPersonalTasks')}>{t('settings.collaborationPersonalTasks')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="permDesc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mô tả quyền hạn</Label>
+                    <Label htmlFor="permDesc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('settings.permissionDescription')}</Label>
                     <Textarea
                       id="permDesc"
-                      placeholder="Mô tả mục đích và phạm vi ảnh hưởng của quyền hạn này..."
+                      placeholder={t('settings.describeThePurposeAnd')}
                       value={permForm.description}
                       disabled={isSubmitting}
                       onChange={(e) => setPermForm({ ...permForm, description: e.target.value })}
@@ -687,7 +689,7 @@ export function RolesSettingsTab() {
                     onClick={() => setIsPermModalOpen(false)}
                     className="rounded-xl px-4 py-2 text-xs"
                   >
-                    Hủy bỏ
+                    {t('common.cancel2')}
                   </Button>
                   <Button 
                     type="submit" 
@@ -695,7 +697,7 @@ export function RolesSettingsTab() {
                     className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-semibold gap-1.5"
                   >
                     {isSubmitting && <RefreshCw className="h-3 w-3 animate-spin" />}
-                    {isSubmitting ? 'Đang lưu...' : 'Lưu cấu hình'}
+                    {isSubmitting ? t('common.saving') : t('settings.saveConfiguration')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -711,16 +713,16 @@ export function RolesSettingsTab() {
               <ShieldAlert className="h-6 w-6" />
             </div>
             <DialogTitle className="text-center text-base font-bold text-zinc-900 dark:text-zinc-50">
-              {confirmAction?.type === 'ROLE' ? 'Xác nhận xóa vai trò' : 'Xác nhận xóa quyền hạn'}
+              {confirmAction?.type === 'ROLE' ? t('settings.confirmRoleDeletion') : t('settings.confirmPermissionDeletion')}
             </DialogTitle>
             <DialogDescription className="text-center text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {confirmAction?.type === 'ROLE' ? (
                 <>
-                  Bạn có chắc chắn muốn xóa vai trò <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>? Hành động này sẽ thu hồi toàn bộ phân quyền của vai trò này lập tức.
+                  {t('settings.areYouSureYou')} <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>{t('settings.thisActionWillImmediately')}
                 </>
               ) : (
                 <>
-                  Bạn có chắc chắn muốn xóa quyền hạn <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>? Quyền này sẽ bị loại bỏ khỏi ma trận phân quyền của tất cả vai trò.
+                  {t('settings.areYouSureYou2')} <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.nameOrCode}</strong>{t('settings.thisPermissionWillBe')}
                 </>
               )}
             </DialogDescription>
@@ -736,14 +738,14 @@ export function RolesSettingsTab() {
               }}
               className="rounded-xl flex-1 text-xs font-semibold h-10 border-zinc-200 dark:border-zinc-800"
             >
-              Hủy bỏ
+              {t('common.cancel2')}
             </Button>
             <Button
               type="button"
               onClick={executeDeleteAction}
               className="rounded-xl flex-1 text-xs font-bold h-10 text-white bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600"
             >
-              Xác nhận xóa
+              {t('settings.confirmDeletion')}
             </Button>
           </div>
         </DialogContent>

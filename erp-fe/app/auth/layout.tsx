@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { Spinner } from '@/components/ui/spinner';
 import { setSessionCookie } from '@/lib/session';
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * Guard for authentication routes (/auth/*).
@@ -19,6 +20,7 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   const { user, loading, accessToken } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -49,7 +51,7 @@ export default function AuthLayout({
         <div className="flex flex-col items-center gap-4">
           <Spinner className="h-10 w-10 text-zinc-900 dark:text-white" />
           <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-            Đang kiểm tra phiên đăng nhập...
+            {t('auth.checkingLoginSession')}
           </p>
         </div>
       </div>

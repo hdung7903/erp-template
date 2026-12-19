@@ -9,11 +9,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/use-auth';
 import { reportService, type ManagerInsightsDto, type MyWorkDto } from '@/services/report';
+import { useI18n } from '@/lib/i18n';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
 const vnd = (v: number) => v.toLocaleString('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
-const STATUS_LABEL: Record<string, string> = { TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', IN_REVIEW: 'Review' };
+const STATUS_LABEL: Record<string, string> = lazyLabels(
+  { TODO: 'label.status.TODO', IN_PROGRESS: 'label.status.IN_PROGRESS', IN_REVIEW: 'label.report.review' },
+);
 
 function MyWorkCard() {
+  const { t } = useI18n();
   const [data, setData] = useState<MyWorkDto | null>(null);
   useEffect(() => {
     reportService.getMyWork().then(setData).catch(() => setData(null));
@@ -24,12 +29,12 @@ function MyWorkCard() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="h-4 w-4" /> Việc của tôi</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="h-4 w-4" /> {t('demo.dev.mine')}</CardTitle>
         <CardDescription>
-          {data.openIssues.length === 0 ? 'Không có việc đang mở.' : `${data.openIssues.length} việc đang mở`}
+          {data.openIssues.length === 0 ? t('dashboard.noOpenTasks') : t('dashboard.openTasks', { length: data.openIssues.length })}
           {data.overdueCount > 0 && (
             <span className="ml-2 inline-flex items-center gap-1 text-red-600">
-              <AlertTriangle className="h-3.5 w-3.5" /> {data.overdueCount} quá hạn
+              <AlertTriangle className="h-3.5 w-3.5" /> {t('dashboard.overdueCount', { n: data.overdueCount })}
             </span>
           )}
         </CardDescription>
@@ -37,7 +42,7 @@ function MyWorkCard() {
       <CardContent className="space-y-4">
         <div>
           <div className="flex justify-between text-xs text-zinc-500 mb-1">
-            <span>Giờ làm tuần này</span>
+            <span>{t('dashboard.hoursThisWeek')}</span>
             <span className="font-mono">{Number(data.hoursThisWeek).toLocaleString('vi-VN')}/{data.targetHours}h</span>
           </div>
           <Progress value={pct} />
@@ -47,7 +52,7 @@ function MyWorkCard() {
             <li key={i.id} className="flex items-center gap-2 py-1.5">
               <Link href={`/projects/${i.projectKey}/board`} className="font-mono text-xs text-indigo-600 hover:underline w-20 shrink-0">{i.issueKey}</Link>
               <span className="flex-1 truncate" title={i.title}>{i.title}</span>
-              {i.overdue && <Badge variant="destructive" className="text-[10px]">Quá hạn</Badge>}
+              {i.overdue && <Badge variant="destructive" className="text-[10px]">{t('dashboard.overdue')}</Badge>}
               <Badge variant="outline" className="text-[10px]">{STATUS_LABEL[i.status] ?? i.status}</Badge>
             </li>
           ))}
@@ -58,6 +63,7 @@ function MyWorkCard() {
 }
 
 function ManagerCard() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   const allowed = hasPermission('RESOURCE_VIEW') || hasPermission('BILLING_VIEW');
   const [data, setData] = useState<ManagerInsightsDto | null>(null);
@@ -69,20 +75,20 @@ function ManagerCard() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Sức khoẻ giao hàng</CardTitle>
-        <CardDescription>Sprint đang chạy, quá tải nhân sự và công nợ.</CardDescription>
+        <CardTitle className="text-base">{t('demo.pm.health')}</CardTitle>
+        <CardDescription>{t('dashboard.runningSprintsStaffOverload')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           {data.overbookedPeople != null && (
             <Link href="/resources" className="rounded-lg border p-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
-              <div className="flex items-center gap-1.5 text-xs text-zinc-500"><Users className="h-3.5 w-3.5" /> Quá tải tuần này</div>
+              <div className="flex items-center gap-1.5 text-xs text-zinc-500"><Users className="h-3.5 w-3.5" /> {t('dashboard.overloadedThisWeek')}</div>
               <div className={`text-2xl font-semibold ${data.overbookedPeople > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{data.overbookedPeople}</div>
             </Link>
           )}
           {data.outstandingInvoices != null && (
             <Link href="/billing" className="rounded-lg border p-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
-              <div className="flex items-center gap-1.5 text-xs text-zinc-500"><Receipt className="h-3.5 w-3.5" /> Chờ thu</div>
+              <div className="flex items-center gap-1.5 text-xs text-zinc-500"><Receipt className="h-3.5 w-3.5" /> {t('common.receivable')}</div>
               <div className="text-lg font-semibold">{vnd(Number(data.outstandingInvoices))}</div>
             </Link>
           )}
@@ -93,16 +99,16 @@ function ManagerCard() {
               <div className="flex items-center justify-between text-sm">
                 <Link href={`/projects/${s.projectKey}/reports`} className="font-medium hover:underline">{s.projectKey} · {s.sprintName}</Link>
                 {s.atRisk ? (
-                  <Badge variant="destructive" className="gap-1 text-[10px]"><AlertTriangle className="h-3 w-3" /> Chậm tiến độ</Badge>
+                  <Badge variant="destructive" className="gap-1 text-[10px]"><AlertTriangle className="h-3 w-3" /> {t('dashboard.behindSchedule')}</Badge>
                 ) : (
-                  <Badge variant="outline" className="gap-1 text-[10px]"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Đúng hướng</Badge>
+                  <Badge variant="outline" className="gap-1 text-[10px]"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> {t('dashboard.onTrack')}</Badge>
                 )}
               </div>
               <Progress value={s.percentDone} className="my-1.5" />
-              <div className="text-xs text-zinc-500">{s.donePoints}/{s.totalPoints} điểm · còn {s.daysLeft} ngày</div>
+              <div className="text-xs text-zinc-500">{t('dashboard.sprintProgress', { done: s.donePoints, total: s.totalPoints, days: s.daysLeft })}</div>
             </li>
           ))}
-          {data.activeSprints.length === 0 && <li className="text-sm text-zinc-500">Không có sprint nào đang chạy.</li>}
+          {data.activeSprints.length === 0 && <li className="text-sm text-zinc-500">{t('dashboard.noSprintIsRunning')}</li>}
         </ul>
       </CardContent>
     </Card>
