@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
 import { NavUser } from "@/components/nav-user"
+import { BuildInfo } from "@/components/build-info"
 import { TeamSwitcher } from "@/components/team-switcher"
 import { PermissionGate } from "@/components/shared/permission-gate"
 import { cn } from "@/lib/utils"
@@ -256,6 +257,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       {/* 4. Footer - Profile Actions */}
       <SidebarFooter>
         <NavUser user={navUser} />
+        <BuildInfo />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
