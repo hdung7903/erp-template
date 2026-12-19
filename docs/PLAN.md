@@ -15,7 +15,7 @@
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy, demo seeder, `/status`, README landing; còn ảnh/GIF, SMTP |
-| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, Testcontainers, backup, i18n, @mention/đính kèm |
+| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, backup, i18n (các trang còn lại), @mention/đính kèm |
 | — | Review bảo mật & phân quyền (mục 2b) | ✅ 9 lỗi tìm được đã sửa (#41–#49) |
 
 ## 2. Đã thực hiện
@@ -73,7 +73,7 @@
 | Thấp | #49 → #50 | Thiếu test cho bộ dựng tsquery; README/PLAN ghi sai |
 
 ### Hạn chế còn lại
-- **OpenPDF 4.x** (Dependabot #30, đã đóng): bản này cần Java mới hơn 17 và đổi package `com.lowagie.text` → `org.openpdf.text`. Làm cùng lúc khi nâng JDK.
+- **JDK 25**: backend đã nâng từ JDK 17 lên 25 (LTS) vì OpenPDF 4.0.1 biên dịch ở class file version 69; đã chuyển package `com.lowagie.text` → `org.openpdf.text`. Cần JDK 25 ở máy dev, Dockerfile và CI.
 - **Tỷ giá T&M**: doanh thu T&M quy đổi theo tỷ giá hôm nay, chưa theo ngày ghi giờ (ghi trong ADR-0007).
 - **Rate limit** lấy phần tử cuối của `X-Forwarded-For`: đúng khi đứng sau Traefik; nếu chạy backend không qua proxy, client giả được IP.
 - Xoá worklog chưa ghi audit log.
@@ -110,7 +110,7 @@
 - [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
 - [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Nút đăng nhập nhanh theo vai trò đã có ở trang login; job `DemoResetJob` đặt lại mật khẩu/trạng thái 4 tài khoản demo mỗi đêm (dữ liệu nghiệp vụ giữ nguyên).
 - [~] Sơ đồ kiến trúc, ERD và 8 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
-- [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Còn: Testcontainers (cần Docker; CI hiện đã dùng Postgres/Redis service thật) và Spring Modulith.
+- [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Testcontainers đã xong. Còn: Spring Modulith.
 
 ## 3b. Đề xuất cải thiện (Phase 7)
 
@@ -124,7 +124,7 @@
 ### Chất lượng & kiểm thử
 - [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo thả board (hiện test chuyển cột bằng nút). Đã có: board, log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
 - [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
-- [ ] Testcontainers cho integration test chạy được ở máy local.
+- [x] Testcontainers cho integration test chạy được ở máy local (`TestcontainersInitializer`; CI cũng dùng).
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (đã chạy xanh trên GitHub Actions từ PR #34).
 
 ### Bảo mật & vận hành
@@ -139,7 +139,7 @@
 - [~] Comment trong issue — đã có. Còn: @mention và đính kèm file vào issue.
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
 - [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
-- [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
+- [x] i18n Việt/Anh: provider nhẹ `erp-fe/lib/i18n` (từ điển vi/en có kiểu, lưu localStorage + cookie `erp_locale`, mặc định vi, cập nhật `<html lang>`), nút chuyển ngôn ngữ ở header, trang đăng nhập và `/status`. Đã dịch: đăng nhập, sidebar, header (breadcrumb, thông báo), demo banner, dashboard, `/status`. Chưa dịch: các trang còn lại (issue detail, settings, HRM, ...) và dữ liệu từ backend.
 - [x] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành

@@ -16,27 +16,7 @@ jobs:
   backend:
     name: Backend (Spring Boot)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: erp
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres -d erp"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/erp
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+    # Integration tests start their own PostgreSQL/Redis through Testcontainers (Docker is preinstalled on ubuntu-latest)
     defaults:
       run:
         working-directory: erp-be/erp
@@ -45,7 +25,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
           cache: maven
       - name: Test, package & enforce coverage floor (JaCoCo check, line >= 45%)
         run: ./mvnw -B -ntp verify
@@ -82,7 +62,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
           cache: maven
       - uses: actions/setup-node@v7
         with:
@@ -159,7 +139,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
           cache: maven
       - uses: actions/setup-node@v7
         with:

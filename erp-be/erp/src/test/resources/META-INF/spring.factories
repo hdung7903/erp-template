@@ -1,0 +1,1 @@
+org.springframework.context.ApplicationContextInitializer=com.hdung7903.erp.support.TestcontainersInitializer
