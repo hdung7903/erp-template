@@ -2,20 +2,21 @@
 
 > Mục tiêu: biến ERP template thành **hệ thống quản lý dự án cho công ty phần mềm** chạy thật end-to-end, dùng làm demo portfolio fullstack (Spring Boot + Next.js).
 >
-> Cập nhật: 2026-12-18
+> Cập nhật: 2026-12-19
 
 ## 1. Trạng thái tổng quan
 
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
-| 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
+| 1 | Nối FE ↔ BE thật | 🟡 Xong, page lớn đã tách; còn migrate trang cũ sang `useQuery`/type sinh tự động |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
 | 3 | Nghiệp vụ công ty phần mềm | ✅ Xong (gồm đa tiền tệ + tỷ giá) |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
-| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy + demo seeder; còn ảnh/GIF, SMTP |
-| 7 | Cải thiện chất lượng demo (mục 3b) | ⏳ |
+| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy, demo seeder, `/status`, README landing; còn ảnh/GIF, SMTP |
+| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, Testcontainers, backup, i18n, email thông báo, @mention/đính kèm |
+| — | Review bảo mật & phân quyền (mục 2b) | ✅ 9 lỗi tìm được đã sửa (#41–#49) |
 
 ## 2. Đã thực hiện
 
@@ -45,19 +46,52 @@
 - **Worklog/Timesheet**: log giờ theo issue, đồng bộ `actualHours`, timesheet tuần cá nhân, timesheet tháng theo dự án + chi phí theo đơn giá cấp bậc.
 - Quyền mới `WORKLOG_LOG`, `TIMESHEET_VIEW_ALL`; PM được tạo dự án, Dev được tạo issue.
 
+## 2b. Đợt 2026-12-19: hoàn thiện Phase 7 và review bảo mật
+
+### Tính năng đã merge
+| PR | Nội dung |
+|---|---|
+| #34 | Observability: `CorrelationIdFilter` (`X-Request-Id`, chỉ nhận `[A-Za-z0-9._-]{1,64}`, đưa vào MDC), JSON log ECS trong Docker (`LOGGING_STRUCTURED_FORMAT_CONSOLE`). Prometheus tắt mặc định; mọi endpoint Actuator ngoài `health`/`info` chỉ ADMIN |
+| #36 | Trang `/status` công khai + footer sidebar: version, commit SHA, thời điểm build, tình trạng API (`build-info` trong `pom.xml`) |
+| #37 | Postgres full-text search cho issue (V23, GIN index cấu hình `simple`, khớp tiền tố, an toàn với ký tự tsquery) |
+| #35 | Responsive mobile: board cuộn ngang có snap dưới `md`, dashboard/header gọn hơn, E2E ở 390px |
+| #38 | Demo "sống": `DemoActivityJob` điền giờ làm cho 3 ngày làm việc gần nhất (tối đa 10 bản ghi/lần, chạy lại không tạo trùng) |
+| #39 | README dạng landing (hero, đăng nhập nhanh, sơ đồ Mermaid); JaCoCo fail build nếu line coverage BE < 45% |
+| #40 | Đa tiền tệ: bảng `exchange_rates` (V24), API tỷ giá (`BILLING_VIEW`/`BILLING_MANAGE`), hợp đồng có `currency`, báo cáo lợi nhuận quy đổi VND, cảnh báo khi thiếu tỷ giá thay vì cộng lẫn đơn vị |
+
+### Lỗi tìm được khi review và đã sửa
+| Mức | Issue → PR | Lỗi |
+|---|---|---|
+| Cao | #41 → #51 | User thường tạo được tài khoản ADMIN hoặc khoá user khác qua ticket `ACCOUNT_REQUEST`. Nay cần `HRM_WRITE`/ADMIN, cấm role ADMIN khi tự cấp tài khoản |
+| Cao | #42 → #53 | WebSocket `SEND_CHANNEL_MSG` không kiểm tra thành viên kênh |
+| Trung bình | #43 → #51 | `convertToIssue` không kiểm tra quyền xem ticket; nay chỉ `CLIENT_REQUEST` cho PM/Admin |
+| Trung bình | #44 → #52 | Burndown sprint không kiểm tra thành viên dự án |
+| Trung bình | #45 → #52 | Tạo issue nhận sprint của dự án khác hoặc sprint đã hoàn thành |
+| Trung bình | #46 → #52 | Quyền xem `TIMESHEET_VIEW_ALL` dùng được để xoá worklog người khác; tách quyền `WORKLOG_MANAGE_ALL` (V25) |
+| Thấp | #47 → #50 | `/api/session` nhận mọi chuỗi làm cookie 7 ngày; middleware thiếu `/issues`, `/billing`, `/resources`, `/notifications`, `/timesheet`, `/audit-logs` |
+| Thấp | #48 → #53 | `GET /issues/{id}/links` thiếu kiểm tra quyền; WebSocket log nguyên payload chat |
+| Thấp | #49 → #50 | Thiếu test cho bộ dựng tsquery; README/PLAN ghi sai |
+
+### Hạn chế còn lại
+- **OpenPDF 4.x** (Dependabot #30, đã đóng): bản này cần Java mới hơn 17 và đổi package `com.lowagie.text` → `org.openpdf.text`. Làm cùng lúc khi nâng JDK.
+- **Tỷ giá T&M**: doanh thu T&M quy đổi theo tỷ giá hôm nay, chưa theo ngày ghi giờ (ghi trong ADR-0007).
+- **Rate limit** lấy phần tử cuối của `X-Forwarded-For`: đúng khi đứng sau Traefik; nếu chạy backend không qua proxy, client giả được IP.
+- Xoá worklog chưa ghi audit log.
+- Kết quả full-text search sắp theo ngày tạo, chưa xếp hạng theo độ khớp.
+
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
 
 ### Phase 1 — nợ kỹ thuật FE
 - [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
 - [x] 53 chỗ `any` đã thay bằng type thật; `npm run gen:api` sinh `types/api.generated.ts` từ OpenAPI (alias `Schemas` trong `types/api.ts`) cho service mới. Service cũ vẫn dùng type viết tay.
-- [~] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). `settings` đã tách thành 3 tab trong `features/settings/` (page còn 82 dòng, có E2E). `employees` đã tách thành 3 dialog trong `features/employees/` (page còn ~290 dòng, có E2E). `board` đã tách thành `features/board/` (KanbanColumn, dialog tạo issue, Burndown, chi tiết issue; page còn ~250 dòng, có E2E). Các page lớn đã tách xong.
+- [x] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). `settings` đã tách thành 3 tab trong `features/settings/` (page còn 82 dòng, có E2E). `employees` đã tách thành 3 dialog trong `features/employees/` (page còn ~290 dòng, có E2E). `board` đã tách thành `features/board/` (KanbanColumn, dialog tạo issue, Burndown, chi tiết issue; page còn ~250 dòng, có E2E). Các page lớn đã tách xong.
 - [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS; chuyển sang bộ nhớ đã cân nhắc và bỏ qua (xem ADR-0008).
 
 ### Phase 2 — UI lõi dự án
 - [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.
 - [x] Quản lý thành viên dự án trên UI (`/projects/{key}/members`, thêm/đổi vai trò/gỡ).
 - [x] Sắp xếp thứ tự backlog (`PUT /issues/{id}/rank`, nút ↑↓), sub-task một cấp (`parentId`, `GET /issues/{id}/subtasks`), liên kết BLOCKS/RELATES (`/issues/{id}/relations`).
-- [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Chưa dùng Postgres full-text.
+- [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Ô tìm kiếm tự do dùng Postgres full-text (V23).
 - [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Đã áp dụng cho releases, reports và worklog (xem log, ghi giờ) theo dự án.
 
 ### Phase 3 — đặc thù công ty phần mềm
@@ -91,18 +125,18 @@
 - [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo thả board (hiện test chuyển cột bằng nút). Đã có: board, log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
 - [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
 - [ ] Testcontainers cho integration test chạy được ở máy local.
-- [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (chưa chạy thử trên GitHub Actions).
+- [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (đã chạy xanh trên GitHub Actions từ PR #34).
 
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
-- [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
-- [x] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
+- [x] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet, màn xem Admin `/audit-logs` (#23). Còn: chưa audit thao tác xoá worklog.
+- [x] Observability: JSON log (ECS) + correlation id `X-Request-Id` (#34). Prometheus bật bằng `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE`, chỉ ADMIN đọc được. Chưa có Grafana.
 - [ ] Backup Postgres tự động trên Coolify.
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
 ### Tính năng nghiệp vụ đáng thêm
-- [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
-- [ ] Comment + @mention trong issue, đính kèm file.
+- [~] Thông báo in-app (được giao issue, timesheet chờ duyệt/bị từ chối, milestone tới hạn, trang trung tâm thông báo, #31) — đã xong. Còn: gửi email (cần SMTP).
+- [~] Comment trong issue — đã có. Còn: @mention và đính kèm file vào issue.
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
 - [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
@@ -111,7 +145,7 @@
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.
 - Đặt `APP_JWT_SECRET` cố định khi deploy (nếu không, mọi phiên đăng nhập mất khi restart).
-- Không sửa các migration Flyway đã chạy (V1–V14); luôn thêm version mới.
+- Không sửa các migration Flyway đã chạy (hiện tới V25); luôn thêm version mới.
 
 ## Routing (production)
 - Frontend: `https://erp.hdung7903.id.vn/`
