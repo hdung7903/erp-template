@@ -62,8 +62,14 @@ public class EmployeeService {
         return usersPage.map(this::mapToEmployeeDto);
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     @Transactional
     public EmployeeDto onboardEmployee(OnboardEmployeeRequest request) {
+        if (demoLockdown) {
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
         log.info("Onboarding employee: {}", request.getEmail());
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {

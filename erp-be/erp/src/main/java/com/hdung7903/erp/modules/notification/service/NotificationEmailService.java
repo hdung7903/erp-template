@@ -30,13 +30,16 @@ public class NotificationEmailService {
     @Value("${app.login-url:http://localhost:3000}")
     private String appUrl;
 
+    @Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     public boolean isEnabled() {
-        return enabled;
+        return enabled && !demoLockdown;
     }
 
     @Async
     public void sendNotificationEmail(String to, String fullName, String title, String content) {
-        if (!enabled || to == null || to.isBlank()) {
+        if (!enabled || demoLockdown || to == null || to.isBlank()) {
             return;
         }
         try {
