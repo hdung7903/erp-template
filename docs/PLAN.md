@@ -51,14 +51,14 @@
 - [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
 - [x] 53 chỗ `any` đã thay bằng type thật; `npm run gen:api` sinh `types/api.generated.ts` từ OpenAPI (alias `Schemas` trong `types/api.ts`) cho service mới. Service cũ vẫn dùng type viết tay.
 - [~] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). `settings` đã tách thành 3 tab trong `features/settings/` (page còn 82 dòng, có E2E). Còn: `board`, `employees`.
-- [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS.
+- [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS; chuyển sang bộ nhớ đã cân nhắc và bỏ qua (xem ADR-0008).
 
 ### Phase 2 — UI lõi dự án
 - [x] Màn **Backlog & Sprint planning** (`/projects/{key}/backlog`): chuyển issue giữa Backlog/Sprint, tạo nhanh vào backlog, sửa/xóa issue.
 - [x] Quản lý thành viên dự án trên UI (`/projects/{key}/members`, thêm/đổi vai trò/gỡ).
 - [x] Sắp xếp thứ tự backlog (`PUT /issues/{id}/rank`, nút ↑↓), sub-task một cấp (`parentId`, `GET /issues/{id}/subtasks`), liên kết BLOCKS/RELATES (`/issues/{id}/relations`).
 - [x] Tìm kiếm/lọc issue (JPA Specification, `GET /api/v1/issues/search`, trang `/issues`). Chưa dùng Postgres full-text.
-- [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Đã áp dụng cho releases, reports và worklog theo dự án.
+- [x] Quyền theo **thành viên dự án** (`ProjectAccessService`): chỉ thành viên xem/sửa issue, sprint, chi tiết dự án; người có `PROJECT_EDIT` (Admin, PM) thấy mọi dự án. Đã áp dụng cho releases, reports và worklog (xem log, ghi giờ) theo dự án.
 
 ### Phase 3 — đặc thù công ty phần mềm
 - [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Tìm người theo kỹ năng + năng lực còn trống (`/resources/people`).

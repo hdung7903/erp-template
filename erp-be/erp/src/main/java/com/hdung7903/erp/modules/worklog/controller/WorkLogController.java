@@ -40,6 +40,7 @@ public class WorkLogController {
     public ResponseEntity<WorkLogDto> logWork(@PathVariable UUID issueId,
                                               @Valid @RequestBody CreateWorkLogRequest request,
                                               @AuthenticationPrincipal CustomUserDetails principal) {
+        access.assertCanAccess(workLogService.projectIdOfIssue(issueId), principal);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(workLogService.logWork(issueId, request, principal.getUser()));
     }
