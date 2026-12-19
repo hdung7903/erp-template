@@ -77,6 +77,10 @@ public class User {
     @Builder.Default
     private String status = "ACTIVE";
 
+    @Column(name = "notification_email_enabled", nullable = false)
+    @Builder.Default
+    private Boolean notificationEmailEnabled = false;
+
     @Column(name = "presence_status", length = 20)
     @Builder.Default
     private String presenceStatus = "OFFLINE";
