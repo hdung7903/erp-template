@@ -14,6 +14,7 @@ import { Plus, Sparkles, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { employeeService } from '@/services/hrm';
 import { DEPARTMENTS, LEVELS } from './constants';
+import { useI18n } from '@/lib/i18n';
 
 interface OnboardEmployeeDialogProps {
   /** Called after a successful onboarding so the list can reload from page 1. */
@@ -21,6 +22,7 @@ interface OnboardEmployeeDialogProps {
 }
 
 export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,10 +46,10 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
     email: emailSchema,
     phone: optionalPhoneSchema,
     nationalId: optionalCccdSchema,
-    department: z.string().min(1, 'Vui lòng chọn phòng ban'),
-    role: z.string().min(1, 'Chức vụ không được để trống'),
-    level: z.string().min(1, 'Vui lòng chọn cấp bậc'),
-    joinDate: z.string().min(1, 'Vui lòng chọn ngày vào làm'),
+    department: z.string().min(1, t('employees.pleaseSelectADepartment')),
+    role: z.string().min(1, t('employees.positionIsRequired')),
+    level: z.string().min(1, t('employees.pleaseSelectALevel')),
+    joinDate: z.string().min(1, t('employees.pleaseSelectAStart')),
   });
 
   const validateForm = (): boolean => {
@@ -87,7 +89,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) {
-      toast.error('Vui lòng kiểm tra và điền đầy đủ/chính xác thông tin nhân sự bắt buộc.');
+      toast.error(t('employees.pleaseReviewAndFill'));
       return;
     }
 
@@ -107,7 +109,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
         roleName: role.trim() || undefined,
       });
 
-      toast.success(`Tiếp nhận chính thức nhân viên ${fullName} thành công.`);
+      toast.success(t('employees.employeeOnboardedSuccessfully', { fullName }));
       setOpen(false);
       
       // Reset Form
@@ -120,7 +122,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
       setErrors({});
       onCreated();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi tiếp nhận nhân viên.');
+      toast.error(getErrorMessage(error) || t('employees.errorOnboardingEmployee'));
     } finally {
       setIsSubmitting(false);
     }
@@ -130,7 +132,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
   <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
       <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase shrink-0 transition-transform active:scale-95 duration-100">
-        <Plus className="h-4 w-4" /> Tiếp nhận nhân sự mới
+        <Plus className="h-4 w-4" /> {t('employees.onboardNewEmployee')}
       </Button>
     </DialogTrigger>
     
@@ -139,10 +141,10 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
         <div className="p-6 pb-4 border-b border-zinc-100 dark:border-zinc-900/60">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-              <UserCheck className="h-5 w-5 text-indigo-500" /> Tiếp nhận Nhân viên Mới
+              <UserCheck className="h-5 w-5 text-indigo-500" /> {t('employees.onboardNewEmployee2')}
             </DialogTitle>
             <DialogDescription className="text-xxs text-zinc-400">
-              Khai báo hồ sơ điện tử chính thức để lưu trữ thông tin công việc, phòng ban và tài khoản nhận lương của nhân sự.
+              {t('employees.declareTheOfficialElectronic')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -152,16 +154,16 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
           {/* Section 1: Hồ sơ cá nhân */}
           <div className="space-y-3">
             <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-              1. Thông tin cá nhân cơ bản
+              {t('employees.1BasicPersonalInformation')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="fullname" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Họ và tên <span className="text-rose-500">*</span>
+                  {t('employees.fullName')} <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="fullname"
-                  placeholder="Nguyễn Văn A"
+                  placeholder={t('common.johnSmith')}
                   value={fullName}
                   disabled={isSubmitting}
                   onChange={(e) => {
@@ -176,7 +178,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Email công ty <span className="text-rose-500">*</span>
+                  {t('login.email')} <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="email"
@@ -198,11 +200,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="phone" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Số điện thoại
+                  {t('employees.phoneNumber')}
                 </Label>
                 <Input
                   id="phone"
-                  placeholder="09xxxxxxxx (Tùy chọn)"
+                  placeholder={t('employees.09xxxxxxxxOptional')}
                   value={phone}
                   disabled={isSubmitting}
                   onChange={(e) => {
@@ -217,11 +219,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="nationalId" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Số CCCD
+                  {t('employees.nationalIdCccd2')}
                 </Label>
                 <Input
                   id="nationalId"
-                  placeholder="001xxxxxxxxxx (Tùy chọn)"
+                  placeholder={t('employees.001xxxxxxxxxxOptional')}
                   value={nationalId}
                   disabled={isSubmitting}
                   onChange={(e) => {
@@ -240,12 +242,12 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
           {/* Section 2: Vị trí công tác */}
           <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
             <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-              2. Vị trí & Phòng ban
+              {t('employees.2PositionDepartment')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="dept" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Phòng ban <span className="text-rose-500">*</span>
+                  {t('employees.department2')} <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={department} onValueChange={(val) => {
                   setDepartment(val);
@@ -266,11 +268,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="role" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Chức vụ <span className="text-rose-500">*</span>
+                  {t('employees.position')} <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="role"
-                  placeholder="Ví dụ: Frontend Developer"
+                  placeholder={t('common.eGFrontendDeveloper')}
                   value={role}
                   disabled={isSubmitting}
                   onChange={(e) => {
@@ -287,7 +289,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="level" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Cấp bậc <span className="text-rose-500">*</span>
+                  {t('common.level')} <span className="text-rose-500">*</span>
                 </Label>
                 <Select value={level} onValueChange={(val) => {
                   setLevel(val);
@@ -308,7 +310,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="joinDate" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Ngày vào làm <span className="text-rose-500">*</span>
+                  {t('employees.startDate')} <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="joinDate"
@@ -327,10 +329,10 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="skills" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Kỹ năng (ngăn cách bằng dấu phẩy)</Label>
+              <Label htmlFor="skills" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('employees.skillsCommaSeparated')}</Label>
               <Input
                 id="skills"
-                placeholder="Ví dụ: React, Next.js, TypeScript"
+                placeholder={t('employees.eGReactNext')}
                 value={skills}
                 disabled={isSubmitting}
                 onChange={(e) => setSkills(e.target.value)}
@@ -342,11 +344,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
           {/* Section 3: Thông tin nhận lương */}
           <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
             <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-              3. Thông tin thanh toán (Lương)
+              {t('employees.3PaymentInformationSalary')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="bankName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ngân hàng giao dịch</Label>
+                <Label htmlFor="bankName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('employees.bank')}</Label>
                 <Select value={bankName} onValueChange={setBankName}>
                   <SelectTrigger id="bankName" disabled={isSubmitting} className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                     <SelectValue />
@@ -361,11 +363,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="bankAcc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Số tài khoản
+                  {t('employees.accountNumber')}
                 </Label>
                 <Input
                   id="bankAcc"
-                  placeholder="Nhập số tài khoản (Tùy chọn)"
+                  placeholder={t('employees.enterAccountNumberOptional')}
                   value={bankAccount}
                   disabled={isSubmitting}
                   onChange={(e) => setBankAccount(e.target.value)}
@@ -385,14 +387,14 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
             onClick={() => setOpen(false)}
             className="rounded-xl px-4 text-xs font-semibold"
           >
-            Hủy bỏ
+            {t('common.cancel2')}
           </Button>
           <Button
             type="submit"
             disabled={isSubmitting}
             className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 px-6 text-xs"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-500 fill-amber-500" /> {isSubmitting ? 'Đang tiếp nhận...' : 'Tiếp nhận chính thức'}
+            <Sparkles className="h-3.5 w-3.5 text-amber-500 fill-amber-500" /> {isSubmitting ? t('employees.onboarding') : t('employees.onboardOfficially')}
           </Button>
         </div>
       </form>

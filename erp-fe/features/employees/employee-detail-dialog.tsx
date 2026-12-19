@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Building, Calendar, Shield, CreditCard, Award } from 'lucide-react';
 import { EmployeeDto } from '@/services/hrm';
+import { useI18n } from '@/lib/i18n';
 
 interface EmployeeDetailDialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface EmployeeDetailDialogProps {
 }
 
 export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmitting, onToggleStatus }: EmployeeDetailDialogProps) {
+  const { t } = useI18n();
   const { currentRole, hasPermission } = useAuth();
 
   return (
@@ -44,7 +46,7 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
                     </Badge>
                   )}
                 </div>
-                <p className="text-xxs text-zinc-400 dark:text-zinc-500 font-medium">{employee.level || 'Chưa cập nhật'} • {employee.role || 'Chưa cập nhật'}</p>
+                <p className="text-xxs text-zinc-400 dark:text-zinc-500 font-medium">{employee.level || t('common.notUpdated')} • {employee.role || t('common.notUpdated')}</p>
               </div>
             </DialogHeader>
 
@@ -52,13 +54,13 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1 tracking-wider">
-                    <Shield className="h-3.5 w-3.5 text-zinc-400" /> Số định danh (CCCD)
+                    <Shield className="h-3.5 w-3.5 text-zinc-400" /> {t('employees.nationalIdCccd')}
                   </span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-300 font-mono tracking-wider">{employee.identityNumber}</span>
                 </div>
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1 tracking-wider">
-                    <Calendar className="h-3.5 w-3.5 text-zinc-400" /> Ngày tiếp nhận
+                    <Calendar className="h-3.5 w-3.5 text-zinc-400" /> {t('employees.onboardingDate')}
                   </span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-300">{employee.joinDate}</span>
                 </div>
@@ -67,13 +69,13 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
               <div className="grid grid-cols-2 gap-4 border-t border-zinc-100 dark:border-zinc-900/60 pt-4">
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1 tracking-wider">
-                    <CreditCard className="h-3.5 w-3.5 text-zinc-400" /> Tài khoản ngân hàng
+                    <CreditCard className="h-3.5 w-3.5 text-zinc-400" /> {t('employees.bankAccount')}
                   </span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-300 font-mono">{employee.bankAccount}</span>
                 </div>
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1 tracking-wider">
-                    <Building className="h-3.5 w-3.5 text-zinc-400" /> Ngân hàng giao dịch
+                    <Building className="h-3.5 w-3.5 text-zinc-400" /> {t('employees.bank')}
                   </span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-300">{employee.bankName}</span>
                 </div>
@@ -81,7 +83,7 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
 
               <div className="space-y-2 border-t border-zinc-100 dark:border-zinc-900/60 pt-4">
                 <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1 tracking-wider">
-                  <Award className="h-3.5 w-3.5 text-zinc-400" /> Kỹ năng chuyên môn
+                  <Award className="h-3.5 w-3.5 text-zinc-400" /> {t('employees.professionalSkills')}
                 </span>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {employee.skills && employee.skills.map((skill, idx) => (
@@ -107,11 +109,11 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
                   }`}
                 >
                   {isSubmitting ? (
-                    'Đang xử lý...'
+                    t('common.processing')
                   ) : employee.status === 'ACTIVE' ? (
-                    <>Khóa tài khoản (Inactive)</>
+                    <>{t('employees.lockAccountInactive')}</>
                   ) : (
-                    <>Kích hoạt tài khoản (Active)</>
+                    <>{t('employees.activateAccountActive')}</>
                   )}
                 </Button>
               )}
@@ -120,7 +122,7 @@ export function EmployeeDetailDialog({ open, onOpenChange, employee, isSubmittin
                 onClick={() => onOpenChange(false)}
                 className="text-xxs h-9 rounded-xl font-bold px-4 border-zinc-200 dark:border-zinc-800"
               >
-                Đóng
+                {t('common.close')}
               </Button>
             </div>
 

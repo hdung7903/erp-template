@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { UserCheck, ShieldAlert } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 export interface ToggleStatusAction {
   empId: string;
@@ -19,6 +20,7 @@ interface ToggleStatusDialogProps {
 }
 
 export function ToggleStatusDialog({ open, onOpenChange, confirmAction, isSubmitting, onConfirm }: ToggleStatusDialogProps) {
+  const { t } = useI18n();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
@@ -35,17 +37,17 @@ export function ToggleStatusDialog({ open, onOpenChange, confirmAction, isSubmit
             )}
           </div>
           <DialogTitle className="text-center text-base font-bold text-zinc-900 dark:text-zinc-50">
-            {confirmAction?.currentStatus === 'ACTIVE' ? 'Xác nhận khóa tài khoản' : 'Xác nhận kích hoạt'}
+            {confirmAction?.currentStatus === 'ACTIVE' ? t('employees.confirmAccountLock') : t('employees.confirmActivation')}
           </DialogTitle>
           <DialogDescription className="text-center text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
             {confirmAction?.currentStatus === 'ACTIVE' ? (
               <>
-                Bạn có chắc chắn muốn khóa quyền truy cập hệ thống của nhân viên{' '}
-                <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.fullName}</strong>? Nhân viên này sẽ không thể đăng nhập hoặc thực hiện bất kỳ thao tác nào.
+                {t('employees.confirmLockPrefix')}{' '}
+                <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.fullName}</strong>{t('employees.thisEmployeeWillNot')}
               </>
             ) : (
               <>
-                Bạn có chắc chắn muốn khôi phục quyền truy cập hệ thống của nhân viên{' '}
+                {t('employees.confirmRestorePrefix')}{' '}
                 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">{confirmAction?.fullName}</strong>?
               </>
             )}
@@ -60,7 +62,7 @@ export function ToggleStatusDialog({ open, onOpenChange, confirmAction, isSubmit
             onClick={() => onOpenChange(false)}
             className="rounded-xl flex-1 text-xs font-semibold h-10 border-zinc-200 dark:border-zinc-800"
           >
-            Hủy bỏ
+            {t('common.cancel2')}
           </Button>
           <Button
             type="button"
@@ -72,7 +74,7 @@ export function ToggleStatusDialog({ open, onOpenChange, confirmAction, isSubmit
                 : 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600'
             }`}
           >
-            {isSubmitting ? 'Đang xử lý...' : confirmAction?.currentStatus === 'ACTIVE' ? 'Khóa tài khoản' : 'Kích hoạt'}
+            {isSubmitting ? t('common.processing') : confirmAction?.currentStatus === 'ACTIVE' ? t('employees.lockAccount') : t('employees.activate')}
           </Button>
         </div>
       </DialogContent>

@@ -19,8 +19,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { timekeepingService, TimekeepingDto } from '@/services/hrm';
+import { useI18n } from '@/lib/i18n';
 
 export default function TimekeepingPage() {
+  const { t } = useI18n();
 
   // Interactive States
   const [isCheckedIn, setIsCheckedIn] = useState(false);
@@ -61,7 +63,7 @@ export default function TimekeepingPage() {
         }
       }
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể tải lịch sử chấm công.');
+      toast.error(getErrorMessage(error) || t('attendance.couldNotLoadThe'));
     } finally {
       setLoading(false);
     }
@@ -75,20 +77,20 @@ export default function TimekeepingPage() {
   const handleCheckIn = async () => {
     try {
       await timekeepingService.punchTime({ punchType: 'CHECK_IN' });
-      toast.success('Chấm công vào làm (Check-in) thành công.');
+      toast.success(t('attendance.checkInSuccessful'));
       fetchHistory();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi chấm công Check-in.');
+      toast.error(getErrorMessage(error) || t('attendance.checkInError'));
     }
   };
 
   const handleCheckOut = async () => {
     try {
       await timekeepingService.punchTime({ punchType: 'CHECK_OUT' });
-      toast.success('Chấm công ra về (Check-out) thành công.');
+      toast.success(t('attendance.checkOutSuccessful'));
       fetchHistory();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi chấm công Check-out.');
+      toast.error(getErrorMessage(error) || t('attendance.checkOutError'));
     }
   };
 
@@ -97,25 +99,25 @@ export default function TimekeepingPage() {
       case 'NORMAL':
         return (
           <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-none hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <CheckCircle className="h-3 w-3 text-emerald-500" /> Đúng giờ
+            <CheckCircle className="h-3 w-3 text-emerald-500" /> {t('attendance.onTime')}
           </Badge>
         );
       case 'LATE':
         return (
           <Badge className="bg-amber-50 text-amber-700 border border-amber-200 shadow-none hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <AlertCircle className="h-3 w-3 text-amber-500" /> Đi muộn
+            <AlertCircle className="h-3 w-3 text-amber-500" /> {t('attendance.late')}
           </Badge>
         );
       case 'ABSENT':
         return (
           <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <XCircle className="h-3 w-3 text-rose-500" /> Vắng mặt
+            <XCircle className="h-3 w-3 text-rose-500" /> {t('common.absent')}
           </Badge>
         );
       default:
         return (
           <Badge className="bg-sky-50 text-sky-700 border border-sky-200 shadow-none hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 dark:border-sky-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <CalendarCheck className="h-3 w-3 text-sky-500" /> Về sớm / Khác
+            <CalendarCheck className="h-3 w-3 text-sky-500" /> {t('attendance.leftEarlyOther')}
           </Badge>
         );
     }
@@ -123,12 +125,12 @@ export default function TimekeepingPage() {
 
   const columns = [
     {
-      header: 'Ngày làm việc',
+      header: t('attendance.workingDay'),
       accessorKey: 'workDate',
       cell: (item: TimekeepingDto) => <span className="font-semibold text-zinc-900 dark:text-zinc-50">{item.workDate}</span>,
     },
     {
-      header: 'Giờ vào (Check-In)',
+      header: t('attendance.checkInTime'),
       accessorKey: 'checkIn',
       cell: (item: TimekeepingDto) => (
         <span className="font-mono text-zinc-600 dark:text-zinc-400 font-semibold">
@@ -137,7 +139,7 @@ export default function TimekeepingPage() {
       ),
     },
     {
-      header: 'Giờ ra (Check-Out)',
+      header: t('attendance.checkOutTime'),
       accessorKey: 'checkOut',
       cell: (item: TimekeepingDto) => (
         <span className="font-mono text-zinc-600 dark:text-zinc-400 font-semibold">
@@ -146,7 +148,7 @@ export default function TimekeepingPage() {
       ),
     },
     {
-      header: 'IP Chấm công',
+      header: t('attendance.attendanceIp'),
       accessorKey: 'ipAddress',
       cell: (item: TimekeepingDto) => (
         <span className="text-[10px] text-zinc-400 font-mono truncate max-w-40 block">
@@ -155,7 +157,7 @@ export default function TimekeepingPage() {
       ),
     },
     {
-      header: 'Trạng thái',
+      header: t('common.status'),
       accessorKey: 'status',
       cell: (item: TimekeepingDto) => getStatusBadge(item.status),
     },
@@ -171,9 +173,9 @@ export default function TimekeepingPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Bảng chấm công</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('nav.timekeeping')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Chấm công vào làm, ra về bằng định vị văn phòng, và theo dõi lịch sử giờ giấc làm việc thực tế hàng tháng.
+            {t('attendance.checkInAndOut')}
           </p>
         </div>
       </div>
@@ -184,10 +186,10 @@ export default function TimekeepingPage() {
           <CardHeader className="pb-4">
             <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-1.5">
               <Zap className="h-4.5 w-4.5 text-amber-500 fill-amber-500" />
-              Chấm Công Nhận Diện IP Văn Phòng
+              {t('attendance.officeIpBasedAttendance')}
             </CardTitle>
             <CardDescription className="text-xxs text-zinc-400">
-              Chỉ cho phép ghi nhận công khi bạn kết nối mạng Wi-Fi/Ethernet nội bộ của công ty.
+              {t('attendance.attendanceIsRecordedOnly')}
             </CardDescription>
           </CardHeader>
 
@@ -195,18 +197,18 @@ export default function TimekeepingPage() {
             <div className="flex flex-col sm:flex-row items-center gap-8 py-4 px-4 bg-zinc-50/50 dark:bg-zinc-900/10 border border-zinc-100 dark:border-zinc-900/50 rounded-2xl">
               <div className="flex flex-col items-center justify-center bg-white dark:bg-zinc-950 shadow-sm border border-zinc-100 dark:border-zinc-800 h-28 w-28 rounded-full">
                 <Clock className="h-10 w-10 text-zinc-500 animate-pulse" />
-                <span className="text-[10px] text-zinc-400 font-bold font-mono mt-1">Hà Nội, VN</span>
+                <span className="text-[10px] text-zinc-400 font-bold font-mono mt-1">{t('attendance.hanoiVn')}</span>
               </div>
               <div className="space-y-2 flex-1 text-center sm:text-left">
                 <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
-                  {isCheckedIn ? `Giờ vào: ${checkInTime}` : 'Hôm nay bạn chưa Check-in'}
+                  {isCheckedIn ? t('attendance.checkIn', { checkInTime: checkInTime ?? '' }) : t('attendance.youHaveNotChecked')}
                 </h4>
                 <p className="text-[10px] text-zinc-400">
                   {isCheckedOut
-                    ? `Bạn đã Check-out lúc ${checkOutTime}. Hẹn gặp lại vào ngày mai!`
+                    ? t('attendance.youCheckedOutAt', { checkOutTime: checkOutTime ?? '' })
                     : isCheckedIn
-                    ? 'Hãy nhớ bấm Check-out vào cuối ngày làm việc của bạn.'
-                    : 'Nhấn nút Check-in để bắt đầu một ngày làm việc đầy năng lượng.'}
+                    ? t('attendance.rememberToCheckOut')
+                    : t('attendance.pressTheCheckIn')}
                 </p>
               </div>
             </div>
@@ -217,7 +219,7 @@ export default function TimekeepingPage() {
                 disabled={isCheckedIn}
                 className="flex-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-bold py-6 px-4 gap-2 text-xs"
               >
-                <CheckCircle className="h-4 w-4" /> Check-In Vào Làm
+                <CheckCircle className="h-4 w-4" /> {t('attendance.checkIn2')}
               </Button>
               <Button
                 onClick={handleCheckOut}
@@ -225,7 +227,7 @@ export default function TimekeepingPage() {
                 variant="outline"
                 className="flex-1 rounded-xl border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-900 font-bold py-6 px-4 gap-2 text-xs"
               >
-                <Clock className="h-4 w-4" /> Check-Out Ra Về
+                <Clock className="h-4 w-4" /> {t('attendance.checkOut')}
               </Button>
             </div>
           </CardContent>
@@ -234,20 +236,20 @@ export default function TimekeepingPage() {
         {/* Network & Shift Metadata */}
         <Card className="col-span-1 dark:border-zinc-800 dark:bg-zinc-950/40">
           <CardHeader>
-            <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Thông tin Kết nối</CardTitle>
+            <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-50">{t('attendance.connectionInfo')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-xxs">
             <div className="space-y-1.5">
               <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1">
-                <Globe className="h-3.5 w-3.5" /> Địa chỉ IP hiện tại
+                <Globe className="h-3.5 w-3.5" /> {t('attendance.currentIpAddress')}
               </span>
               <span className="font-semibold font-mono text-zinc-700 dark:text-zinc-300">172.16.8.54</span>
             </div>
             <div className="space-y-1.5 border-t border-zinc-100 dark:border-zinc-900/60 pt-4">
               <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase flex items-center gap-1">
-                <AlertCircle className="h-3.5 w-3.5" /> Ca làm việc được gán
+                <AlertCircle className="h-3.5 w-3.5" /> {t('attendance.assignedShift')}
               </span>
-              <span className="font-semibold text-zinc-700 dark:text-zinc-300">Ca hành chính sáng: 08:30 AM - 05:30 PM</span>
+              <span className="font-semibold text-zinc-700 dark:text-zinc-300">{t('attendance.officeHoursShift08')}</span>
             </div>
           </CardContent>
         </Card>
@@ -261,8 +263,8 @@ export default function TimekeepingPage() {
               <TrendingUp className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Số ngày công thực tế</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{totalDays} ngày công</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('attendance.actualWorkingDays')}</p>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('attendance.workingDays', { n: totalDays })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -272,8 +274,8 @@ export default function TimekeepingPage() {
               <AlertCircle className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Số lần đi muộn/về sớm</p>
-              <h3 className="text-2xl font-bold text-amber-600 dark:text-amber-400">{totalLate} lần</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('attendance.lateEarlyDepartures')}</p>
+              <h3 className="text-2xl font-bold text-amber-600 dark:text-amber-400">{t('attendance.times', { n: totalLate })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -283,8 +285,8 @@ export default function TimekeepingPage() {
               <CalendarCheck className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Số ngày nghỉ có phép</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{totalLeave} ngày</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('attendance.approvedLeaveDays')}</p>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('common.nDays', { n: totalLeave })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -293,15 +295,15 @@ export default function TimekeepingPage() {
       {/* Timesheet list logs table */}
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader>
-          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Lịch sử Chấm công trong tháng</CardTitle>
-          <CardDescription className="text-xxs text-zinc-400">Chi tiết nhật ký giờ vào, giờ ra và IP mạng chấm công của bạn.</CardDescription>
+          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('attendance.attendanceHistoryThisMonth')}</CardTitle>
+          <CardDescription className="text-xxs text-zinc-400">{t('attendance.detailedLogOfYour')}</CardDescription>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
             data={logs}
             searchKey="workDate"
-            searchPlaceholder="Lọc theo ngày làm việc..."
+            searchPlaceholder={t('attendance.filterByWorkingDay')}
             pageSize={5}
           />
         </CardContent>
