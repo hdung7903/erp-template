@@ -8,6 +8,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Major bumps (TypeScript, ESLint, Vitest, ...) are taken deliberately, one PR at a time
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: maven
     directory: /erp-be/erp
@@ -22,6 +26,12 @@ updates:
     directory: /erp-be/erp
     schedule:
       interval: monthly
+    # The project targets JDK 17; do not propose JDK/Maven major image jumps
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
