@@ -2,8 +2,8 @@ package com.hdung7903.erp.modules.setting.service;
 
 import com.hdung7903.erp.modules.setting.entity.SystemConfig;
 import com.hdung7903.erp.modules.setting.repository.SystemConfigRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

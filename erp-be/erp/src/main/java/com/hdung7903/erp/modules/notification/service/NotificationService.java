@@ -5,7 +5,7 @@ import com.hdung7903.erp.modules.notification.entity.Notification;
 import com.hdung7903.erp.modules.notification.repository.NotificationRepository;
 import com.hdung7903.erp.modules.user.entity.User;
 import com.hdung7903.erp.shared.websocket.ChatWebSocketHandler;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

@@ -11,7 +11,7 @@ import com.hdung7903.erp.modules.chat.repository.DirectMessageRepository;
 import com.hdung7903.erp.modules.user.entity.User;
 import com.hdung7903.erp.modules.user.repository.UserRepository;
 import com.hdung7903.erp.shared.security.JwtTokenProvider;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
