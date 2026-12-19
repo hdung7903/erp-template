@@ -154,7 +154,7 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
                 <TableHeader>
                   <TableRow>
                     <TableHead>Issue</TableHead><TableHead>Tiêu đề</TableHead>
-                    <TableHead className="text-right">Cycle</TableHead><TableHead className="text-right">Lead</TableHead>
+                    <TableHead className="text-right">Chu kỳ (cycle)</TableHead><TableHead className="text-right">Lead time</TableHead>
                     <TableHead>Xong lúc</TableHead>
                   </TableRow>
                 </TableHeader>
