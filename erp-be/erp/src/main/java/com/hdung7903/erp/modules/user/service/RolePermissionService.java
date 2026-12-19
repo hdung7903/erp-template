@@ -22,6 +22,16 @@ public class RolePermissionService {
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
+    /** Demo lockdown: shared demo accounts hold these roles, so role/permission edits could lock visitors out. */
+    private void guardDemo() {
+        if (demoLockdown) {
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
+    }
+
     // Core roles protected from deletion
     private static final Set<String> PROTECTED_ROLES = new HashSet<>(Arrays.asList(
             "ADMIN", "HR_MANAGER", "PROJECT_MANAGER", "DEVELOPER"
@@ -56,6 +66,7 @@ public class RolePermissionService {
 
     @Transactional
     public RoleDto updateRole(UUID roleId, CreateRoleRequest request) {
+        guardDemo();
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy vai trò với ID cung cấp"));
 
@@ -74,6 +85,7 @@ public class RolePermissionService {
 
     @Transactional
     public void deleteRole(UUID roleId) {
+        guardDemo();
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy vai trò với ID cung cấp"));
 
@@ -121,6 +133,7 @@ public class RolePermissionService {
 
     @Transactional
     public PermissionDto updatePermission(UUID permissionId, CreatePermissionRequest request) {
+        guardDemo();
         Permission permission = permissionRepository.findById(permissionId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy quyền hạn với ID cung cấp"));
 
@@ -137,6 +150,7 @@ public class RolePermissionService {
 
     @Transactional
     public void deletePermission(UUID permissionId) {
+        guardDemo();
         Permission permission = permissionRepository.findById(permissionId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy quyền hạn với ID cung cấp"));
 
@@ -163,6 +177,7 @@ public class RolePermissionService {
 
     @Transactional
     public void updateRolePermissionMatrix(Map<String, List<String>> matrix) {
+        guardDemo();
         log.info("Updating role-permission matrix for {} roles.", matrix.size());
 
         for (Map.Entry<String, List<String>> entry : matrix.entrySet()) {

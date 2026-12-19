@@ -157,7 +157,12 @@ public class EmployeeService {
     public EmployeeDto updateEmployeeStatus(UUID id, String status) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy nhân sự với ID cung cấp"));
-        
+
+        if (demoLockdown && com.hdung7903.erp.shared.demo.DemoLockdown.isDemoAccount(user.getEmail())) {
+            // Shared demo accounts must stay usable for every visitor
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
+
         String cleanStatus = status.trim().toUpperCase();
         if (!"ACTIVE".equals(cleanStatus) && !"INACTIVE".equals(cleanStatus)) {
             throw new IllegalArgumentException("Trạng thái không hợp lệ. Chỉ chấp nhận ACTIVE hoặc INACTIVE");
