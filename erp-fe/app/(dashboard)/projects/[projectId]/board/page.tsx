@@ -12,6 +12,7 @@ import { projectService, SprintDto, BurndownResponse, type ProjectDto } from '@/
 import { issueService, type IssueDto } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { useRealtimeEvent } from '@/hooks/use-realtime-event';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import type { KanbanIssue, SprintInfo } from '@/features/board/types';
 import { statusColumnTitle } from '@/features/board/issue-badges';
 import { KanbanColumn } from '@/features/board/kanban-column';
@@ -127,6 +128,26 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
       if (!draggedIssueId) void loadBoardData(true);
     }, 400);
   });
+  // Public demo has no WebSocket: poll every 30s and refetch when the tab regains focus instead
+  const { locked } = useDemoLockdown();
+  const draggedRef = React.useRef(draggedIssueId);
+  React.useEffect(() => {
+    draggedRef.current = draggedIssueId;
+  }, [draggedIssueId]);
+  React.useEffect(() => {
+    if (!locked) return;
+    const refresh = () => {
+      if (!draggedRef.current && document.visibilityState === 'visible') void loadBoardData(true);
+    };
+    const interval = setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [locked, loadBoardData]);
   React.useEffect(() => () => {
     if (reloadTimer.current) clearTimeout(reloadTimer.current);
   }, []);

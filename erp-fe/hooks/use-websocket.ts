@@ -3,6 +3,7 @@
 import type { WsChannelMessage, WsDirectMessage, WsNotification } from '@/types/realtime';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { REALTIME_EVENT } from '@/hooks/use-realtime-event';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WS_BASE_URL = API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/ws/chat';
@@ -115,6 +116,8 @@ function release() {
 
 export function useWebSocket(options: UseWebSocketOptions = {}) {
   const optionsRef = useRef<UseWebSocketOptions>(options);
+  // Public demo: never open the socket (also while the lockdown flag is still loading)
+  const { locked } = useDemoLockdown();
   const isConnected = useSyncExternalStore(subscribeConnection, isOpen, () => false);
 
   useEffect(() => {
@@ -122,13 +125,14 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   });
 
   useEffect(() => {
+    if (locked) return;
     subscribers.add(optionsRef);
     acquire();
     return () => {
       subscribers.delete(optionsRef);
       release();
     };
-  }, []);
+  }, [locked]);
 
   const send = useCallback((message: unknown) => {
     if (socket && socket.readyState === WebSocket.OPEN) {

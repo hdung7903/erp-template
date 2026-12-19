@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Spinner } from '@/components/ui/spinner';
 import { setSessionCookie } from '@/lib/session';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 
 /**
  * Guard for authentication routes (/auth/*).
@@ -20,6 +21,14 @@ export default function AuthLayout({
 }) {
   const { user, loading, accessToken } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const { locked } = useDemoLockdown();
+  // Password recovery / reset (and OTP) pages are unreachable on the public demo
+  const blockedInDemo = locked && !!pathname && !pathname.startsWith('/auth/login');
+
+  useEffect(() => {
+    if (blockedInDemo) router.replace('/auth/login');
+  }, [blockedInDemo, router]);
 
   useEffect(() => {
     if (!loading && user) {
@@ -31,6 +40,8 @@ export default function AuthLayout({
       })();
     }
   }, [user, loading, accessToken, router]);
+
+  if (blockedInDemo) return null;
 
   if (loading) {
     return (

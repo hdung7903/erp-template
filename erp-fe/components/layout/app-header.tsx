@@ -40,6 +40,7 @@ import {
 import { toast } from 'sonner';
 import { notificationService, NotificationDto } from '@/services/notification';
 import { useWebSocket } from '@/hooks/use-websocket';
+import { DemoLockdownBadge } from '@/components/demo-lockdown-badge';
 
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
@@ -273,6 +274,8 @@ export const AppHeader: React.FC = () => {
         </div>
 
         <LanguageSwitcher />
+
+        <DemoLockdownBadge className="hidden sm:inline-flex" />
 
         {/* Role Badge Indicator */}
         {getRoleBadge()}

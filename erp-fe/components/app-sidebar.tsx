@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
 import { useI18n } from "@/lib/i18n"
+import { useDemoLockdown } from "@/hooks/use-demo-lockdown"
 import { NavUser } from "@/components/nav-user"
 import { BuildInfo } from "@/components/build-info"
 import { TeamSwitcher } from "@/components/team-switcher"
@@ -45,6 +46,7 @@ import {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
+  const { locked } = useDemoLockdown()
   const { t } = useI18n()
   const pathname = usePathname()
 
@@ -207,7 +209,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       {/* 2. Content - Core Business Areas */}
       <SidebarContent>
-        {sidebarGroups.map((group) => (
+        {sidebarGroups
+          // Public demo: realtime chat is disabled, so its nav entry (and any emptied group) is hidden
+          .map((g) => ({ ...g, items: g.items.filter((i) => !(locked && i.url === "/chat")) }))
+          .filter((g) => g.items.length > 0)
+          .map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel className="text-zinc-500 dark:text-zinc-400 font-semibold uppercase tracking-wider text-xxs px-3">
               {group.label}
