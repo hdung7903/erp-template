@@ -96,7 +96,7 @@
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
 - [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
-- [ ] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
+- [x] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
 - [ ] Backup Postgres tự động trên Coolify.
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 

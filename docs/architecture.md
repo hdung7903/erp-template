@@ -46,6 +46,12 @@ Mỗi module có `controller -> service -> repository -> entity` và DTO riêng.
 - Quyền chi tiết bằng `@PreAuthorize("hasAuthority('...')")`; mã quyền nạp từ bảng `permissions`/`role_permissions` khi đăng nhập.
 - Webhook GitHub là endpoint công khai duy nhất ngoài đăng nhập, được bảo vệ bằng chữ ký HMAC so sánh hằng thời gian.
 
+### Observability
+
+- `CorrelationIdFilter` nhận hoặc tạo `X-Request-Id` (chỉ chấp nhận `[A-Za-z0-9._-]{1,64}`), đưa vào MDC (`requestId`) và trả lại trong response; chạy trước Spring Security.
+- Log JSON có cấu trúc dùng tính năng sẵn của Spring Boot: đặt `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` (hoặc `logstash`). `docker-compose.yml` bật `ecs` mặc định; chạy local giữ log dạng chữ dễ đọc.
+- Actuator: `health` và `info` công khai; mọi endpoint actuator khác yêu cầu vai trò ADMIN. `/api/v1/actuator/prometheus` mặc định không expose, bật bằng `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,info,prometheus`.
+
 ### Realtime
 
 ```mermaid

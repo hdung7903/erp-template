@@ -89,6 +89,7 @@ public class SecurityConfig {
                     // WebSocket handshake authenticates via the ?token= access token in the handler
                     .requestMatchers("/api/v1/ws/**").permitAll()
                     .requestMatchers("/api/v1/actuator/health", "/api/v1/actuator/health/**", "/api/v1/actuator/info").permitAll()
+                    .requestMatchers("/api/v1/actuator/**").hasRole("ADMIN")
                     .requestMatchers("/api/v1/v3/api-docs/**", "/api/v1/swagger-ui/**", "/api/v1/swagger-ui.html").permitAll()
                     .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()
