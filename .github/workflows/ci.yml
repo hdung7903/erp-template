@@ -47,7 +47,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Test & package
+      - name: Test, package & enforce coverage floor (JaCoCo check, line >= 45%)
         run: ./mvnw -B -ntp verify
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
