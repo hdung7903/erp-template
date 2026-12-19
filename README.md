@@ -8,6 +8,8 @@
 
 **[Dùng thử trực tuyến: erp.hdung7903.id.vn](https://erp.hdung7903.id.vn)** · [Lộ trình (PLAN)](docs/PLAN.md) · [Kiến trúc](docs/architecture.md) · [ERD](docs/erd.md) · [ADR](docs/adr)
 
+![Tour: đăng nhập, dashboard, kéo thẻ trên board, báo cáo luồng, lợi nhuận dự án](docs/screenshots/demo.gif)
+
 </div>
 
 Hệ thống quản lý dự án cho **công ty phần mềm**: Agile/Scrum (Sprint, Kanban realtime, Burndown/Velocity/CFD), **timesheet và chi phí nhân công**, **kế hoạch nguồn lực**, **khách hàng, hợp đồng và lợi nhuận dự án**, release notes tự sinh, liên kết commit/PR GitHub, nhân sự, chat thời gian thực. Backend Spring Boot + frontend Next.js, chạy toàn bộ bằng Docker Compose.
@@ -27,7 +29,16 @@ Mở **https://erp.hdung7903.id.vn**, bấm nút đăng nhập nhanh theo vai tr
 
 ## Ảnh chụp màn hình
 
-Chưa có ảnh/GIF. Danh sách cần chụp và quy ước đặt tên nằm ở [`docs/screenshots/README.md`](docs/screenshots/README.md); khi có sẽ được chèn vào mục này.
+Ảnh chụp trên dữ liệu mẫu (chế độ demo), tài khoản Project Manager. Cách chụp lại: [`docs/screenshots/README.md`](docs/screenshots/README.md).
+
+| | |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png)<br>Dashboard: việc của tôi, sức khoẻ giao hàng | ![Kanban board](docs/screenshots/board.png)<br>Kanban sprint |
+| ![Backlog](docs/screenshots/backlog.png)<br>Backlog và lập kế hoạch sprint | ![Báo cáo luồng](docs/screenshots/reports.png)<br>Cumulative Flow, cycle time |
+| ![Timesheet](docs/screenshots/timesheet.png)<br>Timesheet tuần | ![Nguồn lực](docs/screenshots/resources.png)<br>Heatmap nguồn lực, cảnh báo quá tải |
+| ![Lợi nhuận](docs/screenshots/billing.png)<br>Lợi nhuận theo dự án | ![Release notes](docs/screenshots/releases.png)<br>Release notes tự sinh |
+| ![Chi tiết issue](docs/screenshots/issue-detail.png)<br>Chi tiết issue | ![Trang trạng thái](docs/screenshots/status.png)<br>Trang `/status` công khai |
+| ![Đăng nhập](docs/screenshots/login.png)<br>Đăng nhập nhanh theo vai trò | ![Board trên mobile](docs/screenshots/board-mobile.png)<br>Board trên mobile (390px) |
 
 ## Sơ đồ kiến trúc
 
