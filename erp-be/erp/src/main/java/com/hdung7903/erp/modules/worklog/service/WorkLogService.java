@@ -89,6 +89,13 @@ public class WorkLogService {
         }
     }
     @Transactional(readOnly = true)
+    public UUID projectIdOfWorkLog(UUID workLogId) {
+        return workLogRepository.findById(workLogId)
+                .orElseThrow(() -> new NoSuchElementException("Bản ghi giờ làm không tồn tại."))
+                .getIssue().getProject().getId();
+    }
+
+    @Transactional(readOnly = true)
     public UUID projectIdOfIssue(UUID issueId) {
         return issueRepository.findById(issueId)
                 .orElseThrow(() -> new NoSuchElementException("Công việc không tồn tại."))

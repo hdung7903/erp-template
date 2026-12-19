@@ -23,6 +23,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class WorkLogController {
 
+    private static final String MANAGE_ALL = "WORKLOG_MANAGE_ALL";
     private static final String VIEW_ALL = "TIMESHEET_VIEW_ALL";
 
     private final WorkLogService workLogService;
@@ -49,7 +50,8 @@ public class WorkLogController {
     @DeleteMapping("/worklogs/{id}")
     public ResponseEntity<Void> deleteWorkLog(@PathVariable UUID id,
                                               @AuthenticationPrincipal CustomUserDetails principal) {
-        workLogService.deleteWorkLog(id, principal.getUser(), hasAuthority(principal, VIEW_ALL));
+        access.assertCanAccess(workLogService.projectIdOfWorkLog(id), principal);
+        workLogService.deleteWorkLog(id, principal.getUser(), hasAuthority(principal, MANAGE_ALL));
         return ResponseEntity.noContent().build();
     }
 

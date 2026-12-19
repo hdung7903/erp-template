@@ -52,6 +52,12 @@ public class IssueService {
         if (request.getSprintId() != null) {
             sprint = sprintRepository.findById(request.getSprintId())
                     .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));
+            if (!sprint.getProject().getId().equals(project.getId())) {
+                throw new IllegalArgumentException("Sprint không thuộc dự án của công việc này.");
+            }
+            if ("COMPLETED".equals(sprint.getStatus())) {
+                throw new IllegalStateException("Không thể thêm công việc vào Sprint đã hoàn thành.");
+            }
         } else if (!Boolean.TRUE.equals(request.getBacklog())) {
             // Tự động gán vào Sprint ACTIVE hiện tại nếu có (trừ khi yêu cầu tạo vào backlog)
             sprint = sprintRepository.findFirstByProjectIdAndStatus(project.getId(), "ACTIVE").orElse(null);

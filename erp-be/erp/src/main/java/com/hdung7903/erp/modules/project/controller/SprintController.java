@@ -61,7 +61,9 @@ public class SprintController {
     }
 
     @GetMapping("/sprints/{sprintId}/reports/burndown")
-    public ResponseEntity<BurndownResponse> getBurndown(@PathVariable UUID sprintId) {
+    public ResponseEntity<BurndownResponse> getBurndown(@PathVariable UUID sprintId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(sprintReportService.projectIdOfSprint(sprintId), user);
         return ResponseEntity.ok(sprintReportService.getBurndown(sprintId));
     }
 }
