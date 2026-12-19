@@ -1,6 +1,7 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Require, Schemas } from '@/types/api';
 
 export interface PageResponse<T> {
   content: T[];
@@ -10,53 +11,21 @@ export interface PageResponse<T> {
   number: number;
 }
 
-export interface TicketCommentDto {
-  id: string;
-  senderName: string;
-  senderEmail: string;
-  content: string;
-  createdAt: string; // ISO DateTime
-}
+export type TicketCommentDto = Require<Schemas['TicketCommentDto'], 'id' | 'senderName' | 'senderEmail' | 'content' | 'createdAt'>;
 
-export interface TicketTimelineDto {
-  id: string;
-  title: string;
-  description?: string;
-  status: string;
-  createdAt: string; // ISO DateTime
-}
+export type TicketTimelineDto = Require<Schemas['TicketTimelineDto'], 'id' | 'title' | 'status' | 'createdAt'>;
 
-export interface TicketDto {
-  id: string;
-  title: string;
-  description?: string;
+export type TicketDto = Omit<
+  Require<Schemas['TicketDto'], 'id' | 'title' | 'category' | 'priority' | 'status' | 'creatorName' | 'creatorEmail' | 'createdAt' | 'updatedAt'>,
+  'category' | 'priority' | 'status' | 'accountAction' | 'comments' | 'timeline'
+> & {
   category: 'HARDWARE' | 'SOFTWARE' | 'ACCESS_REQUEST' | 'ACCOUNT_REQUEST' | 'EQUIPMENT' | 'OTHER' | 'CLIENT_REQUEST';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
-  issueId?: string;
-  issueKey?: string;
-  clientId?: string;
-  creatorName: string;
-  creatorEmail: string;
-  assigneeName?: string;
-  assigneeEmail?: string;
-  createdAt: string; // ISO DateTime
-  updatedAt: string; // ISO DateTime
-
-  // Account Request details
   accountAction?: 'CREATE' | 'LOCK';
-  targetFullName?: string;
-  targetEmail?: string;
-  targetRole?: string;
-  targetSystemRole?: string;
-  targetLevel?: string;
-  targetUserId?: string;
-  fileUrl?: string;
-  fileName?: string;
-
   comments: TicketCommentDto[];
   timeline: TicketTimelineDto[];
-}
+};
 
 export interface CreateTicketRequest {
   title: string;

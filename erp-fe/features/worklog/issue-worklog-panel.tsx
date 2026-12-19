@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { queryKeys } from '@/lib/query-keys';
 import { useLoader } from '@/hooks/use-loader';
 import { format } from 'date-fns';
 import { Clock, Loader2, Plus, Trash2 } from 'lucide-react';
@@ -34,7 +35,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
   const [workDate, setWorkDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [description, setDescription] = useState('');
 
-  const { data, loading, reload: refresh } = useLoader(['worklogs', issueId], () =>
+  const { data, loading, reload: refresh } = useLoader(queryKeys.issues.worklogs(issueId), () =>
     worklogService.getIssueWorkLogs(issueId),
   );
   const logs: WorkLogDto[] = useMemo(() => data ?? [], [data]);

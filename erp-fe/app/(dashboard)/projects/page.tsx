@@ -2,6 +2,8 @@
 
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -62,21 +64,21 @@ export default function ProjectsPage() {
   const [sprintCycle, setSprintCycle] = useState('2');
   const [methodology, setMethodology] = useState<'SCRUM' | 'KANBAN'>('SCRUM');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
-
-  const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [totalProjectsCount, setTotalProjectsCount] = useState(0);
-  const [, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
 
   // Pagination States
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6); // Default to 6 projects per page
 
-  const loadProjects = React.useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const res = await projectService.getProjects(currentPage - 1, pageSize);
-      const mapped = (res.content || []).map((p) => ({
+  const { data: projectsPage } = useQuery({
+    queryKey: queryKeys.projects.list(currentPage - 1, pageSize),
+    queryFn: () => projectService.getProjects(currentPage - 1, pageSize),
+    placeholderData: (prev) => prev,
+    refetchOnMount: 'always',
+  });
+  const projects: ProjectItem[] = React.useMemo(
+    () =>
+      (projectsPage?.content || []).map((p) => ({
         id: p.id,
         key: p.projectKey,
         name: p.name,
@@ -89,42 +91,31 @@ export default function ProjectsPage() {
         productOwner: p.productOwner || tr('common.unassigned'),
         sprintCycle: p.sprintCycle || tr('projects.2Weeks'),
         methodology: p.methodology || 'SCRUM',
-      }));
-      setProjects(mapped);
-      setTotalProjectsCount(res.totalElements);
-    } catch (err) {
-      console.error('Không thể tải danh sách dự án', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, pageSize]);
+      })),
+    [projectsPage],
+  );
+  const totalProjectsCount = projectsPage?.totalElements ?? 0;
 
+  // Assignable people for the create form: only fetched while the dialog is open
+  const { data: employeesData } = useQuery({
+    queryKey: ['projects', 'employee-options'],
+    queryFn: () => employeeService.getEmployees(undefined, undefined, undefined, 0, 100),
+    enabled: open,
+  });
+  const employeesList = React.useMemo(
+    () => (employeesData?.content || []).map((e) => ({ id: e.id, fullName: e.fullName })),
+    [employeesData],
+  );
   useAsyncEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+    if (!open || employeesList.length === 0) return;
+    setScrumMasterId(employeesList[0].id);
+    setProductOwnerId(employeesList[employeesList.length > 1 ? 1 : 0].id);
+  }, [open, employeesList]);
 
-  React.useEffect(() => {
-    const fetchEmployeesList = async () => {
-      try {
-        const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
-        const mapped = (res.content || []).map(e => ({ id: e.id, fullName: e.fullName }));
-        setEmployeesList(mapped);
-        if (mapped.length > 0) {
-          setScrumMasterId(mapped[0].id);
-          if (mapped.length > 1) {
-            setProductOwnerId(mapped[1].id);
-          } else {
-            setProductOwnerId(mapped[0].id);
-          }
-        }
-      } catch (error) {
-        console.error('Không thể tải danh sách nhân viên', error);
-      }
-    };
-    if (open) {
-      fetchEmployeesList();
-    }
-  }, [open]);
+  const createProject = useMutation({
+    mutationFn: projectService.createProject,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
 
   // Reset page to 1 when total items count changes
   useAsyncEffect(() => {
@@ -142,7 +133,7 @@ export default function ProjectsPage() {
 
     try {
       setIsSubmitting(true);
-      await projectService.createProject({
+      await createProject.mutateAsync({
         name: projectName,
         projectKey: projectKey,
         description,
@@ -156,7 +147,6 @@ export default function ProjectsPage() {
 
       setOpen(false);
       toast.success(t('projects.agileProjectCreatedSuccessfully', { projectName }));
-      loadProjects();
 
       // Reset Form
       setProjectName('');

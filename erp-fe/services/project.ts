@@ -1,6 +1,7 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Require, Schemas } from '@/types/api';
 
 export interface PageResponse<T> {
   content: T[];
@@ -10,31 +11,21 @@ export interface PageResponse<T> {
   number: number;
 }
 
-export interface ProjectMemberDto {
-  id: string;
-  userId: string;
-  fullName: string;
-  email: string;
-  role: ProjectRole;
-}
+export type ProjectRole = 'PRODUCT_OWNER' | 'SCRUM_MASTER' | 'DEVELOPER' | 'QA' | 'DESIGNER' | 'BA';
 
-export interface ProjectDto {
-  id: string;
-  name: string;
-  projectKey: string;
-  description?: string;
-  startDate: string;
-  endDate?: string;
+export type ProjectMemberDto = Omit<
+  Require<Schemas['ProjectMemberDto'], 'id' | 'userId' | 'fullName' | 'email' | 'role'>,
+  'role'
+> & { role: ProjectRole };
+
+export type ProjectDto = Omit<
+  Require<Schemas['ProjectDto'], 'id' | 'name' | 'projectKey' | 'startDate' | 'createdAt' | 'methodology' | 'status' | 'memberCount'>,
+  'status' | 'methodology' | 'members'
+> & {
   status: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED';
-  createdAt: string;
-  
-  sprintCycle?: string;
   methodology: 'SCRUM' | 'KANBAN';
-  scrumMaster?: string;
-  productOwner?: string;
-  memberCount: number;
   members?: ProjectMemberDto[];
-}
+};
 
 export interface CreateProjectRequest {
   name: string;
@@ -48,39 +39,22 @@ export interface CreateProjectRequest {
   sprintCycle?: string;
 }
 
-export interface SprintDto {
-  id: string;
-  projectId: string;
-  name: string;
-  goal?: string;
-  startDate?: string;
-  endDate?: string;
-  status: 'PLANNING' | 'ACTIVE' | 'COMPLETED';
-  totalIssues: number;
-  totalPoints: number;
-  completedPoints: number;
-}
+export type SprintDto = Omit<
+  Require<Schemas['SprintDto'], 'id' | 'projectId' | 'name' | 'status' | 'totalIssues' | 'totalPoints' | 'completedPoints'>,
+  'status'
+> & { status: 'PLANNING' | 'ACTIVE' | 'COMPLETED' };
 
-export interface BurndownPoint {
-  date: string;
-  label: string;
-  ideal: number;
-  actual: number | null;
-}
+export type BurndownPoint = Omit<Require<Schemas['Point'], 'date' | 'label' | 'ideal'>, 'actual'> & { actual: number | null };
 
-export interface BurndownResponse {
-  sprintName: string;
-  totalPoints: number;
+export type BurndownResponse = Omit<Require<Schemas['BurndownResponse'], 'sprintName' | 'totalPoints'>, 'points'> & {
   points: BurndownPoint[];
-}
+};
 
 export interface VelocityPointDto {
   sprintName: string;
   committedPoints: number;
   completedPoints: number;
 }
-
-export type ProjectRole = 'PRODUCT_OWNER' | 'SCRUM_MASTER' | 'DEVELOPER' | 'QA' | 'DESIGNER' | 'BA';
 
 export interface UpdateProjectRequest {
   name?: string;

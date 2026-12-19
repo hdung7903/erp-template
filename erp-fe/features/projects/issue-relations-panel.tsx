@@ -1,7 +1,8 @@
 'use client';
 
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { Link2, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -35,46 +36,52 @@ export function IssueRelationsPanel({
   candidates: { id: string; key: string; title: string }[];
 }) {
   const { t: tl } = useI18n();
-  const [relations, setRelations] = useState<IssueRelationDto[]>([]);
-  const [subtasks, setSubtasks] = useState<IssueDto[]>([]);
+  const queryClient = useQueryClient();
   const [type, setType] = useState<RelationType>('BLOCKS');
   const [target, setTarget] = useState('');
-  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const [r, s] = await Promise.all([issueRelationService.list(issue.id), issueService.getSubtasks(issue.id)]);
-      setRelations(r);
-      setSubtasks(s);
-    } catch {
-      setRelations([]);
-      setSubtasks([]);
-    }
-  }, [issue.id]);
+  const { data } = useQuery({
+    queryKey: queryKeys.issues.relations(issue.id),
+    queryFn: async () => {
+      try {
+        const [relations, subtasks] = await Promise.all([
+          issueRelationService.list(issue.id),
+          issueService.getSubtasks(issue.id),
+        ]);
+        return { relations, subtasks };
+      } catch {
+        return { relations: [] as IssueRelationDto[], subtasks: [] as IssueDto[] };
+      }
+    },
+  });
+  const relations = data?.relations ?? [];
+  const subtasks = data?.subtasks ?? [];
+  const reload = () => queryClient.invalidateQueries({ queryKey: queryKeys.issues.relations(issue.id) });
 
-  useAsyncEffect(() => {
-    void load();
-  }, [load]);
+  const addRelation = useMutation({
+    mutationFn: () => issueRelationService.add(issue.id, target, type),
+    onSuccess: reload,
+  });
+  const removeRelation = useMutation({
+    mutationFn: (id: string) => issueRelationService.remove(id),
+    onSuccess: reload,
+  });
+  const busy = addRelation.isPending;
 
   const add = async () => {
     if (!target) return;
-    setBusy(true);
     try {
-      await issueRelationService.add(issue.id, target, type);
+      await addRelation.mutateAsync();
       setTarget('');
-      await load();
     } catch {
       // toast shown by apiFetch
-    } finally {
-      setBusy(false);
     }
   };
 
   const remove = async (id: string) => {
     try {
-      await issueRelationService.remove(id);
+      await removeRelation.mutateAsync(id);
       toast.success(tl('projects.linkRemoved'));
-      await load();
     } catch {
       // handled
     }

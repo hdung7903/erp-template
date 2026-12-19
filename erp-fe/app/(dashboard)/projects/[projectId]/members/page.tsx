@@ -1,7 +1,8 @@
 'use client';
 
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { use, useCallback, useEffect, useState } from 'react';
+import React, { use, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -28,52 +29,56 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('PROJECT_EDIT');
 
-  const [project, setProject] = useState<ProjectDto | null>(null);
-  const [users, setUsers] = useState<ProjectMemberDto[]>([]);
+  const queryClient = useQueryClient();
   const [userId, setUserId] = useState('');
   const [role, setRole] = useState<ProjectRole>('DEVELOPER');
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setProject(await projectService.getProjectDetailByKey(projectKey));
-    } catch {
-      // toast shown by apiFetch
-    } finally {
-      setLoading(false);
-    }
-  }, [projectKey]);
+  const projectKeyQ = queryKeys.projects.byKey(projectKey);
+  const { data: projectData, isPending: loading } = useQuery({
+    queryKey: projectKeyQ,
+    queryFn: () => projectService.getProjectDetailByKey(projectKey),
+  });
+  const project = projectData ?? null;
+  const { data: users = [] } = useQuery({
+    queryKey: queryKeys.projects.assignableUsers,
+    queryFn: () => projectService.getAssignableUsers(),
+    enabled: canEdit,
+  });
 
-  useAsyncEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    if (canEdit) projectService.getAssignableUsers().then(setUsers).catch(() => {});
-  }, [canEdit]);
+  // Membership calls answer with the updated project, which replaces the cached one
+  const onUpdated = (updated: ProjectDto) => {
+    queryClient.setQueryData(projectKeyQ, updated);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+  };
+  const setMember = useMutation({
+    mutationFn: ({ userId: uid, role: r }: { userId: string; role: ProjectRole }) =>
+      projectService.addMember(project!.id, uid, r),
+    onSuccess: onUpdated,
+  });
+  const removeMember = useMutation({
+    mutationFn: (uid: string) => projectService.removeMember(project!.id, uid),
+    onSuccess: onUpdated,
+  });
+  const busy = setMember.isPending;
 
   const memberIds = new Set((project?.members ?? []).map((m) => m.userId));
   const candidates = users.filter((u) => !memberIds.has(u.userId));
 
   const add = async () => {
     if (!project || !userId) return;
-    setBusy(true);
     try {
-      setProject(await projectService.addMember(project.id, userId, role));
+      await setMember.mutateAsync({ userId, role });
       setUserId('');
       toast.success(t('projects.memberAdded'));
     } catch {
       // handled
-    } finally {
-      setBusy(false);
     }
   };
 
   const changeRole = async (m: ProjectMemberDto, next: ProjectRole) => {
     if (!project) return;
     try {
-      setProject(await projectService.addMember(project.id, m.userId, next));
+      await setMember.mutateAsync({ userId: m.userId, role: next });
     } catch {
       // handled
     }
@@ -82,7 +87,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
   const remove = async (m: ProjectMemberDto) => {
     if (!project || !window.confirm(t('projects.removeFromTheProject', { fullName: m.fullName }))) return;
     try {
-      setProject(await projectService.removeMember(project.id, m.userId));
+      await removeMember.mutateAsync(m.userId);
       toast.success(t('projects.memberRemoved'));
     } catch {
       // handled
