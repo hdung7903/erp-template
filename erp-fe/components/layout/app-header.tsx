@@ -168,6 +168,7 @@ export const AppHeader: React.FC = () => {
       else if (seg === 'releases') label = 'Phát hành (Releases)';
       else if (seg === 'reports') label = 'Báo cáo luồng';
       else if (seg === 'issues') label = 'Tìm kiếm issue';
+      else if (seg === 'audit-logs') label = 'Nhật ký thay đổi';
       else if (seg === 'resources') label = 'Kế hoạch nguồn lực';
       else if (seg === 'billing') label = 'Khách hàng & Doanh thu';
       else if (seg === 'timesheet') label = 'Timesheet & Chi phí';

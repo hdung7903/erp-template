@@ -32,6 +32,7 @@ import {
   MessageSquare,
   LayoutDashboard,
   Shield,
+  History,
   Briefcase,
   Ticket,
   Gauge,
@@ -88,6 +89,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           url: "/settings?tab=roles",
           icon: <Shield className="h-4 w-4" />,
           allowedRoles: ["ADMIN"],
+        },
+        {
+          title: "Nhật ký thay đổi",
+          url: "/audit-logs",
+          icon: <History className="h-4 w-4" />,
+          allowedPermissions: ["ADMIN_DASHBOARD"],
         },
       ]
     },

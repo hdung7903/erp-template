@@ -39,3 +39,21 @@ export const PROJECT_ROLE_LABEL: Record<string, string> = {
 
 export const label = (map: Record<string, string>, key: string | null | undefined) =>
   (key && map[key]) || key || '—';
+
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  CREATE: 'Tạo mới',
+  UPDATE: 'Cập nhật',
+  DELETE: 'Xóa',
+};
+
+export const AUDIT_ENTITY_LABEL: Record<string, string> = {
+  Issue: 'Công việc (issue)',
+  Project: 'Dự án',
+  Sprint: 'Sprint',
+  Ticket: 'Yêu cầu hỗ trợ',
+  User: 'Người dùng',
+  LeaveRequest: 'Đơn nghỉ phép',
+  Contract: 'Hợp đồng lao động',
+  ClientContract: 'Hợp đồng khách hàng',
+  TimesheetSubmission: 'Timesheet tuần',
+};
