@@ -139,7 +139,7 @@
 - [~] Comment trong issue — đã có. Còn: @mention và đính kèm file vào issue.
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
 - [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
-- [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
+- [x] i18n Việt/Anh: provider nhẹ `erp-fe/lib/i18n` (từ điển vi/en có kiểu, lưu localStorage + cookie `erp_locale`, mặc định vi, cập nhật `<html lang>`), nút chuyển ngôn ngữ ở header, trang đăng nhập và `/status`. Đã dịch: đăng nhập, sidebar, header (breadcrumb, thông báo), demo banner, dashboard, `/status`. Chưa dịch: các trang còn lại (issue detail, settings, HRM, ...) và dữ liệu từ backend.
 - [x] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành
