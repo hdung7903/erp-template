@@ -65,7 +65,7 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
         {issue.title}
       </span>
       <span className="hidden md:inline text-zinc-400 shrink-0">{PRIORITY_LABEL[issue.priority]}</span>
-      <span className="inline-flex h-5 min-w-5 px-1.5 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 font-mono text-[10px] font-bold shrink-0" title="Story points">
+      <span className="inline-flex h-5 min-w-5 px-1.5 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 font-mono text-[10px] font-bold shrink-0" title={t('projects.storyPoints')}>
         {issue.storyPoints ?? '–'}
       </span>
       <span className="hidden lg:inline w-32 truncate text-zinc-500 shrink-0">{issue.assigneeName}</span>

@@ -32,4 +32,10 @@ class DemoLockdownOffTest {
                 .content("{\"email\":\"nobody@example.com\"}")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/actuator/info")).andExpect(jsonPath("$.app.demoLockdown").value(false));
     }
+
+    @Test
+    void encodedVariantsUnchangedWhenLockdownOff() throws Exception {
+        mvc.perform(post(java.net.URI.create("/api/v1/auth/forgot%2Dpassword")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"encoded@example.com\"}")).andExpect(status().isOk());
+    }
 }

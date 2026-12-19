@@ -127,7 +127,7 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ei-points" className="text-xs">Story points</Label>
+              <Label htmlFor="ei-points" className="text-xs">{t('projects.storyPoints')}</Label>
               <Input id="ei-points" type="number" min={0} max={100} value={points} onChange={(e) => setPoints(e.target.value)} />
             </div>
             <div className="space-y-1.5">

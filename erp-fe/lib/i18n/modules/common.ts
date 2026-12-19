@@ -89,6 +89,10 @@ export const commonVi = {
   'common.noPermissionToView': 'Bạn không có quyền xem {what}',
   'common.defaultItemName': 'bản ghi',
   'common.next': 'Sau',
+  'common.pagination': 'Phân trang',
+  'common.goPrevPage': 'Về trang trước',
+  'common.goNextPage': 'Sang trang sau',
+  'common.loadingAria': 'Đang tải',
 } as const;
 
 export const commonEn: Record<keyof typeof commonVi, string> = {
@@ -181,4 +185,8 @@ export const commonEn: Record<keyof typeof commonVi, string> = {
   'common.noPermissionToView': 'You do not have permission to view {what}',
   'common.defaultItemName': 'records',
   'common.next': 'Next',
+  'common.pagination': 'Pagination',
+  'common.goPrevPage': 'Go to previous page',
+  'common.goNextPage': 'Go to next page',
+  'common.loadingAria': 'Loading',
 };

@@ -132,8 +132,8 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
       {cycle && (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <StatsCard title="Cycle time" description={tl('projects.fromStartOfWork')} stats={cycle.cycleTime} />
-            <StatsCard title="Lead time" description={tl('projects.fromIssueCreationTo')} stats={cycle.leadTime} />
+            <StatsCard title={tl('projects.cycleTime')} description={tl('projects.fromStartOfWork')} stats={cycle.cycleTime} />
+            <StatsCard title={tl('projects.leadTime')} description={tl('projects.fromIssueCreationTo')} stats={cycle.leadTime} />
           </div>
 
           <Card>
@@ -161,7 +161,7 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
                 <TableHeader>
                   <TableRow>
                     <TableHead>Issue</TableHead><TableHead>{tl('common.title')}</TableHead>
-                    <TableHead className="text-right">{tl('projects.cycle')}</TableHead><TableHead className="text-right">Lead time</TableHead>
+                    <TableHead className="text-right">{tl('projects.cycle')}</TableHead><TableHead className="text-right">{tl('projects.leadTime')}</TableHead>
                     <TableHead>{tl('projects.completedAt')}</TableHead>
                   </TableRow>
                 </TableHeader>

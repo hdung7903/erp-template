@@ -74,6 +74,44 @@ class DemoLockdownTest {
     }
 
     @Test
+    void encodedAndNormalizedVariantsAreForbidden() throws Exception {
+        for (String uri : new String[]{
+                "/api/v1/auth/change%2Dpassword", "/api/v1/auth/change-password/",
+                "/api/v1/auth/CHANGE-password", "/api/v1/auth/first%2Dtime-change",
+                "/api/v1/tickets/upload", "/api/v1/tickets/%75pload"}) {
+            mvc.perform(post(java.net.URI.create(uri)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("DEMO_LOCKDOWN"));
+        }
+        for (String uri : new String[]{"/api/v1/%77s/chat", "/api/v1/ws/c%68at"}) {
+            mvc.perform(get(java.net.URI.create(uri))).andExpect(status().isForbidden());
+        }
+        // ;params and // are additionally rejected outright by Spring Security's StrictHttpFirewall (400)
+        for (String uri : new String[]{"/api/v1/auth/change-password;x=1", "/api/v1//auth/change-password"}) {
+            mvc.perform(post(java.net.URI.create(uri)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().is4xxClientError());
+        }
+    }
+
+    @Test
+    void serviceGuardsBlockEvenIfFilterIsBypassed() {
+        var locked = com.hdung7903.erp.shared.demo.DemoLockdown.LockedException.class;
+        assertThrows(locked, () -> authService.changePassword("admin@hdung7903.id.vn", new com.hdung7903.erp.modules.auth.dto.ChangePasswordRequest()));
+        assertThrows(locked, () -> authService.firstTimeChangePassword("admin@hdung7903.id.vn", new com.hdung7903.erp.modules.auth.dto.FirstTimeChangePasswordRequest()));
+        assertThrows(locked, () -> authService.forgotPassword(new com.hdung7903.erp.modules.auth.dto.ForgotPasswordRequest()));
+        assertThrows(locked, () -> authService.verifyOtp(new com.hdung7903.erp.modules.auth.dto.VerifyOtpRequest()));
+        assertThrows(locked, () -> authService.resetPassword(new com.hdung7903.erp.modules.auth.dto.ResetPasswordRequest()));
+    }
+
+    @Autowired com.hdung7903.erp.modules.setting.service.SystemConfigService systemConfigService;
+
+    @Test
+    void systemConfigWritesAreLocked() {
+        assertThrows(com.hdung7903.erp.shared.demo.DemoLockdown.LockedException.class,
+                () -> systemConfigService.updateConfigs(java.util.Map.of("session_timeout", "1")));
+    }
+
+    @Test
     void infoExposesBooleanFlag() throws Exception {
         mvc.perform(get("/api/v1/actuator/info"))
                 .andExpect(status().isOk())

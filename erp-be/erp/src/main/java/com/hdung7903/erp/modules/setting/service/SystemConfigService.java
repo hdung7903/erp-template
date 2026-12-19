@@ -28,6 +28,9 @@ public class SystemConfigService {
     private final SystemConfigRepository systemConfigRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     /** Default office shift used when no working_config is set (preserves legacy behavior). */
     public static final LocalTime DEFAULT_SHIFT_START = LocalTime.of(8, 30);
     public static final LocalTime DEFAULT_SHIFT_END = LocalTime.of(17, 30);
@@ -140,6 +143,9 @@ public class SystemConfigService {
 
     @Transactional
     public void updateConfigs(Map<String, String> configs) {
+        if (demoLockdown) {
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
         log.info("Batch updating system configurations, size: {}", configs.size());
         for (Map.Entry<String, String> entry : configs.entrySet()) {
             String key = entry.getKey().trim();
