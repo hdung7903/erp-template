@@ -1,7 +1,8 @@
 'use client';
 
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState, } from 'react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,7 +34,6 @@ export default function TicketsPage() {
   const isAdmin = currentRole === 'ADMIN';
 
   // 1. STATE DEFINITIONS
-  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
@@ -47,38 +47,30 @@ export default function TicketsPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
 
-  const [totalTicketsCount, setTotalTicketsCount] = useState(0);
-  const [, setIsLoading] = useState(false);
-
-  const loadTickets = React.useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const res = await ticketService.getTickets(
-        undefined,
-        categoryFilter === 'ALL' ? undefined : categoryFilter,
-        currentPage - 1,
-        pageSize
-      );
-      
-      const mapped = res.content.map(mapDtoToTicket);
-      setTickets(mapped);
-      setTotalTicketsCount(res.totalElements);
-    } catch (err) {
-      console.error('Không thể tải danh sách tickets', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [categoryFilter, currentPage, pageSize]);
-
-  useAsyncEffect(() => {
-    loadTickets();
-  }, [loadTickets]);
+  const queryClient = useQueryClient();
+  const { data: ticketsPage } = useQuery({
+    queryKey: queryKeys.tickets.list(categoryFilter, currentPage - 1, pageSize),
+    queryFn: () =>
+      ticketService.getTickets(undefined, categoryFilter === 'ALL' ? undefined : categoryFilter, currentPage - 1, pageSize),
+    placeholderData: (prev) => prev,
+    refetchOnMount: 'always',
+  });
+  const tickets: Ticket[] = React.useMemo(() => (ticketsPage?.content ?? []).map(mapDtoToTicket), [ticketsPage]);
+  const totalTicketsCount = ticketsPage?.totalElements ?? 0;
+  const loadTickets = React.useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all }),
+    [queryClient],
+  );
 
   const filteredTickets = tickets;
   const paginatedTickets = tickets;
   const openTicketDetails = async (ticket: Ticket) => {
     try {
-      const detailed = await ticketService.getTicketDetail(ticket.id);
+      const detailed = await queryClient.fetchQuery({
+        queryKey: queryKeys.tickets.detail(ticket.id),
+        queryFn: () => ticketService.getTicketDetail(ticket.id),
+        staleTime: 0,
+      });
       setSelectedTicket(mapDtoToTicket(detailed));
       setIsDetailOpen(true);
     } catch (err) {

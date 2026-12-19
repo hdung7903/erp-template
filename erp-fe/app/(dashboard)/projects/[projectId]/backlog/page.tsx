@@ -1,5 +1,6 @@
 'use client';
 
+import { queryKeys } from '@/lib/query-keys';
 import React, { use, useMemo, useState } from 'react';
 import { useLoader } from '@/hooks/use-loader';
 import Link from 'next/link';
@@ -120,7 +121,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const [quickType, setQuickType] = useState<'STORY' | 'TASK' | 'BUG'>('STORY');
   const [creating, setCreating] = useState(false);
 
-  const { data, loading, reload: load } = useLoader(['backlog', projectKey], async () => {
+  const { data, loading, reload: load } = useLoader(queryKeys.projects.backlog(projectKey), async () => {
     const proj = await projectService.getProjectDetailByKey(projectKey);
     const [sprintList, issueList] = await Promise.all([
       projectService.getSprints(proj.id),

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { GitCommitHorizontal, GitPullRequest } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -15,18 +17,10 @@ const STATE_LABEL: Record<string, string> = lazyLabels({
 
 /** Commits and PRs from GitHub whose message/branch mentions this issue's key. */
 export function IssueLinksPanel({ issueId }: { issueId: string }) {
-  const [links, setLinks] = useState<IssueLinkDto[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    issueLinkService
-      .getLinks(issueId)
-      .then((l) => !cancelled && setLinks(l))
-      .catch(() => !cancelled && setLinks([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [issueId]);
+  const { data: links } = useQuery({
+    queryKey: queryKeys.issues.links(issueId),
+    queryFn: () => issueLinkService.getLinks(issueId).catch(() => [] as IssueLinkDto[]),
+  });
 
   if (!links || links.length === 0) return null;
 

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import Link from 'next/link';
 import { Loader2, Workflow } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,7 +10,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PermissionGate } from '@/components/shared/permission-gate';
-import { projectService, type ProjectDto } from '@/services/project';
+import { projectService } from '@/services/project';
 import { ticketService, type TicketDto } from '@/services/ticket';
 import { useI18n } from '@/lib/i18n';
 
@@ -20,15 +22,24 @@ interface Props {
 /** Service desk: turn a client request into a backlog issue of an engineering project. */
 export function ConvertTicketPanel({ ticket, onConverted }: Props) {
   const { t: tl } = useI18n();
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const queryClient = useQueryClient();
+  const { data: projectsPage } = useQuery({
+    queryKey: queryKeys.projects.options,
+    queryFn: () => projectService.getProjects(0, 100),
+    enabled: !ticket.issueId,
+  });
+  const projects = projectsPage?.content ?? [];
   const [projectId, setProjectId] = useState('');
   const [type, setType] = useState('TASK');
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (ticket.issueId) return;
-    projectService.getProjects(0, 100).then((r) => setProjects(r.content)).catch(() => {});
-  }, [ticket.issueId]);
+  const convertMutation = useMutation({
+    mutationFn: () => ticketService.convertToIssue(ticket.id, projectId, type),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.issues.all }),
+      ]),
+  });
+  const busy = convertMutation.isPending;
 
   if (ticket.issueId) {
     return (
@@ -47,15 +58,12 @@ export function ConvertTicketPanel({ ticket, onConverted }: Props) {
 
   const convert = async () => {
     if (!projectId) return;
-    setBusy(true);
     try {
-      const updated = await ticketService.convertToIssue(ticket.id, projectId, type);
+      const updated = await convertMutation.mutateAsync();
       toast.success(tl('common.createdInBacklog', { issueKey: updated.issueKey ?? '' }));
       onConverted(updated);
     } catch {
       // toast shown by apiFetch
-    } finally {
-      setBusy(false);
     }
   };
 

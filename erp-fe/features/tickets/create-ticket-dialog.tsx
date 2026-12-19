@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,7 +56,6 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
   const [targetSystemRole, setTargetSystemRole] = useState('DEVELOPER');
   const [targetLevel, setTargetLevel] = useState('Junior Developer');
   const [targetUserId, setTargetUserId] = useState('');
-  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
   // Submitting state
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,12 +65,20 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    employeeService.getEmployees(undefined, undefined, undefined, 0, 100)
-      .then((res) => setEmployeesList((res.content || []).map((e) => ({ id: e.id, fullName: e.fullName }))))
-      .catch((error) => console.error('Không thể tải danh sách nhân viên', error));
-  }, [open]);
+  const queryClient = useQueryClient();
+  const { data: employeesData } = useQuery({
+    queryKey: queryKeys.tickets.employeeOptions,
+    queryFn: () => employeeService.getEmployees(undefined, undefined, undefined, 0, 100),
+    enabled: open,
+  });
+  const employeesList = useMemo(
+    () => (employeesData?.content || []).map((e) => ({ id: e.id, fullName: e.fullName })),
+    [employeesData],
+  );
+  const createTicket = useMutation({
+    mutationFn: ticketService.createTicket,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all }),
+  });
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -167,7 +176,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
         payload.targetUserId = accountAction === 'LOCK' ? targetUserId : undefined;
       }
 
-      const res = await ticketService.createTicket(payload);
+      const res = await createTicket.mutateAsync(payload);
       
       setNewTitle('');
       setNewCategory('SOFTWARE');

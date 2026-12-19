@@ -131,6 +131,12 @@ cd erp-fe && npm install && npm run dev
 
 **Chế độ khóa demo (`APP_DEMO_LOCKDOWN`)**: khi `true` (mặc định trong `docker-compose.yml`, mặc định `false` trong code), chỉ các tài khoản demo được seed mới đăng nhập được; mọi đường tạo tài khoản/khôi phục mật khẩu/đổi mật khẩu, onboarding nhân sự, ticket ACCOUNT_REQUEST, gửi email và WebSocket (`/api/v1/ws/**`) đều bị chặn (403). Cờ `app.demoLockdown` hiển thị ở `/api/v1/actuator/info`. Xem [ADR-0009](docs/adr/0009-demo-lockdown.md). Đặt `APP_DEMO_LOCKDOWN=false` cho môi trường thật.
 
+## Vận hành: IP client sau reverse proxy
+
+Rate limit đăng nhập và kiểm tra IP chấm công dùng chung `ClientIpResolver`. Biến `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS`
+(mặc định `1` = chỉ Traefik) là số proxy tin cậy phía trước backend: `0` bỏ qua `X-Forwarded-For` (khi backend bị truy
+cập trực tiếp), `N` lấy phần tử thứ N tính từ bên phải. Chi tiết: [docs/ops/coolify.md](docs/ops/coolify.md).
+
 ## Vận hành: sao lưu PostgreSQL
 
 ```bash
@@ -144,14 +150,14 @@ Hướng dẫn restore và cấu hình tương đương trên Coolify: [docs/ops
 
 ```bash
 cd erp-be/erp && ./mvnw verify   # cần JDK 25 + Docker (Testcontainers tự dựng PostgreSQL + Redis)
-cd erp-fe && npm test && npm run lint && npm run build
+cd erp-fe && npm run test:coverage && npm run lint && npm run build   # `npm test` chạy nhanh, không đo coverage
 ```
 
 CI chạy toàn bộ các bước trên cho mỗi push/PR vào `main`.
 
 **Integration test:** `TestcontainersInitializer` (đăng ký trong `src/test/resources/META-INF/spring.factories`) khởi động một PostgreSQL 17 và một Redis 7 dùng chung cho cả lần chạy test, nên không cần chạy DB thủ công; CI cũng dùng cách này. Muốn dùng DB/Redis có sẵn thì đặt `SPRING_DATASOURCE_URL` (và `SPRING_REDIS_HOST`), khi đó container bị bỏ qua. Backend yêu cầu JDK 25 (LTS) vì OpenPDF 4.x.
 
-**Coverage:** backend dùng JaCoCo, `mvnw verify` fail nếu line coverage tổng thể dưới ngưỡng tối thiểu trong `erp-be/erp/pom.xml` (đặt sát dưới mức hiện tại để chặn tụt lùi, nâng dần theo thời gian). Frontend (Vitest) mới chỉ báo cáo, chưa đặt ngưỡng vì coverage còn quá thấp. Báo cáo HTML được upload ở artifact `backend-coverage` của mỗi lần chạy CI.
+**Coverage:** backend dùng JaCoCo, `mvnw verify` fail nếu line coverage tổng thể dưới ngưỡng tối thiểu trong `erp-be/erp/pom.xml` (đặt sát dưới mức hiện tại để chặn tụt lùi, nâng dần theo thời gian). Frontend dùng Vitest + Testing Library (provider v8, đo `lib`, `hooks`, `services`, `store`, `components`, `features`; bỏ qua `app/`, `components/ui` và type sinh tự động). `npm run test:coverage` fail nếu dưới ngưỡng trong `erp-fe/vitest.config.ts` (hiện: lines/statements 42%, functions 45%, branches 30%, đặt sát dưới mức đo được ~48% lines; nâng dần). Test nằm trong `erp-fe/__tests__/` (api-client + luồng refresh token, session, i18n runtime, store/auth-slice, hooks, services với `apiFetch` được mock, và các component có logic như kanban, mention-input, permission gate, data-table). Báo cáo HTML được upload ở artifact `backend-coverage` của mỗi lần chạy CI.
 
 ## License
 
