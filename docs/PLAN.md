@@ -11,7 +11,7 @@
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
-| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn hoá đơn PDF, đa tiền tệ |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn đa tiền tệ (cần tỷ giá), xuất Excel |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy + demo seeder; còn ảnh/GIF, SMTP |
