@@ -26,6 +26,7 @@ public class WorkLogController {
     private static final String VIEW_ALL = "TIMESHEET_VIEW_ALL";
 
     private final WorkLogService workLogService;
+    private final com.hdung7903.erp.modules.worklog.service.TimesheetExcelService excelService;
     private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
 
     @GetMapping("/issues/{issueId}/worklogs")
@@ -66,6 +67,34 @@ public class WorkLogController {
                                             @AuthenticationPrincipal CustomUserDetails principal) {
         return workLogService.getProjectTimesheet(projectId, from, to, principal.getUser(),
                 hasAuthority(principal, VIEW_ALL));
+    }
+
+    private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    @GetMapping(value = "/timesheets/me/export.xlsx", produces = XLSX)
+    public ResponseEntity<byte[]> exportMyTimesheet(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                                    @AuthenticationPrincipal CustomUserDetails principal) {
+        byte[] file = excelService.export(workLogService.getMyTimesheet(principal.getUser(), from, to));
+        return xlsx(file, "timesheet-" + from + "_" + to + ".xlsx");
+    }
+
+    @GetMapping(value = "/projects/{projectId}/timesheet/export.xlsx", produces = XLSX)
+    public ResponseEntity<byte[]> exportProjectTimesheet(@PathVariable UUID projectId,
+                                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                                         @AuthenticationPrincipal CustomUserDetails principal) {
+        access.assertCanAccess(projectId, principal);
+        byte[] file = excelService.export(workLogService.getProjectTimesheet(projectId, from, to, principal.getUser(),
+                hasAuthority(principal, VIEW_ALL)));
+        return xlsx(file, "timesheet-project-" + from + "_" + to + ".xlsx");
+    }
+
+    private static ResponseEntity<byte[]> xlsx(byte[] file, String name) {
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(name).build().toString())
+                .contentType(org.springframework.http.MediaType.parseMediaType(XLSX)).body(file);
     }
 
     private static boolean hasAuthority(CustomUserDetails principal, String authority) {
