@@ -1,6 +1,6 @@
 'use client';
 
-import { apiFetch } from '@/lib/api-client';
+import { apiDownload, apiFetch } from '@/lib/api-client';
 
 export interface ClientDto {
   id: string;
@@ -81,6 +81,7 @@ export const billingService = {
     apiFetch<ContractDto>(`${B}/contracts/${contractId}/milestones`, { method: 'POST', body: JSON.stringify(r) }),
   setMilestoneStatus: (id: string, status: string) =>
     apiFetch<void>(`${B}/milestones/${id}/status`, { method: 'PATCH', params: { status } }),
+  downloadInvoice: (id: string) => apiDownload(`${B}/milestones/${id}/invoice.pdf`, 'invoice.pdf'),
   deleteMilestone: (id: string) => apiFetch<void>(`${B}/milestones/${id}`, { method: 'DELETE' }),
 
   getProfitability: () => apiFetch<ProfitabilityDto[]>(`${B}/profitability`, { method: 'GET' }),

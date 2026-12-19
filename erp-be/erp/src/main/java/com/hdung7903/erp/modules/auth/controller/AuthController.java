@@ -57,6 +57,16 @@ public class AuthController {
         return ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString()).body(response);
     }
 
+    /** Permission codes of the signed-in user (role authorities excluded); the UI gates screens with these. */
+    @GetMapping("/me/permissions")
+    public java.util.List<String> myPermissions(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .filter(a -> !a.startsWith("ROLE_"))
+                .sorted()
+                .toList();
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<?> logout(Authentication authentication) {
         if (authentication != null) {

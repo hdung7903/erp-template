@@ -3,7 +3,7 @@
 import { AccessDenied } from '@/components/shared/access-denied';
 import React, { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { Download, Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -254,7 +254,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                 <Table>
                   <TableHeader><TableRow>
                     <TableHead>Milestone</TableHead><TableHead>Hạn</TableHead>
-                    <TableHead className="text-right">Số tiền</TableHead><TableHead>Trạng thái</TableHead>{canManage && <TableHead className="w-10" />}
+                    <TableHead className="text-right">Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead className="w-10" />{canManage && <TableHead className="w-10" />}
                   </TableRow></TableHeader>
                   <TableBody>
                     {c.milestones.map((m) => (
@@ -268,6 +268,11 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                               {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                             </select>
                           ) : STATUS_LABEL[m.status]}
+                        </TableCell>
+                        <TableCell>
+                          <Button variant="ghost" size="icon" onClick={() => billingService.downloadInvoice(m.id).catch(() => undefined)} aria-label={`Tải hóa đơn PDF ${m.name}`}>
+                            <Download className="h-4 w-4" />
+                          </Button>
                         </TableCell>
                         {canManage && (
                           <TableCell><Button variant="ghost" size="icon" onClick={() => guard(() => billingService.deleteMilestone(m.id))} aria-label="Xoá milestone"><Trash2 className="h-4 w-4" /></Button></TableCell>
