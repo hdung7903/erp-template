@@ -3,6 +3,7 @@ package com.hdung7903.erp.shared.audit;
 import jakarta.persistence.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -12,10 +13,10 @@ import java.util.UUID;
 @Slf4j
 public class AuditListener {
 
-    private static AuditLogService auditLogService;
+    private static ObjectProvider<AuditLogService> auditLogService;
 
     @Autowired
-    public void setAuditLogService(AuditLogService service) {
+    public void setAuditLogService(ObjectProvider<AuditLogService> service) {
         AuditListener.auditLogService = service;
     }
 
@@ -75,7 +76,7 @@ public class AuditListener {
 
             if (auditLogService != null) {
                 String details = String.format("Thực thể %s có ID %s được thao tác %s.", entityName, entityId, action);
-                auditLogService.saveLog(userId, userEmail, action, entityName, entityId, details);
+                auditLogService.getObject().saveLog(userId, userEmail, action, entityName, entityId, details);
             } else {
                 log.warn("AuditLogService is not initialized in AuditListener!");
             }

@@ -1,7 +1,7 @@
 package com.hdung7903.erp.modules.integration.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.hdung7903.erp.modules.integration.dto.IssueLinkDto;
 import com.hdung7903.erp.modules.integration.entity.IssueLink;
 import com.hdung7903.erp.modules.integration.repository.IssueLinkRepository;
