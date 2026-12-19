@@ -11,6 +11,7 @@ import java.util.UUID;
 
 /** Commercial contract with a client for a project (distinct from HR employment contracts). */
 @Entity
+@EntityListeners(com.hdung7903.erp.shared.audit.AuditListener.class)
 @Table(name = "client_contracts")
 @Getter
 @Setter
