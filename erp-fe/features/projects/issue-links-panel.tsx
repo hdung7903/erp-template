@@ -5,8 +5,13 @@ import { GitCommitHorizontal, GitPullRequest } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { issueLinkService, type IssueLinkDto } from '@/services/issue';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
-const STATE_LABEL: Record<string, string> = { OPEN: 'Đang mở', MERGED: 'Đã merge', CLOSED: 'Đã đóng' };
+const STATE_LABEL: Record<string, string> = lazyLabels({
+  OPEN: 'label.link.state.OPEN',
+  MERGED: 'label.link.state.MERGED',
+  CLOSED: 'label.link.state.CLOSED',
+});
 
 /** Commits and PRs from GitHub whose message/branch mentions this issue's key. */
 export function IssueLinksPanel({ issueId }: { issueId: string }) {

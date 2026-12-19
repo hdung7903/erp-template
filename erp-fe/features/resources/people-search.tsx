@@ -9,11 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { resourceService, type PersonDto } from '@/services/resource';
+import { useI18n } from '@/lib/i18n';
 
 const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'];
 
 /** "Who knows X and has time?": people with a skill, most free capacity first. */
 export function PeopleSearch() {
+  const { t } = useI18n();
   const [skill, setSkill] = useState('');
   const [minLevel, setMinLevel] = useState('');
   const [weeks, setWeeks] = useState(4);
@@ -36,32 +38,32 @@ export function PeopleSearch() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Tìm người theo kỹ năng</CardTitle>
-        <CardDescription>Sắp xếp theo năng lực còn trống trung bình trong các tuần tới (đã trừ phân bổ và nghỉ phép).</CardDescription>
+        <CardTitle>{t('resources.findPeopleBySkill')}</CardTitle>
+        <CardDescription>{t('resources.sortedByAverageFree')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={search} className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Ví dụ: Java, React, Testing" value={skill} onChange={(e) => setSkill(e.target.value)} aria-label="Kỹ năng" />
+            <Input className="pl-9" placeholder={t('resources.eGJavaReact')} value={skill} onChange={(e) => setSkill(e.target.value)} aria-label={t('resources.skills')} />
           </div>
-          <NativeSelect value={minLevel} onChange={(e) => setMinLevel(e.target.value)} aria-label="Mức tối thiểu">
-            <NativeSelectOption value="">Mọi mức</NativeSelectOption>
+          <NativeSelect value={minLevel} onChange={(e) => setMinLevel(e.target.value)} aria-label={t('resources.minimumLevel')}>
+            <NativeSelectOption value="">{t('resources.anyLevel')}</NativeSelectOption>
             {LEVELS.map((l) => (
               <NativeSelectOption key={l} value={l}>≥ {l}</NativeSelectOption>
             ))}
           </NativeSelect>
-          <NativeSelect value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} aria-label="Số tuần">
+          <NativeSelect value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} aria-label={t('resources.numberOfWeeks')}>
             {[2, 4, 8].map((w) => (
-              <NativeSelectOption key={w} value={w}>{w} tuần tới</NativeSelectOption>
+              <NativeSelectOption key={w} value={w}>{t('resources.nextWeeks', { n: w })}</NativeSelectOption>
             ))}
           </NativeSelect>
           <Button type="submit" disabled={loading || !skill.trim()}>
-            {loading && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Tìm
+            {loading && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} {t('common.find')}
           </Button>
         </form>
 
-        {people && people.length === 0 && <p className="text-sm text-muted-foreground">Không có ai khớp.</p>}
+        {people && people.length === 0 && <p className="text-sm text-muted-foreground">{t('resources.noOneMatches')}</p>}
         <ul className="space-y-2">
           {people?.map((p) => (
             <li key={p.userId} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
@@ -75,8 +77,8 @@ export function PeopleSearch() {
                 ))}
               </div>
               <div className="text-right text-xs">
-                <div className="font-semibold">Còn trống ~{p.avgFreePercent}%</div>
-                {p.overbooked && <div className="text-rose-500">Đang quá tải</div>}
+                <div className="font-semibold">{t('resources.freePercent', { p: p.avgFreePercent })}</div>
+                {p.overbooked && <div className="text-rose-500">{t('resources.overloaded2')}</div>}
               </div>
             </li>
           ))}

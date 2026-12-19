@@ -21,6 +21,7 @@ import {
   type AllocationDto,
   type UtilizationCell,
 } from '@/services/resource';
+import { useI18n } from '@/lib/i18n';
 
 const ISO = 'yyyy-MM-dd';
 const WEEKS = 8;
@@ -35,6 +36,7 @@ function cellClass(cell: UtilizationCell) {
 }
 
 function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onNext: () => void }) {
+  const { t } = useI18n();
   const { data = null, isFetching: loading } = useQuery({
     queryKey: ['utilization', format(from, ISO), WEEKS],
     queryFn: () => resourceService.getUtilization(format(from, ISO), WEEKS),
@@ -46,21 +48,21 @@ function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onN
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <div>
-          <CardTitle>Mức độ sử dụng nhân sự</CardTitle>
+          <CardTitle>{t('resources.staffUtilization')}</CardTitle>
           <CardDescription>
-            % công suất đã phân bổ theo tuần (đã trừ ngày nghỉ phép được duyệt).
+            {t('resources.ofCapacityAllocatedPer')}
             {overbookedCount > 0 && (
               <span className="ml-2 inline-flex items-center gap-1 text-red-600">
-                <AlertTriangle className="h-3.5 w-3.5" /> {overbookedCount} người bị quá tải
+                <AlertTriangle className="h-3.5 w-3.5" /> {t('resources.overloadedCount', { n: overbookedCount })}
               </span>
             )}
           </CardDescription>
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" onClick={onPrev} aria-label="Tuần trước">
+          <Button variant="outline" size="icon" onClick={onPrev} aria-label={t('common.previousWeek')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="icon" onClick={onNext} aria-label="Tuần sau">
+          <Button variant="outline" size="icon" onClick={onNext} aria-label={t('common.nextWeek')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -69,12 +71,12 @@ function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onN
         {loading ? (
           <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : !data || data.rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-500">Chưa có dữ liệu.</p>
+          <p className="py-8 text-center text-sm text-zinc-500">{t('common.noDataYet')}</p>
         ) : (
           <table className="w-full border-separate border-spacing-1 text-sm">
             <thead>
               <tr>
-                <th className="text-left font-medium text-zinc-500 pr-3">Nhân sự</th>
+                <th className="text-left font-medium text-zinc-500 pr-3">{t('role.HR_MANAGER')}</th>
                 {data.weeks.map((w) => (
                   <th key={w} className="font-medium text-zinc-500 text-xs min-w-16">
                     {format(new Date(`${w}T00:00:00`), 'dd/MM')}
@@ -95,12 +97,12 @@ function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onN
                       className={`rounded text-center py-2 ${cellClass(c)}`}
                       title={
                         c.projects.length
-                          ? `${c.projects.join(', ')} — công suất ${c.capacityPercent}%`
-                          : `Rảnh — công suất ${c.capacityPercent}%`
+                          ? t('resources.capacity', { n1: c.projects.join(', '), capacityPercent: c.capacityPercent })
+                          : t('resources.freeCapacity', { capacityPercent: c.capacityPercent })
                       }
                     >
                       {c.allocatedPercent > 0 ? `${c.allocatedPercent}%` : '–'}
-                      {c.overbooked && <span className="sr-only"> (quá tải)</span>}
+                      {c.overbooked && <span className="sr-only"> {t('resources.overloaded')}</span>}
                     </td>
                   ))}
                 </tr>
@@ -114,6 +116,7 @@ function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onN
 }
 
 function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<AllocationDto[]>([]);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
@@ -143,7 +146,7 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.userId || !form.projectId) {
-      toast.error('Chọn nhân sự và dự án');
+      toast.error(t('resources.selectAPersonAnd'));
       return;
     }
     setSaving(true);
@@ -156,7 +159,7 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
         endDate: form.endDate,
         role: form.role || undefined,
       });
-      toast.success('Đã thêm phân bổ');
+      toast.success(t('resources.allocationAdded'));
       load();
       onChanged();
     } catch {
@@ -178,11 +181,11 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
     <div className="space-y-4">
       {canManage && (
         <Card>
-          <CardHeader><CardTitle>Thêm phân bổ</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('resources.addAllocation')}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={submit} className="grid gap-3 md:grid-cols-6 items-end">
               <div className="grid gap-1.5 md:col-span-1">
-                <Label htmlFor="alloc-user">Nhân sự</Label>
+                <Label htmlFor="alloc-user">{t('role.HR_MANAGER')}</Label>
                 <select id="alloc-user" className={selectCls} value={form.userId}
                   onChange={(e) => setForm({ ...form, userId: e.target.value })}>
                   <option value="">—</option>
@@ -190,7 +193,7 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
                 </select>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="alloc-project">Dự án</Label>
+                <Label htmlFor="alloc-project">{t('dashboard.projects')}</Label>
                 <select id="alloc-project" className={selectCls} value={form.projectId}
                   onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
                   <option value="">—</option>
@@ -198,22 +201,22 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
                 </select>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="alloc-pct">% công suất</Label>
+                <Label htmlFor="alloc-pct">{t('resources.capacity2')}</Label>
                 <Input id="alloc-pct" type="number" min={1} max={100} value={form.percent}
                   onChange={(e) => setForm({ ...form, percent: e.target.value })} />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="alloc-start">Từ ngày</Label>
+                <Label htmlFor="alloc-start">{t('common.fromDate')}</Label>
                 <Input id="alloc-start" type="date" value={form.startDate}
                   onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="alloc-end">Đến ngày</Label>
+                <Label htmlFor="alloc-end">{t('common.toDate')}</Label>
                 <Input id="alloc-end" type="date" value={form.endDate}
                   onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
               </div>
               <Button type="submit" disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Thêm
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('common.add')}
               </Button>
             </form>
           </CardContent>
@@ -224,17 +227,17 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nhân sự</TableHead>
-                <TableHead>Dự án</TableHead>
-                <TableHead>Vai trò</TableHead>
+                <TableHead>{t('role.HR_MANAGER')}</TableHead>
+                <TableHead>{t('dashboard.projects')}</TableHead>
+                <TableHead>{t('common.role')}</TableHead>
                 <TableHead className="text-right">%</TableHead>
-                <TableHead>Thời gian</TableHead>
+                <TableHead>{t('common.time')}</TableHead>
                 {canManage && <TableHead className="w-10" />}
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="text-center text-zinc-500">Chưa có phân bổ nào.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center text-zinc-500">{t('resources.noAllocationsYet')}</TableCell></TableRow>
               )}
               {items.map((a) => (
                 <TableRow key={a.id}>
@@ -247,7 +250,7 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
                   </TableCell>
                   {canManage && (
                     <TableCell>
-                      <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label="Xoá phân bổ">
+                      <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label={t('resources.deleteAllocation')}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -263,24 +266,25 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
 }
 
 export default function ResourcesPage() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   const canManage = hasPermission('RESOURCE_MANAGE');
   const [from, setFrom] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [version, setVersion] = useState(0);
 
-  if (!hasPermission('RESOURCE_VIEW')) return <AccessDenied what="kế hoạch nguồn lực" />;
+  if (!hasPermission('RESOURCE_VIEW')) return <AccessDenied what={t('resources.resourcePlanning')} />;
 
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Kế hoạch nguồn lực</h1>
-        <p className="text-sm text-zinc-500">Phân bổ nhân sự vào dự án và phát hiện quá tải trước khi nó xảy ra.</p>
+        <h1 className="text-2xl font-bold">{t('nav.resources')}</h1>
+        <p className="text-sm text-zinc-500">{t('resources.allocateStaffToProjects')}</p>
       </div>
       <Tabs defaultValue="heatmap">
         <TabsList>
-          <TabsTrigger value="heatmap">Heatmap theo tuần</TabsTrigger>
-          <TabsTrigger value="allocations">Phân bổ</TabsTrigger>
-          <TabsTrigger value="people">Tìm theo kỹ năng</TabsTrigger>
+          <TabsTrigger value="heatmap">{t('resources.weeklyHeatmap')}</TabsTrigger>
+          <TabsTrigger value="allocations">{t('resources.allocation')}</TabsTrigger>
+          <TabsTrigger value="people">{t('resources.searchBySkill')}</TabsTrigger>
         </TabsList>
         <TabsContent value="heatmap" className="mt-4">
           <Heatmap

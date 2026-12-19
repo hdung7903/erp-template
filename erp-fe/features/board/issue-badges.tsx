@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, AlertCircle, FileText, User } from 'lucide-react';
 import type { KanbanIssue } from './types';
+import { tr } from '@/lib/i18n/runtime';
 
 export const issueTypeBadge = (type: KanbanIssue['type']) => {
   switch (type) {
@@ -18,22 +19,22 @@ export const issueTypeBadge = (type: KanbanIssue['type']) => {
 export const priorityBadge = (prio: KanbanIssue['priority']) => {
   switch (prio) {
     case 'CRITICAL':
-      return <span className="whitespace-nowrap text-xxxxs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-0.5"><AlertCircle className="h-3 w-3" /> Nguy cấp</span>;
+      return <span className="whitespace-nowrap text-xxxxs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-0.5"><AlertCircle className="h-3 w-3" /> {tr('projects.critical2')}</span>;
     case 'HIGH':
-      return <span className="whitespace-nowrap text-xxxxs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-0.5"><TrendingUp className="h-3 w-3" /> Cao</span>;
+      return <span className="whitespace-nowrap text-xxxxs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-0.5"><TrendingUp className="h-3 w-3" /> {tr('label.priority.HIGH')}</span>;
     case 'MEDIUM':
-      return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-0.5"><FileText className="h-3 w-3" /> Trung bình</span>;
+      return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-0.5"><FileText className="h-3 w-3" /> {tr('projects.average')}</span>;
     case 'LOW':
     default:
-      return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-0.5"><User className="h-3 w-3" /> Thấp</span>;
+      return <span className="whitespace-nowrap text-xxxxs font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-0.5"><User className="h-3 w-3" /> {tr('projects.low2')}</span>;
   }
 };
 
 export const statusColumnTitle = (col: KanbanIssue['status']) => {
   switch (col) {
-    case 'TODO': return 'Cần thực hiện';
-    case 'IN_PROGRESS': return 'Đang triển khai';
-    case 'IN_REVIEW': return 'Đang kiểm thử';
-    case 'DONE': return 'Hoàn thành';
+    case 'TODO': return tr('projects.toDo');
+    case 'IN_PROGRESS': return tr('projects.inProgress');
+    case 'IN_REVIEW': return tr('projects.inTesting');
+    case 'DONE': return tr('projects.done');
   }
 };

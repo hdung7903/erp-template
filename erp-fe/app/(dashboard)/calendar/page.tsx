@@ -37,6 +37,8 @@ interface CalendarEvent {
 }
 
 import { calendarService } from '@/services/calendar';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 interface CalendarEvent {
   id: string;
@@ -50,6 +52,7 @@ interface CalendarEvent {
 }
 
 export default function CalendarPage() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [selectedRoomFilter, setSelectedRoomFilter] = useState('ALL');
   const [currentMonth, setCurrentMonth] = useState(() => format(new Date(), 'yyyy-MM'));
@@ -62,7 +65,7 @@ export default function CalendarPage() {
   // Form State
   const [title, setTitle] = useState('');
   const [eventType, setEventType] = useState<'COMPANY_EVENT' | 'PROJECT_MEETING' | 'PERSONAL'>('PROJECT_MEETING');
-  const [room, setRoom] = useState('Phòng họp A');
+  const [room, setRoom] = useState(t('calendar.meetingRoomA'));
   const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [time, setTime] = useState('10:00 - 11:00');
   const [participants, setParticipants] = useState('5');
@@ -88,7 +91,7 @@ export default function CalendarPage() {
           id: evt.id,
           title: evt.title,
           type: evt.eventType,
-          room: evt.location || 'Phòng họp A',
+          room: evt.location || tr('calendar.meetingRoomA'),
           date: evt.startTime.split('T')[0],
           time: `${startT} - ${endT}`,
           participants: evt.participants ? evt.participants.length : 1,
@@ -112,7 +115,7 @@ export default function CalendarPage() {
   const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !date || !time) {
-      toast.error('Vui lòng điền đầy đủ tiêu đề, ngày họp và giờ họp.');
+      toast.error(t('calendar.pleaseFillInThe'));
       return;
     }
 
@@ -124,7 +127,7 @@ export default function CalendarPage() {
       setIsSubmitting(true);
       await calendarService.createEvent({
         title,
-        description: 'Thảo luận tiến độ dự án, đồng bộ các phân hệ Agile Sprint Planning.',
+        description: t('calendar.discussProjectProgressAnd'),
         location: room,
         eventType,
         startTime,
@@ -132,7 +135,7 @@ export default function CalendarPage() {
         participantIds: []
       });
 
-      toast.success('Đặt phòng và đặt lịch họp thành công!', {
+      toast.success(t('calendar.roomAndMeetingBooked'), {
         icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" />,
       });
 
@@ -149,12 +152,12 @@ export default function CalendarPage() {
   const getEventBadge = (type: CalendarEvent['type']) => {
     switch (type) {
       case 'COMPANY_EVENT':
-        return <Badge className="bg-rose-500/15 border-rose-500/30 text-rose-400 dark:bg-rose-950/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">Sự kiện công ty</Badge>;
+        return <Badge className="bg-rose-500/15 border-rose-500/30 text-rose-400 dark:bg-rose-950/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">{t('calendar.companyEvent')}</Badge>;
       case 'PROJECT_MEETING':
-        return <Badge className="bg-indigo-500/15 border-indigo-500/30 text-indigo-400 dark:bg-indigo-950/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">Họp dự án</Badge>;
+        return <Badge className="bg-indigo-500/15 border-indigo-500/30 text-indigo-400 dark:bg-indigo-950/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">{t('calendar.projectMeeting')}</Badge>;
       case 'PERSONAL':
       default:
-        return <Badge className="bg-zinc-500/15 border-zinc-500/30 text-zinc-400 dark:bg-zinc-900/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">Lịch cá nhân</Badge>;
+        return <Badge className="bg-zinc-500/15 border-zinc-500/30 text-zinc-400 dark:bg-zinc-900/40 border shadow-none font-bold text-[9px] px-2 py-0.5 rounded-md">{t('calendar.personalCalendar')}</Badge>;
     }
   };
 
@@ -176,10 +179,10 @@ export default function CalendarPage() {
             <span className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
               <Calendar className="h-5 w-5" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight text-white">Lịch biểu & Phòng họp</h2>
+            <h2 className="text-2xl font-black tracking-tight text-white">{t('nav.calendar')}</h2>
           </div>
           <p className="text-xs text-zinc-400">
-            Đặt phòng họp vật lý, điều phối lịch hẹn, và quản lý các sự kiện tập thể của doanh nghiệp.
+            {t('calendar.bookPhysicalMeetingRooms')}
           </p>
         </div>
 
@@ -187,7 +190,7 @@ export default function CalendarPage() {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold gap-1.5 py-3.5 px-5 text-xs shadow-lg shadow-white/5 uppercase tracking-wider shrink-0 self-start sm:self-auto">
-              <Plus className="h-4 w-4" /> Đặt lịch & Đặt phòng họp
+              <Plus className="h-4 w-4" /> {t('calendar.scheduleBookRoom')}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-lg rounded-2xl dark:border-zinc-900 dark:bg-zinc-950 p-0 gap-0 shadow-2xl border-zinc-800">
@@ -196,10 +199,10 @@ export default function CalendarPage() {
                 <DialogHeader>
                   <DialogTitle className="text-base font-extrabold text-zinc-200 flex items-center gap-2">
                     <Sparkles className="h-4.5 w-4.5 text-indigo-400" />
-                    Đặt lịch họp & Phòng họp
+                    {t('calendar.scheduleMeetingBookRoom')}
                   </DialogTitle>
                   <DialogDescription className="text-xxs text-zinc-400">
-                    Hệ thống tự động kiểm tra xung đột thời gian (Conflict Resolution). Nếu phòng họp được chọn đã có lịch trùng lặp, bạn sẽ nhận được thông báo cảnh báo.
+                    {t('calendar.theSystemAutomaticallyChecks')}
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -208,25 +211,25 @@ export default function CalendarPage() {
                 {/* Row 1: Title and Room */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-title" className="text-xs font-semibold text-zinc-300">Tiêu đề cuộc họp</Label>
+                    <Label htmlFor="evt-title" className="text-xs font-semibold text-zinc-300">{t('calendar.meetingTitle')}</Label>
                     <Input
                       id="evt-title"
-                      placeholder="Ví dụ: Họp Retro dự án Sprint 6"
+                      placeholder={t('calendar.eGSprint6')}
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs focus-visible:ring-1 focus-visible:ring-indigo-500"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-room" className="text-xs font-semibold text-zinc-300">Chọn phòng họp</Label>
+                    <Label htmlFor="evt-room" className="text-xs font-semibold text-zinc-300">{t('calendar.selectAMeetingRoom')}</Label>
                     <Select value={room} onValueChange={setRoom}>
                       <SelectTrigger id="evt-room" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs">
-                        <SelectValue placeholder="Chọn phòng" />
+                        <SelectValue placeholder={t('calendar.selectARoom')} />
                       </SelectTrigger>
                       <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
-                        <SelectItem value="Phòng họp A">Phòng họp A (6 người)</SelectItem>
-                        <SelectItem value="Phòng họp B">Phòng họp B (12 người)</SelectItem>
-                        <SelectItem value="Hội trường Lớn">Hội trường Lớn (100 người)</SelectItem>
+                        <SelectItem value={t('calendar.meetingRoomA')}>{t('calendar.meetingRoomA6')}</SelectItem>
+                        <SelectItem value={t('calendar.meetingRoomB')}>{t('calendar.meetingRoomB12')}</SelectItem>
+                        <SelectItem value={t('calendar.mainHall')}>{t('calendar.mainHall100People')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -235,23 +238,23 @@ export default function CalendarPage() {
                 {/* Row 2: Type and Participants */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-900">
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-type" className="text-xs font-semibold text-zinc-300">Loại cuộc họp</Label>
+                    <Label htmlFor="evt-type" className="text-xs font-semibold text-zinc-300">{t('calendar.meetingType')}</Label>
                     <Select
                       value={eventType}
                       onValueChange={(val) => setEventType(val as CalendarEvent['type'])}
                     >
                       <SelectTrigger id="evt-type" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs">
-                        <SelectValue placeholder="Chọn loại" />
+                        <SelectValue placeholder={t('calendar.selectAType')} />
                       </SelectTrigger>
                       <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
-                        <SelectItem value="PROJECT_MEETING">Họp dự án Scrum</SelectItem>
-                        <SelectItem value="COMPANY_EVENT">Sự kiện chung công ty</SelectItem>
-                        <SelectItem value="PERSONAL">Lịch riêng tư</SelectItem>
+                        <SelectItem value="PROJECT_MEETING">{t('calendar.scrumProjectMeeting')}</SelectItem>
+                        <SelectItem value="COMPANY_EVENT">{t('calendar.companyWideEvent')}</SelectItem>
+                        <SelectItem value="PERSONAL">{t('calendar.privateCalendar')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-part" className="text-xs font-semibold text-zinc-300">Số lượng người tham gia</Label>
+                    <Label htmlFor="evt-part" className="text-xs font-semibold text-zinc-300">{t('calendar.numberOfAttendees')}</Label>
                     <Input
                       id="evt-part"
                       type="number"
@@ -265,7 +268,7 @@ export default function CalendarPage() {
                 {/* Row 3: Date and Time */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-900">
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-date" className="text-xs font-semibold text-zinc-300">Ngày họp</Label>
+                    <Label htmlFor="evt-date" className="text-xs font-semibold text-zinc-300">{t('calendar.meetingDate')}</Label>
                     <Input
                       id="evt-date"
                       type="date"
@@ -275,10 +278,10 @@ export default function CalendarPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="evt-time" className="text-xs font-semibold text-zinc-300">Thời gian</Label>
+                    <Label htmlFor="evt-time" className="text-xs font-semibold text-zinc-300">{t('common.time')}</Label>
                     <Select value={time} onValueChange={setTime}>
                       <SelectTrigger id="evt-time" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs">
-                        <SelectValue placeholder="Chọn giờ" />
+                        <SelectValue placeholder={t('calendar.selectTime')} />
                       </SelectTrigger>
                       <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800">
                         <SelectItem value="09:00 - 09:30">09:00 - 09:30</SelectItem>
@@ -297,13 +300,13 @@ export default function CalendarPage() {
                   onClick={() => setOpen(false)}
                   className="rounded-xl px-4 text-xs font-semibold border-zinc-800"
                 >
-                  Hủy bỏ
+                  {t('common.cancel2')}
                 </Button>
                 <Button
                   type="submit"
                   className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 font-bold gap-1.5 px-6 text-xs"
                 >
-                  Kiểm tra xung đột & Đặt ngay
+                  {t('calendar.checkConflictsBookNow')}
                 </Button>
               </div>
             </form>
@@ -318,13 +321,13 @@ export default function CalendarPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-0.5">
                 <CardTitle className="text-base font-bold text-zinc-100">
-                  Giao diện Lịch biểu - {currentMonth.split('-')[1]}/{currentMonth.split('-')[0]}
+                  {t('calendar.monthView', { month: currentMonth.split('-')[1], year: currentMonth.split('-')[0] })}
                 </CardTitle>
-                <CardDescription className="text-xxs text-zinc-400">Click chọn ngày để xem lịch họp cụ thể ở cột bên phải.</CardDescription>
+                <CardDescription className="text-xxs text-zinc-400">{t('calendar.clickADateTo')}</CardDescription>
               </div>
               <div className="flex items-center gap-4 shrink-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xxs font-semibold text-zinc-300 whitespace-nowrap">Chọn tháng:</span>
+                  <span className="text-xxs font-semibold text-zinc-300 whitespace-nowrap">{t('calendar.selectMonth')}</span>
                   <input
                     type="month"
                     value={currentMonth}
@@ -336,16 +339,16 @@ export default function CalendarPage() {
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xxs font-semibold text-zinc-300 whitespace-nowrap">Lọc phòng:</span>
+                  <span className="text-xxs font-semibold text-zinc-300 whitespace-nowrap">{t('calendar.filterRooms')}</span>
                   <Select value={selectedRoomFilter} onValueChange={setSelectedRoomFilter}>
                     <SelectTrigger className="w-[150px] h-8 rounded-xl text-xxs border border-zinc-850 bg-zinc-900/60 text-zinc-200 font-medium hover:bg-zinc-850 hover:border-zinc-700/60 transition-all focus:ring-1 focus:ring-indigo-500/50">
-                      <SelectValue placeholder="Tất cả phòng" />
+                      <SelectValue placeholder={t('calendar.allRooms')} />
                     </SelectTrigger>
                     <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 border-zinc-800 text-xxs">
-                      <SelectItem value="ALL">Tất cả phòng họp</SelectItem>
-                      <SelectItem value="Phòng họp A">Phòng họp A</SelectItem>
-                      <SelectItem value="Phòng họp B">Phòng họp B</SelectItem>
-                      <SelectItem value="Hội trường Lớn">Hội trường Lớn</SelectItem>
+                      <SelectItem value="ALL">{t('calendar.allMeetingRooms')}</SelectItem>
+                      <SelectItem value={t('calendar.meetingRoomA')}>{t('calendar.meetingRoomA')}</SelectItem>
+                      <SelectItem value={t('calendar.meetingRoomB')}>{t('calendar.meetingRoomB')}</SelectItem>
+                      <SelectItem value={t('calendar.mainHall')}>{t('calendar.mainHall')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -357,13 +360,13 @@ export default function CalendarPage() {
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/20 overflow-hidden shadow-2xl">
               {/* Weekdays header - contained visually inside the grid card */}
               <div className="grid grid-cols-7 bg-zinc-900/60 border-b border-zinc-800/80 text-center py-3 text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                <span>T2</span>
-                <span>T3</span>
-                <span>T4</span>
-                <span>T5</span>
-                <span>T6</span>
-                <span>T7</span>
-                <span>CN</span>
+                <span>{t('calendar.wd.mon')}</span>
+                <span>{t('calendar.wd.tue')}</span>
+                <span>{t('calendar.wd.wed')}</span>
+                <span>{t('calendar.wd.thu')}</span>
+                <span>{t('calendar.wd.fri')}</span>
+                <span>{t('calendar.wd.sat')}</span>
+                <span>{t('calendar.wd.sun')}</span>
               </div>
 
               {/* Grid of days with 1px border separator gap */}
@@ -446,7 +449,7 @@ export default function CalendarPage() {
                             })}
                             {extraEventsCount > 0 && (
                               <div className="text-[8px] font-black text-indigo-400 pl-1 text-left mt-0.5 animate-pulse">
-                                + {extraEventsCount} lịch khác...
+                                {t('calendar.moreEvents', { n: extraEventsCount })}
                               </div>
                             )}
                           </div>
@@ -466,7 +469,7 @@ export default function CalendarPage() {
         <Card className="dark:border-zinc-900 dark:bg-zinc-950/40 shadow-xl rounded-2xl">
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-base font-extrabold text-zinc-100">Lịch họp & Sự kiện</CardTitle>
+              <CardTitle className="text-base font-extrabold text-zinc-100">{t('calendar.meetingsEvents')}</CardTitle>
               
               {/* Premium Slider Segmented Control */}
               <div className="flex bg-zinc-900/60 border border-zinc-800/60 p-1 rounded-xl">
@@ -479,7 +482,7 @@ export default function CalendarPage() {
                       : 'text-zinc-500 hover:text-zinc-350'
                   }`}
                 >
-                  Ngày chọn
+                  {t('calendar.selectedDate')}
                 </button>
                 <button
                   type="button"
@@ -490,12 +493,12 @@ export default function CalendarPage() {
                       : 'text-zinc-500 hover:text-zinc-350'
                   }`}
                 >
-                  Tất cả
+                  {t('common.all')}
                 </button>
               </div>
             </div>
             <CardDescription className="text-xxs text-zinc-400">
-              {upcomingViewMode === 'DAY' ? `Nhật ký phòng họp ngày ${selectedDate}` : 'Hiển thị tất cả lịch họp sắp tới'}
+              {upcomingViewMode === 'DAY' ? t('calendar.meetingRoomLogFor', { selectedDate }) : t('calendar.showingAllUpcomingMeetings')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4 pb-4 pt-2.5 space-y-4 max-h-[500px] overflow-y-auto">
@@ -511,9 +514,9 @@ export default function CalendarPage() {
                       <CalendarDays className="h-5 w-5 text-zinc-500" />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xxs font-extrabold text-zinc-400">Không có lịch họp</p>
+                      <p className="text-xxs font-extrabold text-zinc-400">{t('calendar.noMeetings')}</p>
                       <p className="text-[10px] text-zinc-500 max-w-[200px] leading-relaxed">
-                        Không tìm thấy sự kiện nào vào ngày được chọn hoặc thuộc phòng họp này.
+                        {t('calendar.noEventsFoundOn')}
                       </p>
                     </div>
                     <Button
@@ -524,7 +527,7 @@ export default function CalendarPage() {
                       size="xs"
                       className="rounded-xl text-[10px] py-2 h-8 bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold px-4 cursor-pointer"
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Đặt lịch ngay
+                      <Plus className="h-3.5 w-3.5 mr-1" /> {t('calendar.bookNow')}
                     </Button>
                   </div>
                 );
@@ -553,7 +556,7 @@ export default function CalendarPage() {
                     </span>
                     <span className="flex items-center gap-1 border-l border-zinc-800 pl-2">
                       <Users className="h-3.5 w-3.5 text-emerald-450 shrink-0" />
-                      {evt.participants} người
+                      {t('calendar.peopleCount', { n: evt.participants })}
                     </span>
                   </div>
                 </div>
@@ -581,9 +584,9 @@ export default function CalendarPage() {
                 <div className="flex items-center gap-3 text-zinc-400">
                   <Clock className="h-4 w-4 text-indigo-400 shrink-0" />
                   <div>
-                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">Thời gian</p>
+                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">{t('common.time')}</p>
                     <p className="font-semibold text-zinc-300">
-                      Ngày {selectedDetailEvent.date.split('-').reverse().join('/')} • {selectedDetailEvent.time}
+                      {t('calendar.dateAndTime', { date: selectedDetailEvent.date.split('-').reverse().join('/'), time: selectedDetailEvent.time })}
                     </p>
                   </div>
                 </div>
@@ -591,7 +594,7 @@ export default function CalendarPage() {
                 <div className="flex items-center gap-3 text-zinc-400 border-t border-zinc-900/60 pt-2.5">
                   <MapPin className="h-4 w-4 text-amber-450 shrink-0" />
                   <div>
-                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">Địa điểm / Phòng họp</p>
+                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">{t('calendar.locationMeetingRoom')}</p>
                     <p className="font-semibold text-zinc-300">{selectedDetailEvent.room}</p>
                   </div>
                 </div>
@@ -599,15 +602,15 @@ export default function CalendarPage() {
                 <div className="flex items-center gap-3 text-zinc-400 border-t border-zinc-900/60 pt-2.5">
                   <Users className="h-4 w-4 text-emerald-450 shrink-0" />
                   <div>
-                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">Người tham gia</p>
-                    <p className="font-semibold text-zinc-300">{selectedDetailEvent.participants} thành viên chính thức</p>
+                    <p className="text-[10px] text-zinc-500 font-semibold uppercase">{t('calendar.attendees')}</p>
+                    <p className="font-semibold text-zinc-300">{t('calendar.officialMembers', { n: selectedDetailEvent.participants })}</p>
                   </div>
                 </div>
                 
                 <div className="border-t border-zinc-900/60 pt-2.5">
-                  <p className="text-[10px] text-zinc-500 font-semibold uppercase mb-1">Nội dung cuộc họp</p>
+                  <p className="text-[10px] text-zinc-500 font-semibold uppercase mb-1">{t('calendar.meetingAgenda')}</p>
                   <p className="text-[11px] text-zinc-400 leading-relaxed bg-zinc-900/40 p-2.5 rounded-lg border border-zinc-900">
-                    Thảo luận tiến độ dự án, đồng bộ các phân hệ Agile Sprint Planning và giải quyết các vướng mắc, khó khăn thực tế của các thành viên.
+                    {t('calendar.discussProjectProgressSync')}
                   </p>
                 </div>
               </div>
@@ -618,20 +621,20 @@ export default function CalendarPage() {
                   onClick={async () => {
                     try {
                       await calendarService.deleteEvent(selectedDetailEvent.id);
-                      toast.success("Đã hủy lịch họp thành công!");
+                      toast.success(t('calendar.meetingCancelledSuccessfully'));
                       setSelectedDetailEvent(null);
                       loadEvents();
                     } catch (err) {}
                   }}
                   className="rounded-xl px-4 text-xxs h-9 bg-rose-950/20 text-rose-400 border-rose-900/50 hover:bg-rose-900/30 font-bold transition-all border"
                 >
-                  Hủy lịch họp
+                  {t('calendar.cancelMeeting')}
                 </Button>
                 <Button
                   onClick={() => setSelectedDetailEvent(null)}
                   className="rounded-xl px-5 text-xxs h-9 bg-zinc-900 text-zinc-300 border border-zinc-800 hover:bg-zinc-800 hover:text-white font-bold transition-all"
                 >
-                  Đóng
+                  {t('common.close')}
                 </Button>
               </div>
             </div>

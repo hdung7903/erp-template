@@ -3,6 +3,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { tr } from '@/lib/i18n/runtime';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -45,10 +46,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-                Đã xảy ra lỗi
+                {tr('common.somethingWentWrong')}
               </h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Ứng dụng gặp sự cố không mong muốn. Vui lòng thử tải lại trang.
+                {tr('common.theApplicationEncounteredAn')}
               </p>
             </div>
 
@@ -66,7 +67,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 gap-2"
               >
                 <RefreshCw className="h-4 w-4" />
-                Tải lại trang
+                {tr('common.reloadPage')}
               </Button>
               <Button
                 // Hard navigation on purpose: leaves the crashed React tree behind
@@ -75,7 +76,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 variant="outline"
                 className="rounded-xl border-zinc-300 dark:border-zinc-700"
               >
-                Về trang chủ
+                {tr('common.goToHome')}
               </Button>
             </div>
           </div>

@@ -30,8 +30,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { CalendarDays, AlertCircle, CheckCircle2, XCircle, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { leaveService, LeaveRequestDto } from '@/services/hrm';
+import { useI18n } from '@/lib/i18n';
 
 export default function LeavesPage() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   
   // State for balances
@@ -75,7 +77,7 @@ export default function LeavesPage() {
       const res = await leaveService.getLeaveRequests();
       setRequests(res || []);
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể tải danh sách đơn phép.');
+      toast.error(getErrorMessage(error) || t('leave.couldNotLoadThe'));
     } finally {
       setLoading(false);
     }
@@ -179,13 +181,13 @@ export default function LeavesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!startDate || !endDate || !reason) {
-      toast.error('Vui lòng điền đầy đủ thông tin đơn phép.');
+      toast.error(t('leave.pleaseFillInAll'));
       return;
     }
 
     const numDays = parseFloat(totalDays);
     if (isNaN(numDays) || numDays <= 0) {
-      toast.error('Số ngày nghỉ không hợp lệ hoặc bằng 0.');
+      toast.error(t('leave.theNumberOfLeave'));
       return;
     }
 
@@ -202,7 +204,7 @@ export default function LeavesPage() {
         reason,
       });
 
-      toast.success('Gửi đơn xin nghỉ phép thành công. Đang chờ phê duyệt.');
+      toast.success(t('leave.leaveRequestSubmittedSuccessfully'));
       setOpen(false);
       
       // Reset Form
@@ -214,7 +216,7 @@ export default function LeavesPage() {
       fetchRequests();
       fetchBalance();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi gửi đơn xin nghỉ phép.');
+      toast.error(getErrorMessage(error) || t('leave.errorSubmittingTheLeave'));
     } finally {
       setIsSubmitting(false);
     }
@@ -223,35 +225,35 @@ export default function LeavesPage() {
   const handleApprove = async (id: string) => {
     try {
       await leaveService.approveRequest(id, 'APPROVE');
-      toast.success(`Đã duyệt đơn nghỉ phép ${id} thành công.`);
+      toast.success(t('leave.leaveRequestApprovedSuccessfully', { id }));
       fetchRequests();
       fetchBalance();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi duyệt đơn phép.');
+      toast.error(getErrorMessage(error) || t('leave.errorApprovingTheLeave'));
     }
   };
 
   const handleReject = async (id: string) => {
     try {
       await leaveService.approveRequest(id, 'REJECT');
-      toast.error(`Đã từ chối đơn nghỉ phép ${id}.`);
+      toast.error(t('leave.leaveRequestRejected', { id }));
       fetchRequests();
       fetchBalance();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi từ chối đơn phép.');
+      toast.error(getErrorMessage(error) || t('leave.errorRejectingTheLeave'));
     }
   };
 
   const getLeaveTypeBadge = (type: LeaveRequestDto['leaveType']) => {
     switch (type) {
       case 'ANNUAL':
-        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-semibold">Nghỉ phép năm</Badge>;
+        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-semibold">{t('leave.annualLeave')}</Badge>;
       case 'SICK':
-        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-semibold">Nghỉ ốm</Badge>;
+        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-semibold">{t('leave.sickLeave')}</Badge>;
       case 'UNPAID':
-        return <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 border-none shadow-none font-semibold">Nghỉ không lương</Badge>;
+        return <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 border-none shadow-none font-semibold">{t('leave.unpaidLeave')}</Badge>;
       case 'MATERNITY':
-        return <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-50 dark:bg-purple-950/20 dark:text-purple-400 border-none shadow-none font-semibold">Nghỉ thai sản</Badge>;
+        return <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-50 dark:bg-purple-950/20 dark:text-purple-400 border-none shadow-none font-semibold">{t('leave.maternityLeave')}</Badge>;
     }
   };
 
@@ -260,25 +262,25 @@ export default function LeavesPage() {
       case 'PENDING':
         return (
           <Badge className="bg-zinc-100 text-zinc-700 border border-zinc-200 shadow-none hover:bg-zinc-100 dark:bg-zinc-950 dark:text-zinc-400 dark:border-zinc-800 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <AlertCircle className="h-3 w-3 text-zinc-500" /> Chờ duyệt
+            <AlertCircle className="h-3 w-3 text-zinc-500" /> {t('status.pending')}
           </Badge>
         );
       case 'APPROVED_BY_PM':
         return (
           <Badge className="bg-amber-50 text-amber-700 border border-amber-200 shadow-none hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <AlertCircle className="h-3 w-3 text-amber-500" /> PM đã duyệt sơ bộ
+            <AlertCircle className="h-3 w-3 text-amber-500" /> {t('leave.pmPreApproved')}
           </Badge>
         );
       case 'APPROVED':
         return (
           <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-none hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Đã phê duyệt
+            <CheckCircle2 className="h-3 w-3 text-emerald-500" /> {t('leave.approved')}
           </Badge>
         );
       case 'REJECTED':
         return (
           <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <XCircle className="h-3 w-3 text-rose-500" /> Bị từ chối
+            <XCircle className="h-3 w-3 text-rose-500" /> {t('leave.rejected')}
           </Badge>
         );
     }
@@ -295,41 +297,41 @@ export default function LeavesPage() {
 
   const columns = [
     {
-      header: 'Người xin nghỉ',
+      header: t('leave.requester'),
       accessorKey: 'fullName',
-      cell: (item: LeaveRequestDto) => <span className="font-semibold">{item.fullName || 'Tôi'}</span>,
+      cell: (item: LeaveRequestDto) => <span className="font-semibold">{item.fullName || t('leave.me')}</span>,
     },
     {
-      header: 'Loại nghỉ',
+      header: t('leave.leaveType'),
       accessorKey: 'leaveType',
       cell: (item: LeaveRequestDto) => getLeaveTypeBadge(item.leaveType),
     },
     {
-      header: 'Thời gian',
+      header: t('common.time'),
       accessorKey: 'startDate',
       cell: (item: LeaveRequestDto) => (
         <span className="font-medium text-[11px] text-zinc-600 dark:text-zinc-400">
-          Từ: {formatDateStr(item.startDate)}<br />
-          Đến: {formatDateStr(item.endDate)}
+          {t('leave.fromDate', { date: formatDateStr(item.startDate) })}<br />
+          {t('leave.toDate', { date: formatDateStr(item.endDate) })}
         </span>
       ),
     },
     {
-      header: 'Số ngày',
+      header: t('leave.days'),
       accessorKey: 'totalDays',
-      cell: (item: LeaveRequestDto) => <span className="font-bold">{item.totalDays} ngày</span>,
+      cell: (item: LeaveRequestDto) => <span className="font-bold">{t('common.nDays', { n: item.totalDays })}</span>,
     },
     {
-      header: 'Lý do xin nghỉ',
+      header: t('leave.reasonForLeave'),
       accessorKey: 'reason',
     },
     {
-      header: 'Trạng thái',
+      header: t('common.status'),
       accessorKey: 'status',
       cell: (item: LeaveRequestDto) => getStatusBadge(item.status),
     },
     {
-      header: 'Thao tác',
+      header: t('leave.actions'),
       accessorKey: 'actions',
       cell: (item: LeaveRequestDto) => {
         const canApprove =
@@ -346,7 +348,7 @@ export default function LeavesPage() {
                 onClick={() => handleApprove(item.id)}
                 className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/50 text-[10px]"
               >
-                Duyệt
+                {t('common.approve')}
               </Button>
               <Button
                 variant="outline"
@@ -354,12 +356,12 @@ export default function LeavesPage() {
                 onClick={() => handleReject(item.id)}
                 className="bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 hover:text-rose-800 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50 text-[10px]"
               >
-                Từ chối
+                {t('status.rejected')}
               </Button>
             </div>
           );
         }
-        return <span className="text-zinc-400 dark:text-zinc-600 font-medium text-[10px]">Không khả dụng</span>;
+        return <span className="text-zinc-400 dark:text-zinc-600 font-medium text-[10px]">{t('leave.unavailable')}</span>;
       },
     },
   ];
@@ -369,9 +371,9 @@ export default function LeavesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Đơn xin nghỉ phép</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('leave.leaveRequests')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Xem quỹ phép năm cá nhân, nộp đơn và theo dõi luồng phê duyệt từ PM và HR.
+            {t('leave.viewYourAnnualLeave')}
           </p>
         </div>
 
@@ -379,41 +381,41 @@ export default function LeavesPage() {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase">
-              <Plus className="h-4 w-4" /> Tạo đơn xin nghỉ phép
+              <Plus className="h-4 w-4" /> {t('leave.createLeaveRequest')}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-md rounded-2xl dark:border-zinc-800 dark:bg-zinc-950">
             <form onSubmit={handleSubmit}>
               <DialogHeader>
-                <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Tạo đơn phép mới</DialogTitle>
+                <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('leave.createNewLeaveRequest')}</DialogTitle>
                 <DialogDescription className="text-xxs text-zinc-400">
-                  Vui lòng điền thông tin chi tiết. Đơn nghỉ phép sẽ được gửi cho PM của dự án duyệt sơ bộ trước khi chuyển tới phòng Nhân sự.
+                  {t('leave.pleaseFillInThe')}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="leave-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại nghỉ phép</Label>
+                  <Label htmlFor="leave-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('leave.leaveType2')}</Label>
                   <Select
                     value={leaveType}
                     onValueChange={(val) => setLeaveType(val as LeaveRequestDto['leaveType'])}
                     disabled={isSubmitting}
                   >
                     <SelectTrigger id="leave-type" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950">
-                      <SelectValue placeholder="Chọn loại phép nghỉ" />
+                      <SelectValue placeholder={t('leave.selectLeaveType')} />
                     </SelectTrigger>
                     <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800">
-                      <SelectItem value="ANNUAL">Nghỉ phép năm (Dự trữ)</SelectItem>
-                      <SelectItem value="SICK">Nghỉ ốm (Đau ốm / Khám bệnh)</SelectItem>
-                      <SelectItem value="UNPAID">Nghỉ không lương</SelectItem>
-                      <SelectItem value="MATERNITY">Nghỉ thai sản</SelectItem>
+                      <SelectItem value="ANNUAL">{t('leave.annualLeaveReserve')}</SelectItem>
+                      <SelectItem value="SICK">{t('leave.sickLeaveIllnessMedical')}</SelectItem>
+                      <SelectItem value="UNPAID">{t('leave.unpaidLeave')}</SelectItem>
+                      <SelectItem value="MATERNITY">{t('leave.maternityLeave')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="start-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Thời gian bắt đầu</Label>
+                    <Label htmlFor="start-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('leave.startTime')}</Label>
                     <Input
                       id="start-date"
                       type="datetime-local"
@@ -424,7 +426,7 @@ export default function LeavesPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="end-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Thời gian kết thúc</Label>
+                    <Label htmlFor="end-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('leave.endTime')}</Label>
                     <Input
                       id="end-date"
                       type="datetime-local"
@@ -437,21 +439,21 @@ export default function LeavesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="total-days" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Số ngày nghỉ thực tế (Hệ thống tự tính)</Label>
+                  <Label htmlFor="total-days" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('leave.actualLeaveDaysCalculated')}</Label>
                   <Input
                     id="total-days"
                     type="text"
-                    value={`${totalDays} ngày`}
+                    value={t('leave.days2', { totalDays })}
                     disabled={true}
                     className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900/50 text-xs font-bold font-mono text-indigo-500 dark:text-indigo-400 disabled:opacity-100"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="reason" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Lý do xin nghỉ</Label>
+                  <Label htmlFor="reason" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('leave.reasonForLeave')}</Label>
                   <Textarea
                     id="reason"
-                    placeholder="Mô tả lý do nghỉ chi tiết..."
+                    placeholder={t('leave.describeTheReasonFor')}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     disabled={isSubmitting}
@@ -467,10 +469,10 @@ export default function LeavesPage() {
                   className="w-full rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-4"
                 >
                   {isSubmitting ? (
-                    <>Đang gửi đơn...</>
+                    <>{t('leave.submitting')}</>
                   ) : (
                     <>
-                      <Send className="h-4 w-4" /> Gửi đơn xin phép
+                      <Send className="h-4 w-4" /> {t('leave.submitLeaveRequest')}
                     </>
                   )}
                 </Button>
@@ -488,8 +490,8 @@ export default function LeavesPage() {
               <CalendarDays className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Quỹ phép được phép nghỉ</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{balance.totalAllowed} ngày</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.leaveEntitlement')}</p>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('common.nDays', { n: balance.totalAllowed })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -499,8 +501,8 @@ export default function LeavesPage() {
               <CalendarDays className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Số phép đã sử dụng</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{balance.used} ngày</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.leaveUsed')}</p>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('common.nDays', { n: balance.used })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -510,8 +512,8 @@ export default function LeavesPage() {
               <CalendarDays className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">Số phép khả dụng còn lại</p>
-              <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{balance.remaining} ngày</h3>
+              <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.remainingAvailableLeave')}</p>
+              <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{t('common.nDays', { n: balance.remaining })}</h3>
             </div>
           </CardContent>
         </Card>
@@ -520,15 +522,15 @@ export default function LeavesPage() {
       {/* Leave Requests Table */}
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader>
-          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Lịch sử xin nghỉ phép</CardTitle>
-          <CardDescription className="text-xxs text-zinc-400">Danh sách các đơn xin nghỉ phép của bạn và các đơn nghỉ cần phê duyệt.</CardDescription>
+          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('leave.leaveRequestHistory')}</CardTitle>
+          <CardDescription className="text-xxs text-zinc-400">{t('leave.listOfYourLeave')}</CardDescription>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
             data={requests}
             searchKey="reason"
-            searchPlaceholder="Tìm kiếm theo lý do..."
+            searchPlaceholder={t('leave.searchByReason')}
             pageSize={5}
           />
         </CardContent>

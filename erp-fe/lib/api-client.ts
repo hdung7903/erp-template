@@ -1,6 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
+import { tr } from '@/lib/i18n/runtime';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -29,7 +30,7 @@ export async function apiDownload(endpoint: string, fallbackName: string): Promi
     credentials: 'include',
   });
   if (!res.ok) {
-    const message = res.status === 403 ? 'Bạn không có quyền tải tệp này.' : 'Không thể tải tệp.';
+    const message = res.status === 403 ? tr('common.youDoNotHave2') : tr('common.couldNotDownloadThe');
     toast.error(message);
     throw new ApiError(message, res.status);
   }
@@ -99,7 +100,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
 
     // 5. Handle response status
     if (!response.ok) {
-      let errorMessage = `Yêu cầu mạng thất bại với mã trạng thái ${response.status}`;
+      let errorMessage = tr('common.networkRequestFailedWith', { status: response.status });
       let errorData = null;
       
       try {
@@ -110,13 +111,13 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       } catch (_) {
         // Fallback if response is not JSON
         if (response.status === 404) {
-          errorMessage = 'Không tìm thấy tài nguyên yêu cầu';
+          errorMessage = tr('common.requestedResourceNotFound');
         } else if (response.status === 401) {
-          errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
+          errorMessage = tr('common.yourSessionHasExpired');
         } else if (response.status === 403) {
-          errorMessage = 'Bạn không có quyền truy cập tài nguyên này';
+          errorMessage = tr('common.youDoNotHave3');
         } else if (response.status >= 500) {
-          errorMessage = 'Lỗi máy chủ. Vui lòng thử lại sau';
+          errorMessage = tr('common.serverErrorPleaseTry');
         }
       }
 
@@ -125,7 +126,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       const willAttemptRefresh = response.status === 401 && endpoint !== '/api/v1/auth/refresh-token' && !options._isRetry && hasRefreshToken;
 
       if (showErrorToast && !willAttemptRefresh) {
-        toast.error('Lỗi API', {
+        toast.error(tr('common.apiError'), {
           description: errorMessage,
           duration: 5000,
         });
@@ -205,14 +206,14 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
       throw error;
     }
 
-    const networkErrorMessage = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc đảm bảo backend đang chạy.';
+    const networkErrorMessage = tr('common.cannotConnectToThe2');
     
     if (showErrorToast) {
-      toast.error('Lỗi kết nối', {
+      toast.error(tr('common.connectionError'), {
         description: networkErrorMessage,
         duration: 5000,
         action: {
-          label: 'Thử lại',
+          label: tr('common.retry'),
           onClick: () => window.location.reload(),
         },
       });

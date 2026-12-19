@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useDebounced } from '@/hooks/use-debounced';
 import { apiFetch } from '@/lib/api-client';
 import { AUDIT_ACTION_LABEL, AUDIT_ENTITY_LABEL, label } from '@/lib/labels';
+import { useI18n } from '@/lib/i18n';
 
 interface AuditEntry {
   id: string;
@@ -35,6 +36,7 @@ interface AuditPage {
 const PAGE_SIZE = 20;
 
 export default function AuditLogsPage() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   const allowed = hasPermission('ADMIN_DASHBOARD');
   const [entity, setEntity] = useState('');
@@ -75,7 +77,7 @@ export default function AuditLogsPage() {
     enabled: allowed,
   });
 
-  if (!allowed) return <AccessDenied what="nhật ký thay đổi" />;
+  if (!allowed) return <AccessDenied what={t('audit.auditLog')} />;
 
   const totalPages = result ? Math.max(1, Math.ceil(result.totalElements / PAGE_SIZE)) : 0;
 
@@ -83,29 +85,29 @@ export default function AuditLogsPage() {
     <div className="space-y-4 p-4 md:p-6">
       <Card>
         <CardHeader>
-          <CardTitle>Nhật ký thay đổi</CardTitle>
-          <CardDescription>Ai đã tạo, sửa hoặc xóa dữ liệu nào, và vào lúc nào.</CardDescription>
+          <CardTitle>{t('nav.auditLogs')}</CardTitle>
+          <CardDescription>{t('audit.whoCreatedEditedOr')}</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <NativeSelect value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Đối tượng">
-            <NativeSelectOption value="">Mọi đối tượng</NativeSelectOption>
+          <NativeSelect value={entity} onChange={(e) => setEntity(e.target.value)} aria-label={t('audit.entity')}>
+            <NativeSelectOption value="">{t('audit.allEntities')}</NativeSelectOption>
             {entities.map((n) => (
               <NativeSelectOption key={n} value={n}>
                 {label(AUDIT_ENTITY_LABEL, n)}
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <NativeSelect value={action} onChange={(e) => setAction(e.target.value)} aria-label="Hành động">
-            <NativeSelectOption value="">Mọi hành động</NativeSelectOption>
+          <NativeSelect value={action} onChange={(e) => setAction(e.target.value)} aria-label={t('audit.action')}>
+            <NativeSelectOption value="">{t('audit.allActions')}</NativeSelectOption>
             {Object.entries(AUDIT_ACTION_LABEL).map(([k, v]) => (
               <NativeSelectOption key={k} value={k}>
                 {v}
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <Input placeholder="Email người thực hiện" value={user} onChange={(e) => setUser(e.target.value)} aria-label="Người thực hiện" />
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Từ ngày" />
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Đến ngày" />
+          <Input placeholder={t('audit.actorEmail')} value={user} onChange={(e) => setUser(e.target.value)} aria-label={t('common.actor')} />
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t('common.fromDate')} />
+          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('common.toDate')} />
         </CardContent>
       </Card>
 
@@ -114,18 +116,18 @@ export default function AuditLogsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Thời gian</TableHead>
-                <TableHead>Người thực hiện</TableHead>
-                <TableHead>Hành động</TableHead>
-                <TableHead>Đối tượng</TableHead>
-                <TableHead>Mã đối tượng</TableHead>
+                <TableHead>{t('common.time')}</TableHead>
+                <TableHead>{t('common.actor')}</TableHead>
+                <TableHead>{t('audit.action')}</TableHead>
+                <TableHead>{t('audit.entity')}</TableHead>
+                <TableHead>{t('audit.entityId')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {result?.content.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell className="whitespace-nowrap text-xs">{new Date(e.createdAt).toLocaleString('vi-VN')}</TableCell>
-                  <TableCell>{e.userEmail === 'SYSTEM' ? 'Hệ thống' : e.userEmail || '—'}</TableCell>
+                  <TableCell>{e.userEmail === 'SYSTEM' ? t('common.system') : e.userEmail || '—'}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{label(AUDIT_ACTION_LABEL, e.action)}</Badge>
                   </TableCell>
@@ -136,7 +138,7 @@ export default function AuditLogsPage() {
               {result && result.content.length === 0 && !isFetching && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                    Chưa có bản ghi nào khớp bộ lọc.
+                    {t('audit.noRecordsMatchThe')}
                   </TableCell>
                 </TableRow>
               )}
@@ -145,17 +147,17 @@ export default function AuditLogsPage() {
           <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
             <span className="flex items-center gap-2">
               {isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
-              {result ? `${result.totalElements} bản ghi` : ''}
+              {result ? t('audit.records', { totalElements: result.totalElements }) : ''}
             </span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                Trước
+                {t('common.previous')}
               </Button>
               <span>
                 {result ? page + 1 : 0} / {totalPages}
               </span>
               <Button variant="outline" size="sm" disabled={!result || page + 1 >= totalPages} onClick={() => setPage(page + 1)}>
-                Sau
+                {t('common.next')}
               </Button>
             </div>
           </div>

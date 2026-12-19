@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { issueService, type IssueDto } from '@/services/issue';
 import { projectService, type ProjectDto } from '@/services/project';
 import { releaseService, type ReleaseDto } from '@/services/release';
+import { useI18n } from '@/lib/i18n';
 
 const selectCls = 'h-9 rounded-md border bg-transparent px-2 text-sm';
 
@@ -30,6 +31,7 @@ function ReleaseCard({
   canManage: boolean;
   onChanged: () => void;
 }) {
+  const { t } = useI18n();
   const [notes, setNotes] = useState<string | null>(null);
   const [pick, setPick] = useState('');
   const planned = release.status === 'PLANNED';
@@ -59,7 +61,7 @@ function ReleaseCard({
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2 text-lg">
             v{release.version}
-            <Badge variant={planned ? 'outline' : 'default'}>{planned ? 'Dự kiến' : 'Đã phát hành'}</Badge>
+            <Badge variant={planned ? 'outline' : 'default'}>{planned ? t('projects.planned2') : t('projects.released')}</Badge>
           </CardTitle>
           <CardDescription>
             {release.name}
@@ -73,10 +75,10 @@ function ReleaseCard({
           </Button>
           {canManage && planned && (
             <>
-              <Button size="sm" onClick={() => run(() => releaseService.publish(release.id), 'Đã phát hành')}>
-                <PackageCheck className="h-4 w-4" /> Phát hành
+              <Button size="sm" onClick={() => run(() => releaseService.publish(release.id), t('projects.released'))}>
+                <PackageCheck className="h-4 w-4" /> {t('projects.release')}
               </Button>
-              <Button variant="ghost" size="icon" aria-label="Xoá release"
+              <Button variant="ghost" size="icon" aria-label={t('projects.deleteRelease')}
                 onClick={() => run(() => releaseService.remove(release.id))}>
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -87,7 +89,7 @@ function ReleaseCard({
       <CardContent className="space-y-3">
         <div>
           <div className="flex justify-between text-xs text-zinc-500 mb-1">
-            <span>{release.doneCount}/{release.issueCount} issue hoàn thành</span><span>{pct}%</span>
+            <span>{t('projects.issuesCompleted', { done: release.doneCount, total: release.issueCount })}</span><span>{pct}%</span>
           </div>
           <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
             <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
@@ -101,24 +103,24 @@ function ReleaseCard({
               <Badge variant="outline" className="text-[10px]">{i.issueType}</Badge>
               <span className={`text-xs ${i.status === 'DONE' ? 'text-emerald-600' : 'text-zinc-500'}`}>{i.status}</span>
               {canManage && planned && (
-                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`Bỏ ${i.issueKey}`}
+                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('projects.remove2', { issueKey: i.issueKey })}
                   onClick={() => run(() => releaseService.removeIssue(release.id, i.id))}>
                   <X className="h-3.5 w-3.5" />
                 </Button>
               )}
             </li>
           ))}
-          {release.issues.length === 0 && <li className="py-2 text-zinc-500">Chưa có issue nào.</li>}
+          {release.issues.length === 0 && <li className="py-2 text-zinc-500">{t('projects.noIssuesYet')}</li>}
         </ul>
         {canManage && planned && (
           <div className="flex gap-2">
-            <select aria-label="Chọn issue" className={`${selectCls} flex-1`} value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Thêm issue vào release…</option>
+            <select aria-label={t('projects.selectIssue')} className={`${selectCls} flex-1`} value={pick} onChange={(e) => setPick(e.target.value)}>
+              <option value="">{t('projects.addIssueToRelease')}</option>
               {candidates.map((i) => <option key={i.id} value={i.id}>{i.issueKey} · {i.title}</option>)}
             </select>
             <Button variant="outline" disabled={!pick}
               onClick={() => run(async () => { await releaseService.addIssues(release.id, [pick]); setPick(''); })}>
-              <Plus className="h-4 w-4" /> Thêm
+              <Plus className="h-4 w-4" /> {t('common.add')}
             </Button>
           </div>
         )}
@@ -126,8 +128,8 @@ function ReleaseCard({
           <div className="rounded-md border bg-zinc-50 dark:bg-zinc-900 p-3">
             <div className="flex justify-end">
               <Button variant="ghost" size="sm"
-                onClick={() => navigator.clipboard.writeText(notes).then(() => toast.success('Đã sao chép'))}>
-                <ClipboardCopy className="h-4 w-4" /> Sao chép Markdown
+                onClick={() => navigator.clipboard.writeText(notes).then(() => toast.success(t('projects.copied')))}>
+                <ClipboardCopy className="h-4 w-4" /> {t('projects.copyMarkdown')}
               </Button>
             </div>
             <pre className="whitespace-pre-wrap text-sm font-sans">{notes}</pre>
@@ -139,6 +141,7 @@ function ReleaseCard({
 }
 
 export default function ReleasesPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { t } = useI18n();
   const { projectId: projectKey } = use(params);
   const { hasPermission } = useAuth();
   const canManage = hasPermission('RELEASE_MANAGE');
@@ -161,7 +164,7 @@ export default function ReleasesPage({ params }: { params: Promise<{ projectId: 
     try {
       await releaseService.create(project.id, { version: form.version.trim(), name: form.name || undefined });
       setForm({ version: '', name: '' });
-      toast.success('Đã tạo release');
+      toast.success(t('projects.releaseCreated'));
       void load();
     } catch {
       /* toasted */
@@ -175,7 +178,7 @@ export default function ReleasesPage({ params }: { params: Promise<{ projectId: 
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold">Releases · {project?.projectKey}</h1>
-          <p className="text-sm text-zinc-500">Gom issue vào từng phiên bản và sinh release notes tự động.</p>
+          <p className="text-sm text-zinc-500">{t('projects.groupIssuesIntoVersions')}</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/projects/${projectKey}/board`}><Button variant="outline" size="sm">Board</Button></Link>
@@ -187,20 +190,20 @@ export default function ReleasesPage({ params }: { params: Promise<{ projectId: 
           <CardContent className="pt-6">
             <form onSubmit={create} className="flex flex-wrap gap-3 items-end">
               <div className="grid gap-1.5">
-                <Label htmlFor="rel-version">Phiên bản</Label>
+                <Label htmlFor="rel-version">{t('statusPage.version')}</Label>
                 <Input id="rel-version" required placeholder="1.2.0" value={form.version}
                   onChange={(e) => setForm({ ...form, version: e.target.value })} />
               </div>
               <div className="grid gap-1.5 flex-1 min-w-48">
-                <Label htmlFor="rel-name">Tên (tuỳ chọn)</Label>
+                <Label htmlFor="rel-name">{t('projects.nameOptional')}</Label>
                 <Input id="rel-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </div>
-              <Button type="submit"><Plus className="h-4 w-4" /> Tạo release</Button>
+              <Button type="submit"><Plus className="h-4 w-4" /> {t('projects.createRelease')}</Button>
             </form>
           </CardContent>
         </Card>
       )}
-      {releases.length === 0 && <p className="text-center text-sm text-zinc-500 py-10">Chưa có release nào.</p>}
+      {releases.length === 0 && <p className="text-center text-sm text-zinc-500 py-10">{t('projects.noReleasesYet')}</p>}
       {releases.map((r) => (
         <ReleaseCard key={r.id} release={r} issues={issues} canManage={canManage} onChanged={load} />
       ))}

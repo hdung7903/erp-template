@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { CustomPagination } from '@/components/ui/custom-pagination';
+import { tr } from '@/lib/i18n/runtime';
 
 interface Column<T> {
   header: string;
@@ -29,10 +30,10 @@ interface DataTableProps<T> {
 export function DataTable<T>({
   columns,
   data,
-  searchPlaceholder = 'Tìm kiếm...',
+  searchPlaceholder = tr('common.search2'),
   searchKey,
   pageSize: initialPageSize = 10,
-  itemName = 'bản ghi',
+  itemName = tr('common.records'),
 }: DataTableProps<T>) {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -105,7 +106,7 @@ export function DataTable<T>({
             ) : (
               <TableRow className="dark:border-zinc-800">
                 <TableCell colSpan={columns.length} className="h-24 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                  Không tìm thấy dữ liệu.
+                  {tr('common.noDataFound')}
                 </TableCell>
               </TableRow>
             )}

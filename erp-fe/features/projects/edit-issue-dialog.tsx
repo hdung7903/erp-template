@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { issueService, type IssueDto, type UpdateIssueRequest } from '@/services/issue';
 import type { ProjectMemberDto } from '@/services/project';
+import { useI18n } from '@/lib/i18n';
 
 interface EditIssueDialogProps {
   issue: IssueDto | null;
@@ -30,6 +31,7 @@ const UNASSIGNED = '';
 const selectClass = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-zinc-950';
 
 export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueDialogProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [issueType, setIssueType] = useState<IssueDto['issueType']>('TASK');
@@ -77,7 +79,7 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
     setSaving(true);
     try {
       await issueService.updateIssue(issue.id, request);
-      toast.success(`Đã cập nhật ${issue.issueKey}`);
+      toast.success(t('projects.updated2', { issueKey: issue.issueKey }));
       await onSaved();
       onClose();
     } catch {
@@ -92,22 +94,22 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
       <DialogContent className="sm:max-w-xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Sửa {issue.issueKey}</DialogTitle>
-            <DialogDescription className="text-xs text-zinc-400">Cập nhật thông tin, người thực hiện và ước lượng.</DialogDescription>
+            <DialogTitle className="text-base font-bold">{t('projects.edit', { issueKey: issue.issueKey })}</DialogTitle>
+            <DialogDescription className="text-xs text-zinc-400">{t('projects.updateInformationAssigneeAnd')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ei-title" className="text-xs">Tiêu đề</Label>
+            <Label htmlFor="ei-title" className="text-xs">{t('common.title')}</Label>
             <Input id="ei-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ei-desc" className="text-xs">Mô tả</Label>
+            <Label htmlFor="ei-desc" className="text-xs">{t('common.description')}</Label>
             <Textarea id="ei-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ei-type" className="text-xs">Loại</Label>
+              <Label htmlFor="ei-type" className="text-xs">{t('common.type')}</Label>
               <select id="ei-type" className={selectClass} value={issueType} onChange={(e) => setIssueType(e.target.value as IssueDto['issueType'])}>
                 <option value="EPIC">Epic</option>
                 <option value="STORY">Story</option>
@@ -116,12 +118,12 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ei-prio" className="text-xs">Độ ưu tiên</Label>
+              <Label htmlFor="ei-prio" className="text-xs">{t('common.priority')}</Label>
               <select id="ei-prio" className={selectClass} value={priority} onChange={(e) => setPriority(e.target.value as IssueDto['priority'])}>
-                <option value="LOW">Thấp</option>
-                <option value="MEDIUM">Trung bình</option>
-                <option value="HIGH">Cao</option>
-                <option value="CRITICAL">Khẩn cấp</option>
+                <option value="LOW">{t('projects.low2')}</option>
+                <option value="MEDIUM">{t('projects.average')}</option>
+                <option value="HIGH">{t('label.priority.HIGH')}</option>
+                <option value="CRITICAL">{t('projects.critical3')}</option>
               </select>
             </div>
             <div className="space-y-1.5">
@@ -129,15 +131,15 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
               <Input id="ei-points" type="number" min={0} max={100} value={points} onChange={(e) => setPoints(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ei-est" className="text-xs">Ước lượng (giờ)</Label>
+              <Label htmlFor="ei-est" className="text-xs">{t('projects.estimateHours')}</Label>
               <Input id="ei-est" type="number" min={0} step={0.5} value={estimate} onChange={(e) => setEstimate(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ei-assignee" className="text-xs">Người thực hiện</Label>
+            <Label htmlFor="ei-assignee" className="text-xs">{t('common.actor')}</Label>
             <select id="ei-assignee" className={selectClass} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-              <option value={UNASSIGNED}>Chưa phân công</option>
+              <option value={UNASSIGNED}>{t('common.unassigned')}</option>
               {members.map((m) => (
                 <option key={m.userId} value={m.userId}>
                   {m.fullName} ({m.role})
@@ -147,9 +149,9 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Huỷ</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('projects.cancel')}</Button>
             <Button type="submit" disabled={saving || !title.trim()}>
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Lưu thay đổi
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {t('projects.saveChanges')}
             </Button>
           </DialogFooter>
         </form>

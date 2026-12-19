@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 interface CustomPaginationProps {
   totalItems: number;
@@ -28,8 +29,9 @@ export const CustomPagination: React.FC<CustomPaginationProps> = ({
   onPageChange,
   onItemsPerPageChange,
   pageSizeOptions = [10, 20, 50, 100],
-  itemName = 'bản ghi',
+  itemName,
 }) => {
+  const { t } = useI18n();
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
   const activePage = Math.min(currentPage, totalPages);
   
@@ -47,14 +49,14 @@ export const CustomPagination: React.FC<CustomPaginationProps> = ({
       {/* Records info & Page size selection */}
       <div className="flex flex-wrap items-center gap-4.5">
         <p className="text-xxs text-zinc-400">
-          Hiển thị <strong className="text-zinc-700 dark:text-zinc-300 font-medium">{totalItems === 0 ? 0 : startIndex + 1}</strong> đến{' '}
+          {t('common.showing')} <strong className="text-zinc-700 dark:text-zinc-300 font-medium">{totalItems === 0 ? 0 : startIndex + 1}</strong> {t('common.paginationTo')}{' '}
           <strong className="text-zinc-700 dark:text-zinc-300 font-medium">{endIndex}</strong>{' '}
-          trong số <strong className="text-zinc-700 dark:text-zinc-300 font-medium">{totalItems}</strong> {itemName}
+          {t('common.paginationOf')} <strong className="text-zinc-700 dark:text-zinc-300 font-medium">{totalItems}</strong> {itemName ?? t('common.defaultItemName')}
         </p>
 
         {onItemsPerPageChange && (
           <div className="flex items-center gap-1.5 border-l border-zinc-200 dark:border-zinc-800 pl-4.5">
-            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">Mỗi trang:</span>
+            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">{t('common.perPage')}</span>
             <Select
               value={String(itemsPerPage)}
               onValueChange={(val) => {

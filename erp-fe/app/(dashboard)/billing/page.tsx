@@ -22,6 +22,8 @@ import {
   type ExchangeRateDto,
   type ProfitabilityDto,
 } from '@/services/billing';
+import { useI18n } from '@/lib/i18n';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
 const vnd = (v?: number | null) =>
   v == null ? '—' : Number(v).toLocaleString('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
@@ -30,10 +32,18 @@ const money = (v: number | null | undefined, cur = 'VND') =>
 const CURRENCIES = ['VND', 'USD', 'EUR', 'JPY', 'SGD'];
 const dmy = (d?: string) => (d ? format(new Date(`${d}T00:00:00`), 'dd/MM/yyyy') : '—');
 const selectCls = 'h-9 rounded-md border bg-transparent px-2 text-sm';
-const TYPE_LABEL: Record<string, string> = { FIXED_PRICE: 'Trọn gói', TIME_MATERIALS: 'T&M' };
-const STATUS_LABEL: Record<string, string> = { PLANNED: 'Dự kiến', INVOICED: 'Đã xuất hoá đơn', PAID: 'Đã thanh toán' };
+const TYPE_LABEL: Record<string, string> = lazyLabels(
+  { FIXED_PRICE: 'label.billing.type.FIXED_PRICE' },
+  { TIME_MATERIALS: 'T&M' },
+);
+const STATUS_LABEL: Record<string, string> = lazyLabels({
+  PLANNED: 'label.billing.status.PLANNED',
+  INVOICED: 'label.billing.status.INVOICED',
+  PAID: 'label.billing.status.PAID',
+});
 
 function Profitability({ version }: { version: number }) {
+  const { t: tl } = useI18n();
   const [rows, setRows] = useState<ProfitabilityDto[] | null>(null);
   useEffect(() => {
     billingService.getProfitability().then(setRows).catch(() => setRows([]));
@@ -47,7 +57,7 @@ function Profitability({ version }: { version: number }) {
         <div role="alert" className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            Thiếu tỷ giá — {totals.excluded.length} dự án chưa được tính vào tổng:
+            {tl('billing.missingRateExcluded', { n: totals.excluded.length })}
             <ul className="list-disc pl-5">
               {totals.excluded.map((r) => <li key={r.projectId}>{r.projectKey}: {r.rateWarning}</li>)}
             </ul>
@@ -55,32 +65,31 @@ function Profitability({ version }: { version: number }) {
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card><CardHeader><CardDescription>Doanh thu ghi nhận</CardDescription><CardTitle>{vnd(totals.revenue)}</CardTitle></CardHeader></Card>
-        <Card><CardHeader><CardDescription>Chi phí nhân công</CardDescription><CardTitle>{vnd(totals.cost)}</CardTitle></CardHeader></Card>
-        <Card><CardHeader><CardDescription>Lợi nhuận gộp</CardDescription>
+        <Card><CardHeader><CardDescription>{tl('billing.recognizedRevenue')}</CardDescription><CardTitle>{vnd(totals.revenue)}</CardTitle></CardHeader></Card>
+        <Card><CardHeader><CardDescription>{tl('billing.laborCost')}</CardDescription><CardTitle>{vnd(totals.cost)}</CardTitle></CardHeader></Card>
+        <Card><CardHeader><CardDescription>{tl('billing.grossProfit')}</CardDescription>
           <CardTitle className={totals.margin < 0 ? 'text-red-600' : 'text-emerald-600'}>{vnd(totals.margin)}</CardTitle></CardHeader></Card>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Lợi nhuận theo dự án</CardTitle>
+          <CardTitle>{tl('billing.profitByProject')}</CardTitle>
           <CardDescription>
-            Mọi số tiền quy đổi sang VND theo tỷ giá gần nhất trước hoặc đúng ngày hạn milestone (T&M: hôm nay). Trọn gói: doanh thu = milestone đã xuất hoá đơn/thanh toán. T&amp;M: doanh thu = số giờ × đơn giá.
-            Chi phí = số giờ × đơn giá nội bộ theo cấp bậc.
+            {tl('billing.allAmountsAreConverted')}
           </CardDescription>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Dự án</TableHead><TableHead>Khách hàng</TableHead><TableHead>Loại</TableHead>
-                <TableHead className="text-right">Giờ</TableHead><TableHead className="text-right">Doanh thu (VND)</TableHead>
-                <TableHead className="text-right">Chi phí</TableHead><TableHead className="text-right">Lợi nhuận</TableHead>
-                <TableHead className="text-right">Biên</TableHead><TableHead className="text-right">Chờ thu</TableHead>
+                <TableHead>{tl('dashboard.projects')}</TableHead><TableHead>{tl('billing.client')}</TableHead><TableHead>{tl('common.type')}</TableHead>
+                <TableHead className="text-right">{tl('common.hours')}</TableHead><TableHead className="text-right">{tl('billing.revenueVnd')}</TableHead>
+                <TableHead className="text-right">{tl('common.cost')}</TableHead><TableHead className="text-right">{tl('billing.profit')}</TableHead>
+                <TableHead className="text-right">{tl('billing.margin')}</TableHead><TableHead className="text-right">{tl('common.receivable')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.length === 0 && (
-                <TableRow><TableCell colSpan={9} className="text-center text-zinc-500">Chưa có hợp đồng nào.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center text-zinc-500">{tl('billing.noContractsYet')}</TableCell></TableRow>
               )}
               {rows.map((r) => {
                 const loss = (r.margin ?? 0) < 0;
@@ -91,7 +100,7 @@ function Profitability({ version }: { version: number }) {
                     <TableCell>{r.clientName}</TableCell>
                     <TableCell>{r.contractType.split('+').map((t) => TYPE_LABEL[t] ?? t).join(' + ')}</TableCell>
                     <TableCell className="text-right font-mono">{Number(r.hours).toLocaleString('vi-VN')}h</TableCell>
-                    <TableCell className="text-right font-mono">{missing ? <span title={r.rateWarning ?? ''} className="text-amber-600">Thiếu tỷ giá</span> : vnd(r.revenue)}</TableCell>
+                    <TableCell className="text-right font-mono">{missing ? <span title={r.rateWarning ?? ''} className="text-amber-600">{tl('billing.missingExchangeRate')}</span> : vnd(r.revenue)}</TableCell>
                     <TableCell className="text-right font-mono">{vnd(r.cost)}</TableCell>
                     <TableCell className={`text-right font-mono font-semibold ${loss ? 'text-red-600' : 'text-emerald-600'}`}>
                       <span className="inline-flex items-center gap-1">
@@ -113,6 +122,7 @@ function Profitability({ version }: { version: number }) {
 }
 
 function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const { t: tl } = useI18n();
   const [rates, setRates] = useState<ExchangeRateDto[]>([]);
   const [form, setForm] = useState({ currency: 'USD', rateDate: format(new Date(), 'yyyy-MM-dd'), rate: '' });
   const load = useCallback(() => { billingService.getExchangeRates().then(setRates).catch(() => setRates([])); }, []);
@@ -123,7 +133,7 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
     try {
       await billingService.createExchangeRate({ currency: form.currency, rateDate: form.rateDate, rateToVnd: Number(form.rate) });
       setForm({ ...form, rate: '' });
-      toast.success('Đã thêm tỷ giá');
+      toast.success(tl('billing.exchangeRateAdded'));
       load();
       onChanged();
     } catch { /* apiFetch toasts */ }
@@ -137,20 +147,20 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
       {canManage && (
         <Card>
           <CardHeader>
-            <CardTitle>Thêm tỷ giá</CardTitle>
-            <CardDescription>1 đơn vị ngoại tệ = bao nhiêu VND, áp dụng từ ngày hiệu lực.</CardDescription>
+            <CardTitle>{tl('billing.addExchangeRate')}</CardTitle>
+            <CardDescription>{tl('billing.1UnitOfForeign')}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={submit} className="grid gap-3 md:grid-cols-4 items-end">
-              <div className="grid gap-1.5"><Label htmlFor="r-cur">Tiền tệ</Label>
+              <div className="grid gap-1.5"><Label htmlFor="r-cur">{tl('billing.currency')}</Label>
                 <select id="r-cur" className={selectCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
                   {CURRENCIES.filter((c) => c !== 'VND').map((c) => <option key={c} value={c}>{c}</option>)}
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="r-date">Ngày hiệu lực</Label>
+              <div className="grid gap-1.5"><Label htmlFor="r-date">{tl('common.effectiveDate')}</Label>
                 <Input id="r-date" type="date" required value={form.rateDate} onChange={(e) => setForm({ ...form, rateDate: e.target.value })} /></div>
-              <div className="grid gap-1.5"><Label htmlFor="r-rate">VND / 1 đơn vị</Label>
+              <div className="grid gap-1.5"><Label htmlFor="r-rate">{tl('billing.vnd1Unit')}</Label>
                 <Input id="r-rate" type="number" min={0} step="any" required value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></div>
-              <Button type="submit"><Plus className="h-4 w-4" /> Thêm</Button>
+              <Button type="submit"><Plus className="h-4 w-4" /> {tl('common.add')}</Button>
             </form>
           </CardContent>
         </Card>
@@ -159,12 +169,12 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
         <CardContent className="pt-6">
           <Table>
             <TableHeader><TableRow>
-              <TableHead>Tiền tệ</TableHead><TableHead>Ngày hiệu lực</TableHead>
-              <TableHead className="text-right">VND / 1 đơn vị</TableHead>{canManage && <TableHead className="w-10" />}
+              <TableHead>{tl('billing.currency')}</TableHead><TableHead>{tl('common.effectiveDate')}</TableHead>
+              <TableHead className="text-right">{tl('billing.vnd1Unit')}</TableHead>{canManage && <TableHead className="w-10" />}
             </TableRow></TableHeader>
             <TableBody>
               {rates.length === 0 && (
-                <TableRow><TableCell colSpan={4} className="text-center text-zinc-500">Chưa có tỷ giá nào.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center text-zinc-500">{tl('billing.noExchangeRatesYet')}</TableCell></TableRow>
               )}
               {rates.map((r) => (
                 <TableRow key={r.id}>
@@ -172,7 +182,7 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
                   <TableCell>{dmy(r.rateDate)}</TableCell>
                   <TableCell className="text-right font-mono">{Number(r.rateToVnd).toLocaleString('vi-VN')}</TableCell>
                   {canManage && (
-                    <TableCell><Button variant="ghost" size="icon" onClick={() => remove(r.id)} aria-label="Xoá tỷ giá"><Trash2 className="h-4 w-4" /></Button></TableCell>
+                    <TableCell><Button variant="ghost" size="icon" onClick={() => remove(r.id)} aria-label={tl('billing.deleteExchangeRate')}><Trash2 className="h-4 w-4" /></Button></TableCell>
                   )}
                 </TableRow>
               ))}
@@ -185,6 +195,7 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
 }
 
 function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const { t: tl } = useI18n();
   const [clients, setClients] = useState<ClientDto[]>([]);
   const [form, setForm] = useState({ name: '', contactPerson: '', email: '', phone: '', taxCode: '' });
   const load = useCallback(() => { billingService.getClients().then(setClients).catch(() => setClients([])); }, []);
@@ -201,7 +212,7 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
         taxCode: form.taxCode || undefined,
       });
       setForm({ name: '', contactPerson: '', email: '', phone: '', taxCode: '' });
-      toast.success('Đã thêm khách hàng');
+      toast.success(tl('billing.clientAdded'));
       load();
       onChanged();
     } catch { /* apiFetch toasts */ }
@@ -214,17 +225,17 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
     <div className="space-y-4">
       {canManage && (
         <Card>
-          <CardHeader><CardTitle>Thêm khách hàng</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{tl('billing.addClient')}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={submit} className="grid gap-3 md:grid-cols-6 items-end">
-              {([['name', 'Tên công ty'], ['contactPerson', 'Người liên hệ'], ['email', 'Email'], ['phone', 'Điện thoại'], ['taxCode', 'Mã số thuế']] as const).map(([k, label]) => (
+              {([['name', tl('billing.companyName')], ['contactPerson', tl('billing.contactPerson')], ['email', 'Email'], ['phone', tl('billing.phone')], ['taxCode', tl('billing.taxId')]] as const).map(([k, label]) => (
                 <div key={k} className="grid gap-1.5">
                   <Label htmlFor={`c-${k}`}>{label}</Label>
                   <Input id={`c-${k}`} value={form[k]} required={k === 'name'}
                     onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
                 </div>
               ))}
-              <Button type="submit"><Plus className="h-4 w-4" /> Thêm</Button>
+              <Button type="submit"><Plus className="h-4 w-4" /> {tl('common.add')}</Button>
             </form>
           </CardContent>
         </Card>
@@ -234,8 +245,8 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Khách hàng</TableHead><TableHead>Liên hệ</TableHead><TableHead>MST</TableHead>
-                <TableHead className="text-right">Hợp đồng</TableHead>{canManage && <TableHead className="w-10" />}
+                <TableHead>{tl('billing.client')}</TableHead><TableHead>{tl('billing.contact')}</TableHead><TableHead>{tl('billing.taxIdShort')}</TableHead>
+                <TableHead className="text-right">{tl('header.contracts')}</TableHead>{canManage && <TableHead className="w-10" />}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -247,7 +258,7 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
                   <TableCell className="text-right">{c.contractCount}</TableCell>
                   {canManage && (
                     <TableCell>
-                      <Button variant="ghost" size="icon" onClick={() => remove(c.id)} aria-label="Xoá khách hàng">
+                      <Button variant="ghost" size="icon" onClick={() => remove(c.id)} aria-label={tl('billing.deleteClient')}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -263,6 +274,7 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
 }
 
 function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const { t: tl } = useI18n();
   const [contracts, setContracts] = useState<ContractDto[]>([]);
   const [clients, setClients] = useState<ClientDto[]>([]);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
@@ -281,7 +293,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
 
   const create = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.clientId || !form.projectId) { toast.error('Chọn khách hàng và dự án'); return; }
+    if (!form.clientId || !form.projectId) { toast.error(tl('billing.selectAClientAnd')); return; }
     const fixed = form.type === 'FIXED_PRICE';
     guard(() => billingService.createContract({
       clientId: form.clientId, projectId: form.projectId, name: form.name, contractType: form.type as 'FIXED_PRICE' | 'TIME_MATERIALS',
@@ -293,30 +305,30 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
     <div className="space-y-4">
       {canManage && (
         <Card>
-          <CardHeader><CardTitle>Thêm hợp đồng</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{tl('billing.addContract')}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={create} className="grid gap-3 md:grid-cols-7 items-end">
-              <div className="grid gap-1.5"><Label htmlFor="k-client">Khách hàng</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-client">{tl('billing.client')}</Label>
                 <select id="k-client" className={selectCls} value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}>
                   <option value="">—</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-project">Dự án</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-project">{tl('dashboard.projects')}</Label>
                 <select id="k-project" className={selectCls} value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
                   <option value="">—</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.projectKey}</option>)}
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-name">Tên hợp đồng</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-name">{tl('billing.contractName')}</Label>
                 <Input id="k-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-type">Loại</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-type">{tl('common.type')}</Label>
                 <select id="k-type" className={selectCls} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-                  <option value="FIXED_PRICE">Trọn gói</option><option value="TIME_MATERIALS">T&amp;M</option>
+                  <option value="FIXED_PRICE">{tl('billing.fixedPrice')}</option><option value="TIME_MATERIALS">T&amp;M</option>
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-value">{form.type === 'FIXED_PRICE' ? 'Giá trị' : 'Đơn giá/giờ'}</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-value">{form.type === 'FIXED_PRICE' ? tl('billing.value') : tl('billing.hourlyRate')}</Label>
                 <Input id="k-value" type="number" min={0} required value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-cur">Tiền tệ</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-cur">{tl('billing.currency')}</Label>
                 <select id="k-cur" className={selectCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
                   {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select></div>
-              <Button type="submit"><Plus className="h-4 w-4" /> Thêm</Button>
+              <Button type="submit"><Plus className="h-4 w-4" /> {tl('common.add')}</Button>
             </form>
           </CardContent>
         </Card>
@@ -330,11 +342,11 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                 <CardTitle className="text-base">{c.name}</CardTitle>
                 <CardDescription>
                   {c.clientName} · {c.projectKey} · {TYPE_LABEL[c.contractType]} ·{' '}
-                  {c.contractType === 'FIXED_PRICE' ? money(c.fixedValue, c.currency) : `${money(c.hourlyRate, c.currency)}/giờ`}
+                  {c.contractType === 'FIXED_PRICE' ? money(c.fixedValue, c.currency) : tl('billing.hour', { n1: money(c.hourlyRate, c.currency) })}
                 </CardDescription>
               </div>
               {canManage && (
-                <Button variant="ghost" size="icon" onClick={() => guard(() => billingService.deleteContract(c.id))} aria-label="Xoá hợp đồng">
+                <Button variant="ghost" size="icon" onClick={() => guard(() => billingService.deleteContract(c.id))} aria-label={tl('billing.deleteContract')}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               )}
@@ -343,8 +355,8 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
               <CardContent className="space-y-3">
                 <Table>
                   <TableHeader><TableRow>
-                    <TableHead>Milestone</TableHead><TableHead>Hạn</TableHead>
-                    <TableHead className="text-right">Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead className="w-10" />{canManage && <TableHead className="w-10" />}
+                    <TableHead>Milestone</TableHead><TableHead>{tl('billing.due')}</TableHead>
+                    <TableHead className="text-right">{tl('billing.amount')}</TableHead><TableHead>{tl('common.status')}</TableHead><TableHead className="w-10" />{canManage && <TableHead className="w-10" />}
                   </TableRow></TableHeader>
                   <TableBody>
                     {c.milestones.map((m) => (
@@ -353,19 +365,19 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                         <TableCell className="text-right font-mono">{money(m.amount, c.currency)}</TableCell>
                         <TableCell>
                           {canManage ? (
-                            <select aria-label={`Trạng thái ${m.name}`} className={selectCls} value={m.status}
+                            <select aria-label={tl('billing.status', { name: m.name })} className={selectCls} value={m.status}
                               onChange={(e) => guard(() => billingService.setMilestoneStatus(m.id, e.target.value))}>
                               {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                             </select>
                           ) : STATUS_LABEL[m.status]}
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" onClick={() => billingService.downloadInvoice(m.id).catch(() => undefined)} aria-label={`Tải hóa đơn PDF ${m.name}`}>
+                          <Button variant="ghost" size="icon" onClick={() => billingService.downloadInvoice(m.id).catch(() => undefined)} aria-label={tl('billing.downloadInvoicePdf', { name: m.name })}>
                             <Download className="h-4 w-4" />
                           </Button>
                         </TableCell>
                         {canManage && (
-                          <TableCell><Button variant="ghost" size="icon" onClick={() => guard(() => billingService.deleteMilestone(m.id))} aria-label="Xoá milestone"><Trash2 className="h-4 w-4" /></Button></TableCell>
+                          <TableCell><Button variant="ghost" size="icon" onClick={() => guard(() => billingService.deleteMilestone(m.id))} aria-label={tl('billing.deleteMilestone')}><Trash2 className="h-4 w-4" /></Button></TableCell>
                         )}
                       </TableRow>
                     ))}
@@ -379,9 +391,9 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                       setMs((s) => ({ ...s, [c.id]: { name: '', amount: '' } }));
                     });
                   }}>
-                    <Input aria-label="Tên milestone" placeholder="Tên milestone" required value={draft.name}
+                    <Input aria-label={tl('billing.milestoneName')} placeholder={tl('billing.milestoneName')} required value={draft.name}
                       onChange={(e) => setMs((s) => ({ ...s, [c.id]: { ...draft, name: e.target.value } }))} />
-                    <Input aria-label="Số tiền" type="number" min={0} placeholder="Số tiền" required className="w-44" value={draft.amount}
+                    <Input aria-label={tl('billing.amount')} type="number" min={0} placeholder={tl('billing.amount')} required className="w-44" value={draft.amount}
                       onChange={(e) => setMs((s) => ({ ...s, [c.id]: { ...draft, amount: e.target.value } }))} />
                     <Button type="submit" variant="outline"><Plus className="h-4 w-4" /> Milestone</Button>
                   </form>
@@ -391,31 +403,32 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
           </Card>
         );
       })}
-      {contracts.length === 0 && <p className="text-center text-sm text-zinc-500 py-6">Chưa có hợp đồng nào.</p>}
+      {contracts.length === 0 && <p className="text-center text-sm text-zinc-500 py-6">{tl('billing.noContractsYet')}</p>}
     </div>
   );
 }
 
 export default function BillingPage() {
+  const { t: tl } = useI18n();
   const { hasPermission } = useAuth();
   const canManage = hasPermission('BILLING_MANAGE');
   const [version, setVersion] = useState(0);
   const bump = () => setVersion((v) => v + 1);
 
-  if (!hasPermission('BILLING_VIEW')) return <AccessDenied what="khách hàng và doanh thu" />;
+  if (!hasPermission('BILLING_VIEW')) return <AccessDenied what={tl('billing.clientsAndRevenue')} />;
 
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Khách hàng & Doanh thu</h1>
-        <p className="text-sm text-zinc-500">Hợp đồng, milestone thanh toán và lợi nhuận gộp theo dự án.</p>
+        <h1 className="text-2xl font-bold">{tl('nav.billing')}</h1>
+        <p className="text-sm text-zinc-500">{tl('billing.contractsPaymentMilestonesAnd')}</p>
       </div>
       <Tabs defaultValue="profit">
         <TabsList>
-          <TabsTrigger value="profit">Lợi nhuận</TabsTrigger>
-          <TabsTrigger value="contracts">Hợp đồng</TabsTrigger>
-          <TabsTrigger value="clients">Khách hàng</TabsTrigger>
-          <TabsTrigger value="rates">Tỷ giá</TabsTrigger>
+          <TabsTrigger value="profit">{tl('billing.profit')}</TabsTrigger>
+          <TabsTrigger value="contracts">{tl('header.contracts')}</TabsTrigger>
+          <TabsTrigger value="clients">{tl('billing.client')}</TabsTrigger>
+          <TabsTrigger value="rates">{tl('billing.exchangeRates')}</TabsTrigger>
         </TabsList>
         <TabsContent value="profit" className="mt-4"><Profitability version={version} /></TabsContent>
         <TabsContent value="contracts" className="mt-4"><Contracts canManage={canManage} onChanged={bump} /></TabsContent>

@@ -18,10 +18,12 @@ import {
   type ProjectMemberDto,
   type ProjectRole,
 } from '@/services/project';
+import { useI18n } from '@/lib/i18n';
 
 const ROLES: ProjectRole[] = ['PRODUCT_OWNER', 'SCRUM_MASTER', 'DEVELOPER', 'QA', 'DESIGNER', 'BA'];
 
 export default function ProjectMembersPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { t } = useI18n();
   const { projectId: projectKey } = use(params);
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('PROJECT_EDIT');
@@ -60,7 +62,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
     try {
       setProject(await projectService.addMember(project.id, userId, role));
       setUserId('');
-      toast.success('Đã thêm thành viên');
+      toast.success(t('projects.memberAdded'));
     } catch {
       // handled
     } finally {
@@ -78,10 +80,10 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
   };
 
   const remove = async (m: ProjectMemberDto) => {
-    if (!project || !window.confirm(`Gỡ ${m.fullName} khỏi dự án?`)) return;
+    if (!project || !window.confirm(t('projects.removeFromTheProject', { fullName: m.fullName }))) return;
     try {
       setProject(await projectService.removeMember(project.id, m.userId));
-      toast.success('Đã gỡ thành viên');
+      toast.success(t('projects.memberRemoved'));
     } catch {
       // handled
     }
@@ -90,19 +92,18 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-zinc-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải…
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('common.loading')}
       </div>
     );
   }
-  if (!project) return <p className="text-sm text-zinc-500">Không tìm thấy dự án “{projectKey}”.</p>;
+  if (!project) return <p className="text-sm text-zinc-500">{t('projects.notFound', { key: projectKey })}</p>;
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Thành viên dự án</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('projects.projectMembers')}</h1>
         <p className="text-xs text-zinc-500">
-          <span className="font-semibold">{project.projectKey}</span> — {project.name}. Chỉ thành viên mới xem và sửa được issue của dự án;
-          Admin và PM thấy mọi dự án.
+          <span className="font-semibold">{project.projectKey}</span> — {project.name}. {t('projects.membersOnlyNote')}
         </p>
       </div>
 
@@ -110,26 +111,26 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <UserPlus className="h-4 w-4" /> Thêm thành viên
+              <UserPlus className="h-4 w-4" /> {t('projects.addMember')}
             </CardTitle>
-            <CardDescription>Thêm hoặc đổi vai trò; thành viên mới tự vào kênh chat của dự án.</CardDescription>
+            <CardDescription>{t('projects.addOrChangeA')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <NativeSelect value={userId} onChange={(e) => setUserId(e.target.value)} aria-label="Nhân sự" className="min-w-56">
-              <NativeSelectOption value="">Chọn nhân sự…</NativeSelectOption>
+            <NativeSelect value={userId} onChange={(e) => setUserId(e.target.value)} aria-label={t('role.HR_MANAGER')} className="min-w-56">
+              <NativeSelectOption value="">{t('projects.selectEmployee')}</NativeSelectOption>
               {candidates.map((u) => (
                 <NativeSelectOption key={u.userId} value={u.userId}>
                   {u.fullName} ({u.email})
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            <NativeSelect value={role} onChange={(e) => setRole(e.target.value as ProjectRole)} aria-label="Vai trò">
+            <NativeSelect value={role} onChange={(e) => setRole(e.target.value as ProjectRole)} aria-label={t('common.role')}>
               {ROLES.map((r) => (
                 <NativeSelectOption key={r} value={r}>{label(PROJECT_ROLE_LABEL, r)}</NativeSelectOption>
               ))}
             </NativeSelect>
             <Button disabled={!userId || busy} onClick={add}>
-              {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} Thêm
+              {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} {t('common.add')}
             </Button>
           </CardContent>
         </Card>
@@ -140,9 +141,9 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Họ tên</TableHead>
+                <TableHead>{t('projects.fullName')}</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Vai trò</TableHead>
+                <TableHead>{t('common.role')}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -153,7 +154,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
                   <TableCell className="text-muted-foreground">{m.email}</TableCell>
                   <TableCell>
                     {canEdit ? (
-                      <NativeSelect value={m.role} onChange={(e) => changeRole(m, e.target.value as ProjectRole)} aria-label={`Vai trò của ${m.fullName}`}>
+                      <NativeSelect value={m.role} onChange={(e) => changeRole(m, e.target.value as ProjectRole)} aria-label={t('projects.roleOf', { fullName: m.fullName })}>
                         {ROLES.map((r) => (
                           <NativeSelectOption key={r} value={r}>{label(PROJECT_ROLE_LABEL, r)}</NativeSelectOption>
                         ))}
@@ -164,7 +165,7 @@ export default function ProjectMembersPage({ params }: { params: Promise<{ proje
                   </TableCell>
                   <TableCell>
                     {canEdit && (
-                      <button type="button" onClick={() => remove(m)} aria-label={`Gỡ ${m.fullName}`} className="text-zinc-400 hover:text-rose-500">
+                      <button type="button" onClick={() => remove(m)} aria-label={t('projects.remove', { fullName: m.fullName })} className="text-zinc-400 hover:text-rose-500">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}

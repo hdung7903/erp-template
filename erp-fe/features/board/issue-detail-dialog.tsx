@@ -17,6 +17,7 @@ import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
 import { IssueRelationsPanel } from '@/features/projects/issue-relations-panel';
 import type { KanbanIssue } from './types';
 import { issueTypeBadge, priorityBadge } from './issue-badges';
+import { useI18n } from '@/lib/i18n';
 
 interface IssueDetailDialogProps {
   open: boolean;
@@ -29,6 +30,7 @@ interface IssueDetailDialogProps {
 }
 
 export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueChange, issues, onMove }: IssueDetailDialogProps) {
+  const { t } = useI18n();
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
@@ -53,7 +55,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
     try {
       setIsSubmittingComment(true);
       await issueService.addComment(selectedIssue.id, newComment.trim());
-      toast.success('Đã gửi bình luận thảo luận thành công.');
+      toast.success(t('projects.commentPostedSuccessfully'));
       setNewComment('');
       // Reload issue detail to fetch new comments list
       const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
@@ -87,10 +89,10 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
 
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-                  Mô tả công việc
+                  {t('projects.taskDescription')}
                 </h4>
                 <div className="text-xs text-zinc-600 dark:text-zinc-400 bg-zinc-50/80 dark:bg-zinc-900/40 p-4 rounded-xl border border-zinc-100 dark:border-zinc-900/60 leading-relaxed whitespace-pre-wrap">
-                  {selectedIssue.description || 'Không có mô tả chi tiết.'}
+                  {selectedIssue.description || t('common.noDetailedDescription')}
                 </div>
               </div>
 
@@ -99,7 +101,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
               {/* Comments Section */}
               <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-900/60">
                 <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-                  Thảo luận ({selectedIssue.comments?.length || 0})
+                  {t('projects.discussionCount', { n: selectedIssue.comments?.length || 0 })}
                 </h4>
 
                 <div className="space-y-3.5 max-h-[220px] overflow-y-auto pr-1">
@@ -136,14 +138,14 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                       </div>
                     ))
                   ) : (
-                    <p className="text-xxs text-zinc-400 dark:text-zinc-500 italic">Chưa có bình luận nào.</p>
+                    <p className="text-xxs text-zinc-400 dark:text-zinc-500 italic">{t('projects.noCommentsYet')}</p>
                   )}
                 </div>
 
                 {/* Add comment Form */}
                 <form onSubmit={handleCommentSubmit} className="flex gap-2 pt-2">
                   <MentionInput
-                    placeholder="Viết bình luận, gõ @ để nhắc thành viên..."
+                    placeholder={t('projects.writeACommentType')}
                     value={newComment}
                     onChange={setNewComment}
                     candidates={candidates}
@@ -155,7 +157,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                     disabled={isSubmittingComment || !newComment.trim()}
                     className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs px-4 font-semibold"
                   >
-                    {isSubmittingComment ? 'Gửi...' : 'Gửi'}
+                    {isSubmittingComment ? t('projects.sending') : t('projects.send')}
                   </Button>
                 </form>
               </div>
@@ -166,7 +168,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
               <div className="space-y-4">
                 {/* Status */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Trạng thái</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t('common.status')}</Label>
                   <Select
                     value={selectedIssue.status}
                     onValueChange={async (val) => {
@@ -179,17 +181,17 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
-                      <SelectItem value="TODO">Cần thực hiện</SelectItem>
-                      <SelectItem value="IN_PROGRESS">Đang triển khai</SelectItem>
-                      <SelectItem value="IN_REVIEW">Đang kiểm thử</SelectItem>
-                      <SelectItem value="DONE">Hoàn thành</SelectItem>
+                      <SelectItem value="TODO">{t('projects.toDo')}</SelectItem>
+                      <SelectItem value="IN_PROGRESS">{t('projects.inProgress')}</SelectItem>
+                      <SelectItem value="IN_REVIEW">{t('projects.inTesting')}</SelectItem>
+                      <SelectItem value="DONE">{t('projects.done')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {/* Priority */}
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Độ ưu tiên</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">{t('common.priority')}</span>
                   <div className="flex items-center gap-1.5 py-1">
                     {priorityBadge(selectedIssue.priority)}
                   </div>
@@ -207,7 +209,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
 
                 {/* Assignee */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Người thực hiện</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t('common.actor')}</Label>
                   <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
                     <Avatar className="h-6.5 w-6.5 border border-zinc-100 dark:border-zinc-800">
                       <AvatarImage src={selectedIssue.assigneeAvatar || undefined} />
@@ -217,7 +219,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                     </Avatar>
                     <div className="truncate">
                       <p className="font-semibold text-zinc-800 dark:text-zinc-200 text-xxs truncate">
-                        {selectedIssue.assigneeName || 'Chưa phân công'}
+                        {selectedIssue.assigneeName || t('common.unassigned')}
                       </p>
                       <p className="text-[9px] text-zinc-400 truncate">
                         {selectedIssue.assigneeEmail || '-'}
@@ -228,7 +230,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
 
                 {/* Reporter */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Người báo cáo</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t('projects.reporter')}</Label>
                   <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
                     <Avatar className="h-6.5 w-6.5 border border-zinc-100 dark:border-zinc-800">
                       <AvatarFallback className="text-xxxxs font-bold">
@@ -237,7 +239,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                     </Avatar>
                     <div className="truncate">
                       <p className="font-semibold text-zinc-800 dark:text-zinc-200 text-xxs truncate">
-                        {selectedIssue.reporterName || 'Hệ thống'}
+                        {selectedIssue.reporterName || t('common.system')}
                       </p>
                       <p className="text-[9px] text-zinc-400 truncate">
                         {selectedIssue.reporterEmail || '-'}
@@ -262,13 +264,13 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                 {/* Dates */}
                 <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900/60 space-y-2 text-[10px] text-zinc-400 font-semibold">
                   <div className="flex justify-between">
-                    <span>Ngày tạo:</span>
+                    <span>{t('projects.created')}</span>
                     <span className="text-zinc-600 dark:text-zinc-300">
                       {new Date(selectedIssue.createdAt).toLocaleDateString('vi-VN')}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Cập nhật:</span>
+                    <span>{t('projects.updated')}</span>
                     <span className="text-zinc-600 dark:text-zinc-300">
                       {new Date(selectedIssue.updatedAt).toLocaleDateString('vi-VN')}
                     </span>
@@ -282,7 +284,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                   variant="outline"
                   className="w-full rounded-xl text-xs font-semibold"
                 >
-                  Đóng chi tiết
+                  {t('projects.closeDetails')}
                 </Button>
               </div>
             </div>

@@ -10,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { projectService, type ProjectDto } from '@/services/project';
 import { ticketService, type TicketDto } from '@/services/ticket';
+import { useI18n } from '@/lib/i18n';
 
 interface Props {
   ticket: { id: string; issueId?: string; issueKey?: string };
@@ -18,6 +19,7 @@ interface Props {
 
 /** Service desk: turn a client request into a backlog issue of an engineering project. */
 export function ConvertTicketPanel({ ticket, onConverted }: Props) {
+  const { t: tl } = useI18n();
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [projectId, setProjectId] = useState('');
   const [type, setType] = useState('TASK');
@@ -31,7 +33,7 @@ export function ConvertTicketPanel({ ticket, onConverted }: Props) {
   if (ticket.issueId) {
     return (
       <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
-        Đã chuyển thành issue{' '}
+        {tl('tickets.convertedToIssue')}{' '}
         {ticket.issueKey ? (
           <Link href={`/issues?q=${ticket.issueKey}`} className="font-mono font-bold text-emerald-500 hover:underline">
             {ticket.issueKey}
@@ -48,7 +50,7 @@ export function ConvertTicketPanel({ ticket, onConverted }: Props) {
     setBusy(true);
     try {
       const updated = await ticketService.convertToIssue(ticket.id, projectId, type);
-      toast.success(`Đã tạo ${updated.issueKey} trong Backlog`);
+      toast.success(tl('common.createdInBacklog', { issueKey: updated.issueKey ?? '' }));
       onConverted(updated);
     } catch {
       // toast shown by apiFetch
@@ -61,18 +63,18 @@ export function ConvertTicketPanel({ ticket, onConverted }: Props) {
     <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
       <div className="space-y-2 rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3">
         <h5 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-          <Workflow className="h-3.5 w-3.5" /> Chuyển thành issue
+          <Workflow className="h-3.5 w-3.5" /> {tl('tickets.convertToIssue')}
         </h5>
         <div className="flex flex-wrap gap-2">
-          <NativeSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Dự án đích">
-            <NativeSelectOption value="">Chọn dự án…</NativeSelectOption>
+          <NativeSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label={tl('tickets.targetProject')}>
+            <NativeSelectOption value="">{tl('tickets.selectProject')}</NativeSelectOption>
             {projects.map((p) => (
               <NativeSelectOption key={p.id} value={p.id}>
                 {p.projectKey} · {p.name}
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <NativeSelect value={type} onChange={(e) => setType(e.target.value)} aria-label="Loại issue">
+          <NativeSelect value={type} onChange={(e) => setType(e.target.value)} aria-label={tl('common.issueType')}>
             {['TASK', 'STORY', 'BUG'].map((t) => (
               <NativeSelectOption key={t} value={t}>
                 {t}
@@ -80,7 +82,7 @@ export function ConvertTicketPanel({ ticket, onConverted }: Props) {
             ))}
           </NativeSelect>
           <Button size="sm" disabled={!projectId || busy} onClick={convert}>
-            {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Tạo issue
+            {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} {tl('projects.createIssue')}
           </Button>
         </div>
       </div>

@@ -30,6 +30,8 @@ import { toast } from 'sonner';
 import { CustomPagination } from '@/components/ui/custom-pagination';
 import { projectService } from '@/services/project';
 import { employeeService } from '@/services/hrm';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 interface ProjectItem {
   id: string;
@@ -47,6 +49,7 @@ interface ProjectItem {
 }
 
 export default function ProjectsPage() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   const [open, setOpen] = useState(false);
   const [projectName, setProjectName] = useState('');
@@ -79,12 +82,12 @@ export default function ProjectsPage() {
         name: p.name,
         description: p.description || '',
         startDate: p.startDate,
-        endDate: p.endDate || 'Không xác định',
+        endDate: p.endDate || tr('projects.undefined2'),
         status: p.status,
         memberCount: p.memberCount || 1,
-        scrumMaster: p.scrumMaster || 'Chưa phân công',
-        productOwner: p.productOwner || 'Chưa phân công',
-        sprintCycle: p.sprintCycle || '2 tuần',
+        scrumMaster: p.scrumMaster || tr('common.unassigned'),
+        productOwner: p.productOwner || tr('common.unassigned'),
+        sprintCycle: p.sprintCycle || tr('projects.2Weeks'),
         methodology: p.methodology || 'SCRUM',
       }));
       setProjects(mapped);
@@ -133,7 +136,7 @@ export default function ProjectsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!projectName || !projectKey || !description) {
-      toast.error('Vui lòng nhập đầy đủ Tên, Mã (Key) và Mô tả dự án.');
+      toast.error(t('projects.pleaseEnterTheProject'));
       return;
     }
 
@@ -152,7 +155,7 @@ export default function ProjectsPage() {
       });
 
       setOpen(false);
-      toast.success(`Khởi tạo dự án Agile ${projectName} thành công.`);
+      toast.success(t('projects.agileProjectCreatedSuccessfully', { projectName }));
       loadProjects();
 
       // Reset Form
@@ -175,13 +178,13 @@ export default function ProjectsPage() {
   const getStatusBadge = (status: ProjectItem['status']) => {
     switch (status) {
       case 'ACTIVE':
-        return <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 border-none shadow-none font-bold">Đang hoạt động</Badge>;
+        return <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 border-none shadow-none font-bold">{t('common.online')}</Badge>;
       case 'PLANNING':
-        return <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 border-none shadow-none font-bold">Lập kế hoạch</Badge>;
+        return <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 border-none shadow-none font-bold">{t('projects.planning')}</Badge>;
       case 'ON_HOLD':
-        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-bold">Tạm dừng</Badge>;
+        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-bold">{t('projects.onHold')}</Badge>;
       case 'COMPLETED':
-        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-bold">Hoàn thành</Badge>;
+        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-bold">{t('projects.done')}</Badge>;
     }
   };
 
@@ -190,9 +193,9 @@ export default function ProjectsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Danh sách Dự án</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('nav.projects')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Xem, quản trị và khám phá các dự án phát triển phần mềm Agile/Scrum của doanh nghiệp.
+            {t('projects.viewManageAndExplore')}
           </p>
         </div>
 
@@ -201,16 +204,16 @@ export default function ProjectsPage() {
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase">
-                <Plus className="h-4 w-4" /> Khởi tạo dự án mới
+                <Plus className="h-4 w-4" /> {t('projects.createNewProject')}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-3xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0">
               <form onSubmit={handleSubmit}>
                 <div className="p-6 pb-4 border-b border-zinc-100 dark:border-zinc-900/60">
                   <DialogHeader>
-                    <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 font-sans">Khởi tạo dự án mới</DialogTitle>
+                    <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 font-sans">{t('projects.createNewProject')}</DialogTitle>
                     <DialogDescription className="text-xxs text-zinc-400">
-                      Điền các thông tin cơ bản. Hệ thống sẽ tự động cấu hình Product Backlog, tạo phòng chat `#proj-[key]` tương ứng và cấu hình lịch làm việc.
+                      {t('projects.fillInTheBasic')}
                     </DialogDescription>
                   </DialogHeader>
                 </div>
@@ -219,10 +222,10 @@ export default function ProjectsPage() {
                   {/* Grid 1: Basic Info */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="proj-name" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tên dự án</Label>
+                      <Label htmlFor="proj-name" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.projectName')}</Label>
                       <Input
                         id="proj-name"
-                        placeholder="Ví dụ: ERP Mobile App"
+                        placeholder={t('projects.eGErpMobile')}
                         value={projectName}
                         onChange={(e) => setProjectName(e.target.value)}
                         disabled={isSubmitting}
@@ -230,10 +233,10 @@ export default function ProjectsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="proj-key" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mã Key</Label>
+                      <Label htmlFor="proj-key" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.key')}</Label>
                       <Input
                         id="proj-key"
-                        placeholder="Ví dụ: MOBILE"
+                        placeholder={t('projects.eGMobile')}
                         value={projectKey}
                         onChange={(e) => setProjectKey(e.target.value)}
                         disabled={isSubmitting}
@@ -248,7 +251,7 @@ export default function ProjectsPage() {
                       <Label htmlFor="proj-sm" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Scrum Master</Label>
                       <Select value={scrumMasterId} onValueChange={setScrumMasterId} disabled={isSubmitting}>
                         <SelectTrigger id="proj-sm" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
-                          <SelectValue placeholder="Chọn Scrum Master..." />
+                          <SelectValue placeholder={t('projects.selectScrumMaster')} />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
                           {employeesList.map((emp) => (
@@ -261,7 +264,7 @@ export default function ProjectsPage() {
                       <Label htmlFor="proj-po" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Product Owner</Label>
                       <Select value={productOwnerId} onValueChange={setProductOwnerId} disabled={isSubmitting}>
                         <SelectTrigger id="proj-po" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
-                          <SelectValue placeholder="Chọn Product Owner..." />
+                          <SelectValue placeholder={t('projects.selectProductOwner')} />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
                           {employeesList.map((emp) => (
@@ -275,7 +278,7 @@ export default function ProjectsPage() {
                   {/* Grid 3: Dates */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
-                      <Label htmlFor="start-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Ngày khởi chạy</Label>
+                      <Label htmlFor="start-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.startDate')}</Label>
                       <Input
                         id="start-date"
                         type="date"
@@ -286,7 +289,7 @@ export default function ProjectsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="end-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Dự kiến kết thúc</Label>
+                      <Label htmlFor="end-date" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.expectedEndDate')}</Label>
                       <Input
                         id="end-date"
                         type="date"
@@ -301,21 +304,21 @@ export default function ProjectsPage() {
                   {/* Grid 4: Sprints & Methodology */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                     <div className="space-y-1.5">
-                      <Label htmlFor="sprint-cycle" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Chu kỳ Sprint</Label>
+                      <Label htmlFor="sprint-cycle" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.sprintCycle')}</Label>
                       <Select value={sprintCycle} onValueChange={setSprintCycle} disabled={isSubmitting}>
                         <SelectTrigger id="sprint-cycle" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                          <SelectItem value="1">1 tuần (Sprint ngắn)</SelectItem>
-                          <SelectItem value="2">2 tuần (Tiêu chuẩn)</SelectItem>
-                          <SelectItem value="3">3 tuần</SelectItem>
-                          <SelectItem value="4">4 tuần (Theo tháng)</SelectItem>
+                          <SelectItem value="1">{t('projects.1WeekShortSprint')}</SelectItem>
+                          <SelectItem value="2">{t('projects.2WeeksStandard')}</SelectItem>
+                          <SelectItem value="3">{t('projects.3Weeks')}</SelectItem>
+                          <SelectItem value="4">{t('projects.4WeeksMonthly')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="proj-method" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Phương pháp luận</Label>
+                      <Label htmlFor="proj-method" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.methodology')}</Label>
                       <Select value={methodology} onValueChange={(val) => setMethodology(val as 'SCRUM' | 'KANBAN')} disabled={isSubmitting}>
                         <SelectTrigger id="proj-method" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
@@ -330,10 +333,10 @@ export default function ProjectsPage() {
 
                   {/* Description */}
                   <div className="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
-                    <Label htmlFor="proj-desc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mô tả mục tiêu dự án</Label>
+                    <Label htmlFor="proj-desc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.projectGoalDescription')}</Label>
                     <Textarea
                       id="proj-desc"
-                      placeholder="Mô tả tóm tắt..."
+                      placeholder={t('projects.shortDescription')}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       disabled={isSubmitting}
@@ -350,7 +353,7 @@ export default function ProjectsPage() {
                     disabled={isSubmitting}
                     className="rounded-xl px-4 text-xs font-semibold"
                   >
-                    Hủy bỏ
+                    {t('common.cancel2')}
                   </Button>
                   <Button
                     type="submit"
@@ -358,10 +361,10 @@ export default function ProjectsPage() {
                     className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 px-6 text-xs"
                   >
                     {isSubmitting ? (
-                      <>Đang khởi tạo...</>
+                      <>{t('projects.creating')}</>
                     ) : (
                       <>
-                        <Sparkles className="h-3.5 w-3.5" /> Khởi tạo dự án
+                        <Sparkles className="h-3.5 w-3.5" /> {t('projects.createProject')}
                       </>
                     )}
                   </Button>
@@ -409,13 +412,13 @@ export default function ProjectsPage() {
                     </span>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[9px] text-zinc-400 font-normal">Sprint / Chu kỳ</span>
+                    <span className="text-[9px] text-zinc-400 font-normal">{t('projects.sprintCycle2')}</span>
                     <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold">
                       <Cpu className="h-3 w-3 text-indigo-500" /> {proj.sprintCycle}
                     </span>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[9px] text-zinc-400 font-normal">Phương pháp</span>
+                    <span className="text-[9px] text-zinc-400 font-normal">{t('projects.methodology2')}</span>
                     <span className="flex items-center gap-1 text-zinc-700 dark:text-zinc-300 font-bold">
                       <Sparkles className="h-3 w-3 text-amber-500" /> {proj.methodology}
                     </span>
@@ -426,22 +429,22 @@ export default function ProjectsPage() {
                 <div className="flex items-center justify-between w-full text-xxxxs text-zinc-400 dark:text-zinc-500 font-medium">
                   <span className="flex items-center gap-1">
                     <FolderDot className="h-3.5 w-3.5 text-zinc-400 animate-pulse" />
-                    {proj.memberCount} Thành viên
+                    {t('projects.memberCount', { n: proj.memberCount })}
                   </span>
                   <span className="flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5 text-zinc-400" />
-                    {proj.startDate} đến {proj.endDate}
+                    {t('projects.dateRange', { start: proj.startDate, end: proj.endDate })}
                   </span>
                 </div>
 
                 <Link href={`/projects/${proj.key}/members`} className="w-full -mb-1">
                   <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
-                    Thành viên dự án
+                    {t('projects.projectMembers')}
                   </Button>
                 </Link>
                 <Link href={`/projects/${proj.key}/reports`} className="w-full -mb-1">
                   <Button variant="ghost" className="w-full rounded-xl text-xs font-semibold text-zinc-500">
-                    Báo cáo luồng (CFD, cycle time)
+                    {t('projects.flowReportCfdCycle')}
                   </Button>
                 </Link>
                 <Link href={`/projects/${proj.key}/releases`} className="w-full -mb-1">
@@ -456,7 +459,7 @@ export default function ProjectsPage() {
                 </Link>
                 <Link href={`/projects/${proj.key}/board`} className="w-full">
                   <Button variant="outline" className="w-full rounded-xl border-zinc-200 text-xs font-semibold gap-1 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900">
-                    Khám phá Agile Board <ArrowRight className="h-3.5 w-3.5 text-amber-500" />
+                    {t('projects.exploreAgileBoard')} <ArrowRight className="h-3.5 w-3.5 text-amber-500" />
                   </Button>
                 </Link>
               </CardFooter>
@@ -471,7 +474,7 @@ export default function ProjectsPage() {
           onPageChange={setCurrentPage}
           onItemsPerPageChange={setPageSize}
           pageSizeOptions={[6, 12, 24, 48, 96]}
-          itemName="dự án"
+          itemName={t('projects.projects')}
         />
       </div>
     </div>

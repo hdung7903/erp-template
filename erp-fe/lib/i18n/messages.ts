@@ -1,5 +1,7 @@
 /** Typed message dictionaries. `vi` is the source of truth; `en` must have the same keys. */
-export const vi = {
+import { moduleVi, moduleEn } from './modules';
+
+export const baseVi = {
   // common
   'common.close': 'Đóng',
   'common.save': 'Lưu',
@@ -146,10 +148,12 @@ export const vi = {
   'statusPage.down': 'Không phản hồi',
 } as const;
 
+export const vi = { ...baseVi, ...moduleVi } as const;
+
 export type MessageKey = keyof typeof vi;
 export type Messages = Record<MessageKey, string>;
 
-export const en: Messages = {
+const baseEn: Record<keyof typeof baseVi, string> = {
   'common.close': 'Close',
   'common.save': 'Save',
   'common.cancel': 'Cancel',
@@ -288,5 +292,7 @@ export const en: Messages = {
   'statusPage.up': 'Operational (UP)',
   'statusPage.down': 'Not responding',
 };
+
+export const en: Messages = { ...baseEn, ...moduleEn };
 
 export const dictionaries = { vi: vi as Messages, en } as const;

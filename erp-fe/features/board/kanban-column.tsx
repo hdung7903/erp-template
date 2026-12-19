@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import type { KanbanIssue } from './types';
 import { issueTypeBadge, priorityBadge, statusColumnTitle } from './issue-badges';
+import { useI18n } from '@/lib/i18n';
 
 interface KanbanColumnProps {
   status: KanbanIssue['status'];
@@ -21,6 +22,7 @@ interface KanbanColumnProps {
 }
 
 export function KanbanColumn({ status: colStatus, dotColor: bgColor, issues, onMove, onOpen, draggedIssueId, onDragChange }: KanbanColumnProps) {
+  const { t } = useI18n();
   const [dragOverColumn, setDragOverColumn] = useState<KanbanIssue['status'] | null>(null);
 const colIssues = issues.filter((iss) => iss.status === colStatus);
   const getNextStatuses = (current: KanbanIssue['status']): KanbanIssue['status'][] => {
@@ -125,7 +127,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
                           onMove(issue.id, nxt);
                         }}
                         className="h-5 w-5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-900"
-                        title={`Chuyển sang ${statusColumnTitle(nxt)}`}
+                        title={t('projects.moveTo2', { n1: statusColumnTitle(nxt) })}
                       >
                         {nxt === 'TODO' ? (
                           <RotateCcw className="h-3 w-3 text-amber-500" />
@@ -143,7 +145,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
 
         {colIssues.length === 0 && (
           <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-zinc-200 p-4 text-center dark:border-zinc-800">
-            <span className="text-xxs text-zinc-400 dark:text-zinc-500">Trống</span>
+            <span className="text-xxs text-zinc-400 dark:text-zinc-500">{t('projects.empty')}</span>
           </div>
         )}
       </div>

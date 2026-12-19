@@ -11,8 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { label } from '@/lib/labels';
 import { NOTIFICATION_TYPE_LABEL, notificationHref } from '@/lib/notification-meta';
 import { notificationService, type NotificationDto } from '@/services/notification';
+import { useI18n } from '@/lib/i18n';
 
 export default function NotificationsPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [onlyUnread, setOnlyUnread] = useState(false);
 
@@ -36,17 +38,17 @@ export default function NotificationsPage() {
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle>Thông báo</CardTitle>
+            <CardTitle>{t('header.notifications')}</CardTitle>
             <CardDescription>
-              {unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo.'}
+              {unread > 0 ? t('notifications.unreadNotifications', { unread }) : t('notifications.youHaveReadAll')}
             </CardDescription>
           </div>
           <div className="flex gap-2">
             <Button variant={onlyUnread ? 'default' : 'outline'} size="sm" onClick={() => setOnlyUnread((v) => !v)}>
-              Chỉ chưa đọc
+              {t('notifications.unreadOnly')}
             </Button>
             <Button variant="outline" size="sm" disabled={unread === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
-              <CheckCheck className="mr-1 h-4 w-4" /> Đánh dấu đã đọc hết
+              <CheckCheck className="mr-1 h-4 w-4" /> {t('notifications.markAllAsRead')}
             </Button>
           </div>
         </CardHeader>
@@ -54,17 +56,17 @@ export default function NotificationsPage() {
 
       <Card>
         <CardContent className="divide-y p-0">
-          {isPending && <p className="p-6 text-sm text-muted-foreground">Đang tải…</p>}
+          {isPending && <p className="p-6 text-sm text-muted-foreground">{t('common.loading')}</p>}
           {!isPending && shown.length === 0 && (
             <p className="p-8 text-center text-sm text-muted-foreground">
-              {onlyUnread ? 'Không có thông báo chưa đọc.' : 'Chưa có thông báo nào.'}
+              {onlyUnread ? t('notifications.noUnreadNotifications') : t('notifications.noNotificationsYet')}
             </p>
           )}
           {shown.map((n) => {
             const href = notificationHref(n.notificationType);
             const body = (
               <div className="flex items-start gap-3 p-4">
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-transparent' : 'bg-blue-500'}`} aria-label={n.isRead ? 'Đã đọc' : 'Chưa đọc'} />
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? 'bg-transparent' : 'bg-blue-500'}`} aria-label={n.isRead ? t('notifications.read') : t('notifications.unread')} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className={`text-sm ${n.isRead ? '' : 'font-semibold'}`}>{n.title}</span>

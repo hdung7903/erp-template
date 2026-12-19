@@ -17,6 +17,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { label, STATUS_LABEL } from '@/lib/labels';
 import { issueService, type IssueDto } from '@/services/issue';
 import { projectService, type ProjectDto, type SprintDto } from '@/services/project';
+import { useI18n } from '@/lib/i18n';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
 const BACKLOG = '__backlog__';
 
@@ -27,12 +29,12 @@ const TYPE_STYLE: Record<IssueDto['issueType'], string> = {
   BUG: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
 };
 
-const PRIORITY_LABEL: Record<IssueDto['priority'], string> = {
-  LOW: 'Thấp',
-  MEDIUM: 'Trung bình',
-  HIGH: 'Cao',
-  CRITICAL: 'Khẩn cấp',
-};
+const PRIORITY_LABEL = lazyLabels<IssueDto['priority']>({
+  LOW: 'label.priority.LOW',
+  MEDIUM: 'label.priority.MEDIUM',
+  HIGH: 'label.priority.HIGH',
+  CRITICAL: 'label.priority.CRITICAL',
+});
 
 interface IssueRowProps {
   issue: IssueDto;
@@ -47,6 +49,7 @@ interface IssueRowProps {
 }
 
 function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, isFirst, isLast }: IssueRowProps) {
+  const { t } = useI18n();
   return (
     <li className="flex items-center gap-3 rounded-xl border border-zinc-100 dark:border-zinc-900/60 bg-white dark:bg-zinc-950 px-3 py-2 text-xs">
       <Badge className={`${TYPE_STYLE[issue.issueType]} border-0 shadow-none font-bold text-[9px] shrink-0`}>
@@ -54,7 +57,7 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
       </Badge>
       <span className="font-mono font-semibold text-zinc-500 shrink-0">{issue.issueKey}</span>
       {issue.parentKey && (
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:bg-zinc-900 shrink-0" title="Sub-task của">
+        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:bg-zinc-900 shrink-0" title={t('projects.subTaskOf')}>
           ↳ {issue.parentKey}
         </span>
       )}
@@ -73,16 +76,16 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
         <>
           {onRank && (
             <span className="flex shrink-0 flex-col">
-              <button type="button" disabled={isFirst} onClick={() => onRank('up')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={`Đưa ${issue.issueKey} lên`}>
+              <button type="button" disabled={isFirst} onClick={() => onRank('up')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={t('projects.moveUp', { issueKey: issue.issueKey })}>
                 <ArrowUp className="h-3 w-3" />
               </button>
-              <button type="button" disabled={isLast} onClick={() => onRank('down')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={`Đưa ${issue.issueKey} xuống`}>
+              <button type="button" disabled={isLast} onClick={() => onRank('down')} className="text-zinc-400 hover:text-indigo-500 disabled:opacity-25" aria-label={t('projects.moveDown', { issueKey: issue.issueKey })}>
                 <ArrowDown className="h-3 w-3" />
               </button>
             </span>
           )}
           <select
-            aria-label={`Chuyển ${issue.issueKey} tới`}
+            aria-label={t('projects.moveTo', { issueKey: issue.issueKey })}
             value={issue.sprintId ?? BACKLOG}
             onChange={(e) => onMove(issue, e.target.value)}
             className="h-7 rounded-md border border-input bg-transparent px-1.5 text-[11px] dark:bg-zinc-950 shrink-0"
@@ -94,10 +97,10 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => onEdit(issue)} className="text-zinc-400 hover:text-indigo-500" aria-label={`Sửa ${issue.issueKey}`}>
+          <button type="button" onClick={() => onEdit(issue)} className="text-zinc-400 hover:text-indigo-500" aria-label={t('projects.edit', { issueKey: issue.issueKey })}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => onDelete(issue)} className="text-zinc-400 hover:text-rose-500" aria-label={`Xóa ${issue.issueKey}`}>
+          <button type="button" onClick={() => onDelete(issue)} className="text-zinc-400 hover:text-rose-500" aria-label={t('projects.delete', { issueKey: issue.issueKey })}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </>
@@ -107,6 +110,7 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
 }
 
 export default function BacklogPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { t } = useI18n();
   const { projectId: projectKey } = use(params);
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('ISSUE_CREATE') || hasPermission('PROJECT_EDIT');
@@ -135,7 +139,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const handleMove = async (issue: IssueDto, target: string) => {
     try {
       await issueService.updateIssue(issue.id, target === BACKLOG ? { clearSprint: true } : { sprintId: target });
-      toast.success(`Đã chuyển ${issue.issueKey}`);
+      toast.success(t('projects.moved', { issueKey: issue.issueKey }));
       await load();
     } catch {
       // handled
@@ -155,10 +159,10 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   };
 
   const handleDelete = async (issue: IssueDto) => {
-    if (!window.confirm(`Xóa ${issue.issueKey} — "${issue.title}"?`)) return;
+    if (!window.confirm(t('projects.delete2', { issueKey: issue.issueKey, title: issue.title }))) return;
     try {
       await issueService.deleteIssue(issue.id);
-      toast.success(`Đã xóa ${issue.issueKey}`);
+      toast.success(t('projects.deleted', { issueKey: issue.issueKey }));
       await load();
     } catch {
       // handled
@@ -176,7 +180,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
         issueType: quickType,
         backlog: true,
       });
-      toast.success(`Đã tạo ${created.issueKey} trong Backlog`);
+      toast.success(t('common.createdInBacklog', { issueKey: created.issueKey }));
       setQuickTitle('');
       await load();
     } catch {
@@ -211,13 +215,13 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-zinc-500">
-        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải backlog...
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('projects.loadingBacklog')}
       </div>
     );
   }
 
   if (!project) {
-    return <p className="text-sm text-zinc-500">Không tìm thấy dự án “{projectKey}”.</p>;
+    return <p className="text-sm text-zinc-500">{t('projects.notFound', { key: projectKey })}</p>;
   }
 
   return (
@@ -258,7 +262,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
                         : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300'
                     }`}
                   >
-                    {sprint.status === 'ACTIVE' ? 'Đang chạy' : 'Lên kế hoạch'}
+                    {sprint.status === 'ACTIVE' ? t('projects.active') : t('projects.planned')}
                   </Badge>
                   <span className="text-xxs font-normal text-zinc-400">
                     {list.length} issue · {points} points
@@ -266,7 +270,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
                   </span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>{renderList(list, 'Sprint trống — chuyển issue từ Backlog vào đây.')}</CardContent>
+              <CardContent>{renderList(list, t('projects.emptySprintMoveIssues'))}</CardContent>
             </Card>
           );
         })}
@@ -282,7 +286,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
           <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
             <form onSubmit={handleQuickCreate} className="flex flex-wrap gap-2">
               <select
-                aria-label="Loại issue"
+                aria-label={t('common.issueType')}
                 value={quickType}
                 onChange={(e) => setQuickType(e.target.value as 'STORY' | 'TASK' | 'BUG')}
                 className="h-9 rounded-md border border-input bg-transparent px-2 text-xs dark:bg-zinc-950"
@@ -294,16 +298,16 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
               <Input
                 value={quickTitle}
                 onChange={(e) => setQuickTitle(e.target.value)}
-                placeholder="Tiêu đề issue mới vào Backlog…"
+                placeholder={t('projects.newIssueTitleFor')}
                 maxLength={255}
                 className="flex-1 min-w-48 h-9 text-xs"
               />
               <Button type="submit" disabled={creating || !quickTitle.trim()} className="h-9 gap-1.5 text-xs">
-                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Thêm
+                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} {t('common.add')}
               </Button>
             </form>
           </PermissionGate>
-          {renderList(backlogIssues, 'Backlog trống.')}
+          {renderList(backlogIssues, t('projects.backlogIsEmpty'))}
         </CardContent>
       </Card>
 

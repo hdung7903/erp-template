@@ -24,8 +24,10 @@ import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { OnboardEmployeeDialog } from '@/features/employees/onboard-employee-dialog';
 import { EmployeeDetailDialog } from '@/features/employees/employee-detail-dialog';
 import { ToggleStatusDialog } from '@/features/employees/toggle-status-dialog';
+import { useI18n } from '@/lib/i18n';
 
 export default function EmployeesPage() {
+  const { t } = useI18n();
   const { locked } = useDemoLockdown();
   
   // Filter States
@@ -98,7 +100,7 @@ export default function EmployeesPage() {
       setIsSubmitting(true);
       setConfirmOpen(false);
       await employeeService.updateEmployeeStatus(empId, newStatus);
-      toast.success(newStatus === 'ACTIVE' ? 'Kích hoạt tài khoản nhân sự thành công.' : 'Khóa tài khoản nhân sự thành công.');
+      toast.success(newStatus === 'ACTIVE' ? t('employees.employeeAccountActivatedSuccessfully') : t('employees.employeeAccountLockedSuccessfully'));
       
       // Update locally selected employee status to instantly update modal
       setSelectedEmp(prev => prev ? { ...prev, status: newStatus } : null);
@@ -106,7 +108,7 @@ export default function EmployeesPage() {
       // Fetch fresh list
       fetchEmployees();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi cập nhật trạng thái nhân viên.');
+      toast.error(getErrorMessage(error) || t('employees.errorUpdatingEmployeeStatus'));
     } finally {
       setIsSubmitting(false);
       setConfirmAction(null);
@@ -123,9 +125,9 @@ export default function EmployeesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Hồ sơ Nhân viên</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('nav.employees')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Quản lý thông tin cá nhân, vị trí công tác và hồ sơ điện tử của tất cả nhân sự trong công ty.
+            {t('employees.managePersonalInformationPositions')}
           </p>
         </div>
 
@@ -139,7 +141,7 @@ export default function EmployeesPage() {
         <div className="relative w-full md:w-80">
           <Search className="absolute top-2.5 left-3.5 h-4 w-4 text-zinc-400" />
           <Input
-            placeholder="Tìm theo họ và tên..."
+            placeholder={t('employees.searchByFullName')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10 rounded-xl dark:bg-zinc-900/30 dark:border-zinc-800 text-xs"
@@ -152,10 +154,10 @@ export default function EmployeesPage() {
           <div className="w-full sm:w-48">
             <Select value={deptFilter} onValueChange={setDeptFilter}>
               <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900/30 text-xs h-9">
-                <SelectValue placeholder="Lọc phòng ban" />
+                <SelectValue placeholder={t('employees.filterByDepartment')} />
               </SelectTrigger>
               <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                <SelectItem value="ALL">Tất cả phòng ban</SelectItem>
+                <SelectItem value="ALL">{t('employees.allDepartments')}</SelectItem>
                 {DEPARTMENTS.map((dept) => (
                   <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
                 ))}
@@ -167,10 +169,10 @@ export default function EmployeesPage() {
           <div className="w-full sm:w-48">
             <Select value={levelFilter} onValueChange={setLevelFilter}>
               <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900/30 text-xs h-9">
-                <SelectValue placeholder="Lọc cấp bậc" />
+                <SelectValue placeholder={t('employees.filterByLevel')} />
               </SelectTrigger>
               <SelectContent className="dark:bg-zinc-950 dark:border-zinc-800 text-xs">
-                <SelectItem value="ALL">Tất cả cấp bậc</SelectItem>
+                <SelectItem value="ALL">{t('employees.allLevels')}</SelectItem>
                 {LEVELS.map((lvl) => (
                   <SelectItem key={lvl.id} value={lvl.id}>{lvl.name}</SelectItem>
                 ))}
@@ -184,7 +186,7 @@ export default function EmployeesPage() {
       {/* Employees Grid */}
       {loading ? (
         <div className="text-center py-12 text-zinc-500 dark:text-zinc-400 text-xs">
-          Đang tải danh sách nhân sự...
+          {t('employees.loadingEmployeeList')}
         </div>
       ) : employees.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 animate-in fade-in duration-300">
@@ -204,21 +206,21 @@ export default function EmployeesPage() {
                       <div className="space-y-0.5">
                         <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-amber-500 transition-colors duration-200">{emp.fullName}</CardTitle>
                         <p className="text-xxs text-zinc-400 dark:text-zinc-500 flex items-center gap-1">
-                          <Briefcase className="h-3 w-3" /> {emp.role || 'Chưa cập nhật'}
+                          <Briefcase className="h-3 w-3" /> {emp.role || t('common.notUpdated')}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <Badge className="bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border-none shadow-none font-semibold text-[10px] py-0.5 px-2 dark:bg-zinc-900 dark:text-zinc-400">
-                        {emp.level || 'Chưa cập nhật'}
+                        {emp.level || t('common.notUpdated')}
                       </Badge>
                       {emp.status === 'ACTIVE' ? (
                         <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 border-none shadow-none font-bold text-[9px] py-0.5 px-2 dark:bg-emerald-950/20 dark:text-emerald-400">
-                          Hoạt động
+                          {t('status.active')}
                         </Badge>
                       ) : (
                         <Badge className="bg-rose-50 text-rose-700 hover:bg-rose-50 border-none shadow-none font-bold text-[9px] py-0.5 px-2 dark:bg-rose-950/20 dark:text-rose-400 animate-pulse">
-                          Đã khóa
+                          {t('employees.locked')}
                         </Badge>
                       )}
                     </div>
@@ -228,7 +230,7 @@ export default function EmployeesPage() {
                   <div className="space-y-2 border-t border-zinc-100 dark:border-zinc-900/60 pt-3 text-xs">
                     <div className="flex items-center text-zinc-500 dark:text-zinc-400 gap-2">
                       <Building className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
-                      <span>Phòng ban: <strong className="font-semibold text-zinc-700 dark:text-zinc-300">{emp.department || 'Chưa xếp phòng'}</strong></span>
+                      <span>{t('employees.department')} <strong className="font-semibold text-zinc-700 dark:text-zinc-300">{emp.department || t('employees.unassigned')}</strong></span>
                     </div>
                     <div className="flex items-center text-zinc-500 dark:text-zinc-400 gap-2">
                       <Mail className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
@@ -264,7 +266,7 @@ export default function EmployeesPage() {
                         setDetailOpen(true);
                       }}
                     >
-                      Chi tiết hồ sơ điện tử
+                      {t('employees.electronicRecordDetails')}
                     </Button>
                   </div>
                 </CardContent>
@@ -276,8 +278,8 @@ export default function EmployeesPage() {
         <Card className="dark:border-zinc-800 dark:bg-zinc-950/40 text-center p-12">
           <CardContent className="space-y-2">
             <Building className="h-10 w-10 mx-auto text-zinc-400" />
-            <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Không tìm thấy nhân sự nào</h3>
-            <p className="text-xxs text-zinc-400 max-w-xs mx-auto">Vui lòng điều chỉnh bộ lọc hoặc từ khóa tìm kiếm để nhận kết quả phù hợp.</p>
+            <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">{t('employees.noEmployeesFound')}</h3>
+            <p className="text-xxs text-zinc-400 max-w-xs mx-auto">{t('employees.pleaseAdjustTheFilters')}</p>
           </CardContent>
         </Card>
       )}
@@ -289,7 +291,7 @@ export default function EmployeesPage() {
         itemsPerPage={itemsPerPage}
         onPageChange={setCurrentPage}
         onItemsPerPageChange={setItemsPerPage}
-        itemName="nhân sự"
+        itemName={t('employees.employees')}
       />
 
       <EmployeeDetailDialog

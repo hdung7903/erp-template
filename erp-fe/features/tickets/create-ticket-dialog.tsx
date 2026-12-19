@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { employeeService } from '@/services/hrm';
 import { ticketService, type CreateTicketRequest } from '@/services/ticket';
+import { useI18n } from '@/lib/i18n';
 
 interface CreateTicketDialogProps {
   open: boolean;
@@ -34,6 +35,7 @@ interface CreateTicketDialogProps {
 }
 
 export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTicketDialogProps) {
+  const { t } = useI18n();
   const { currentRole } = useAuth();
   const { locked } = useDemoLockdown();
   const isAdmin = currentRole === 'ADMIN';
@@ -76,7 +78,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
     // Giới hạn dung lượng client-side (10MB)
     const maxSizeBytes = 10 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      toast.error('Kích thước tệp tin không được vượt quá 10MB.');
+      toast.error(t('tickets.theFileSizeMust'));
       return;
     }
 
@@ -86,7 +88,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
     ];
     const extension = file.name.split('.').pop()?.toLowerCase();
     if (!extension || !allowedExtensions.includes(extension)) {
-      toast.error('Định dạng tệp tin không được hỗ trợ. Chỉ nhận ảnh, tài liệu hoặc file nén.');
+      toast.error(t('tickets.unsupportedFileFormatOnly'));
       return;
     }
 
@@ -95,10 +97,10 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
       const res = await ticketService.uploadFile(file);
       setUploadedFileUrl(res.fileUrl);
       setUploadedFileName(res.fileName);
-      toast.success(`Tải lên tệp ${res.fileName} thành công!`);
+      toast.success(t('tickets.fileUploadedSuccessfully', { fileName: res.fileName }));
     } catch (err) {
       console.error(err);
-      toast.error('Tải lên tệp tin thất bại.');
+      toast.error(t('tickets.fileUploadFailed'));
     } finally {
       setIsUploadingFile(false);
     }
@@ -113,7 +115,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
     if (newCategory === 'ACCOUNT_REQUEST') {
       if (accountAction === 'CREATE') {
         if (!targetFullName.trim() || !targetEmail.trim()) {
-          toast.error('Vui lòng điền đầy đủ họ tên và email của nhân sự mới.');
+          toast.error(t('tickets.pleaseEnterTheFull'));
           return;
         }
         if (!title) {
@@ -124,7 +126,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
         }
       } else {
         if (!targetUserId) {
-          toast.error('Vui lòng chọn nhân sự cần khóa tài khoản.');
+          toast.error(t('tickets.pleaseSelectTheEmployee'));
           return;
         }
         const targetEmp = employeesList.find(e => e.id === targetUserId);
@@ -138,7 +140,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
       }
     } else {
       if (!title || !desc) {
-        toast.error('Vui lòng điền đầy đủ tiêu đề và mô tả chi tiết lỗi.');
+        toast.error(t('tickets.pleaseEnterTheTitle'));
         return;
       }
     }
@@ -179,7 +181,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
       setUploadedFileName('');
       onOpenChange(false);
 
-      toast.success(`Khởi tạo Ticket ${res.id} thành công! Quản trị viên đã được thông báo.`);
+      toast.success(t('tickets.ticketCreatedSuccessfullyAdministrators', { id: res.id }));
       onCreated();
     } catch (err) {
       // Error is already toasted by apiFetch
@@ -195,19 +197,19 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
             <DialogHeader className="mb-4">
               <DialogTitle className="text-base font-extrabold text-zinc-100 flex items-center gap-2">
                 <TicketIcon className="h-4.5 w-4.5 text-indigo-400" />
-                Khởi tạo Yêu cầu mới (Create Enterprise Ticket)
+                {t('tickets.createNewRequestCreate')}
               </DialogTitle>
               <DialogDescription className="text-xxs text-zinc-400">
-                Hãy mô tả chi tiết nội dung hoặc chọn phân loại phù hợp để bộ phận chuyên trách tiếp nhận xử lý nhanh nhất.
+                {t('tickets.describeTheContentIn')}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label htmlFor="tTitle" className="text-xs font-semibold text-zinc-300">Tiêu đề yêu cầu / Ticket</Label>
+                <Label htmlFor="tTitle" className="text-xs font-semibold text-zinc-300">{t('tickets.requestTicketTitle')}</Label>
                 <Input
                   id="tTitle"
-                  placeholder="Ví dụ: Yêu cầu cấp tài khoản nhân sự mới / Đăng ký văn phòng phẩm"
+                  placeholder={t('tickets.eGRequestA')}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full focus-visible:ring-1 focus-visible:ring-indigo-500"
@@ -216,7 +218,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="tCategory" className="text-xs font-semibold text-zinc-300">Phân loại yêu cầu</Label>
+                  <Label htmlFor="tCategory" className="text-xs font-semibold text-zinc-300">{t('tickets.requestCategory')}</Label>
                   <Select 
                     value={newCategory} 
                     onValueChange={(val) => setNewCategory(val as typeof newCategory)}
@@ -225,18 +227,18 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
-                      <SelectItem value="HARDWARE">Lỗi phần cứng (Màn hình, PC, dây cáp)</SelectItem>
-                      <SelectItem value="SOFTWARE">Lỗi phần mềm (Hệ điều hành, Docker, VPN)</SelectItem>
-                      <SelectItem value="ACCESS_REQUEST">Cấp quyền truy cập hệ thống</SelectItem>
-                      {!locked && <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền (Yêu cầu Tạo/Khóa)</SelectItem>}
-                      <SelectItem value="EQUIPMENT">Đăng ký thiết bị văn phòng</SelectItem>
-                      <SelectItem value="CLIENT_REQUEST">Yêu cầu từ khách hàng (Service desk)</SelectItem>
-                      <SelectItem value="OTHER">Lỗi nghiệp vụ khác</SelectItem>
+                      <SelectItem value="HARDWARE">{t('tickets.hardwareErrorMonitorPc')}</SelectItem>
+                      <SelectItem value="SOFTWARE">{t('tickets.softwareErrorOsDocker')}</SelectItem>
+                      <SelectItem value="ACCESS_REQUEST">{t('tickets.systemAccessPermission')}</SelectItem>
+                      {!locked && <SelectItem value="ACCOUNT_REQUEST">{t('tickets.accountsPermissionsCreateLock')}</SelectItem>}
+                      <SelectItem value="EQUIPMENT">{t('tickets.officeEquipmentRegistration')}</SelectItem>
+                      <SelectItem value="CLIENT_REQUEST">{t('tickets.customerRequestServiceDesk')}</SelectItem>
+                      <SelectItem value="OTHER">{t('tickets.otherBusinessIssue')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="tPriority" className="text-xs font-semibold text-zinc-300">Độ ưu tiên</Label>
+                  <Label htmlFor="tPriority" className="text-xs font-semibold text-zinc-300">{t('common.priority')}</Label>
                   <Select 
                     value={newPriority} 
                     onValueChange={(val) => setNewPriority(val as typeof newPriority)}
@@ -245,10 +247,10 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
-                      <SelectItem value="LOW">Thấp (Xử lý khi rảnh)</SelectItem>
-                      <SelectItem value="MEDIUM">Trung bình (Bình thường)</SelectItem>
-                      <SelectItem value="HIGH">Cao (Gián đoạn công việc cá nhân)</SelectItem>
-                      <SelectItem value="URGENT">Khẩn cấp (Gián đoạn hệ thống lớn)</SelectItem>
+                      <SelectItem value="LOW">{t('tickets.lowHandleWhenFree')}</SelectItem>
+                      <SelectItem value="MEDIUM">{t('tickets.mediumNormal')}</SelectItem>
+                      <SelectItem value="HIGH">{t('tickets.highDisruptsPersonalWork')}</SelectItem>
+                      <SelectItem value="URGENT">{t('tickets.criticalMajorSystemDisruption')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -256,15 +258,15 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
 
               {isAdmin && (
                 <div className="space-y-2">
-                  <Label htmlFor="tAssign" className="text-xs font-semibold text-zinc-300">Chỉ định người phụ trách xử lý (Admin Only)</Label>
+                  <Label htmlFor="tAssign" className="text-xs font-semibold text-zinc-300">{t('tickets.assignHandlerAdminOnly')}</Label>
                   <Select value={newAssignee} onValueChange={setNewAssignee}>
                     <SelectTrigger id="tAssign" className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
-                      <SelectItem value="UNASSIGNED">Chưa phân công (Người phụ trách tiếp nhận sau)</SelectItem>
-                      <SelectItem value="MINH">Phạm Văn Minh (Support Specialist)</SelectItem>
-                      <SelectItem value="NAM">Nguyễn Hoàng Nam (System Admin)</SelectItem>
+                      <SelectItem value="UNASSIGNED">{t('tickets.unassignedHandlerToBe')}</SelectItem>
+                      <SelectItem value="MINH">{t('tickets.phamVanMinhSupport')}</SelectItem>
+                      <SelectItem value="NAM">{t('tickets.nguyenHoangNamSystem')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -273,14 +275,14 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
               {newCategory === 'ACCOUNT_REQUEST' && (
                 <div className="space-y-4 p-4 bg-zinc-900/30 border border-zinc-900 rounded-2xl animate-in slide-in-from-top-2 duration-200">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-zinc-300">Hành động yêu cầu</Label>
+                    <Label className="text-xs font-semibold text-zinc-300">{t('tickets.requestedAction')}</Label>
                     <Select value={accountAction} onValueChange={(val: 'CREATE' | 'LOCK') => setAccountAction(val)}>
                       <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
-                        <SelectItem value="CREATE">Tạo mới tài khoản nhân viên</SelectItem>
-                        <SelectItem value="LOCK">Khóa tài khoản nhân viên hiện tại</SelectItem>
+                        <SelectItem value="CREATE">{t('tickets.createANewEmployee')}</SelectItem>
+                        <SelectItem value="LOCK">{t('tickets.lockAnExistingEmployee')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -289,17 +291,17 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <Label htmlFor="targetName" className="text-xs font-semibold text-zinc-300">Họ và tên nhân sự mới <span className="text-rose-500">*</span></Label>
+                          <Label htmlFor="targetName" className="text-xs font-semibold text-zinc-300">{t('tickets.newEmployeeFullName')} <span className="text-rose-500">*</span></Label>
                           <Input
                             id="targetName"
-                            placeholder="Nguyễn Văn A"
+                            placeholder={t('common.johnSmith')}
                             value={targetFullName}
                             onChange={(e) => setTargetFullName(e.target.value)}
                             className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="targetEmail" className="text-xs font-semibold text-zinc-300">Email nhận thông tin <span className="text-rose-500">*</span></Label>
+                          <Label htmlFor="targetEmail" className="text-xs font-semibold text-zinc-300">{t('tickets.emailToReceiveInformation')} <span className="text-rose-500">*</span></Label>
                           <Input
                             id="targetEmail"
                             type="email"
@@ -313,31 +315,31 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
-                          <Label htmlFor="targetRole" className="text-xs font-semibold text-zinc-300">Chức vụ / Chức danh</Label>
+                          <Label htmlFor="targetRole" className="text-xs font-semibold text-zinc-300">{t('tickets.positionTitle')}</Label>
                           <Input
                             id="targetRole"
-                            placeholder="Ví dụ: Frontend Developer"
+                            placeholder={t('common.eGFrontendDeveloper')}
                             value={targetRole}
                             onChange={(e) => setTargetRole(e.target.value)}
                             className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-zinc-300">Vai trò hệ thống</Label>
+                          <Label className="text-xs font-semibold text-zinc-300">{t('tickets.systemRole')}</Label>
                           <Select value={targetSystemRole} onValueChange={setTargetSystemRole}>
                             <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
-                              <SelectItem value="DEVELOPER">DEVELOPER (Nhân viên)</SelectItem>
-                              <SelectItem value="PROJECT_MANAGER">PROJECT_MANAGER (Quản lý dự án)</SelectItem>
-                              <SelectItem value="HR_MANAGER">HR_MANAGER (Quản lý nhân sự)</SelectItem>
-                              <SelectItem value="ADMIN">ADMIN (Quản trị hệ thống)</SelectItem>
+                              <SelectItem value="DEVELOPER">{t('tickets.developerEmployee')}</SelectItem>
+                              <SelectItem value="PROJECT_MANAGER">{t('tickets.projectManagerProjectManager')}</SelectItem>
+                              <SelectItem value="HR_MANAGER">{t('tickets.hrManagerHrManager')}</SelectItem>
+                              <SelectItem value="ADMIN">{t('tickets.adminSystemAdministrator')}</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-zinc-300">Cấp bậc</Label>
+                          <Label className="text-xs font-semibold text-zinc-300">{t('common.level')}</Label>
                           <Select value={targetLevel} onValueChange={setTargetLevel}>
                             <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
                               <SelectValue />
@@ -356,10 +358,10 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-zinc-300">Chọn nhân sự cần khóa tài khoản <span className="text-rose-500">*</span></Label>
+                      <Label className="text-xs font-semibold text-zinc-300">{t('tickets.selectTheEmployeeWhose')} <span className="text-rose-500">*</span></Label>
                       <Select value={targetUserId} onValueChange={setTargetUserId}>
                         <SelectTrigger className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs w-full">
-                          <SelectValue placeholder="Chọn nhân viên..." />
+                          <SelectValue placeholder={t('common.selectEmployee')} />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-900 text-xs border-zinc-800 w-[var(--radix-select-trigger-width)]">
                           {employeesList.map((emp) => (
@@ -373,10 +375,10 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="tDesc" className="text-xs font-semibold text-zinc-300">Mô tả nội dung chi tiết</Label>
+                <Label htmlFor="tDesc" className="text-xs font-semibold text-zinc-300">{t('tickets.detailedDescription')}</Label>
                 <Textarea
                   id="tDesc"
-                  placeholder="Mô tả cụ thể nội dung yêu cầu của bạn, cung cấp các thông tin liên quan hoặc các tài liệu hướng dẫn đính kèm..."
+                  placeholder={t('tickets.describeYourRequestIn')}
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                   className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs min-h-[100px] focus-visible:ring-1 focus-visible:ring-indigo-500"
@@ -397,11 +399,11 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
               >
                 <Paperclip className="h-3.5 w-3.5 text-zinc-400" />
                 {isUploadingFile ? (
-                  <span className="animate-pulse text-indigo-400 font-bold">Đang tải tệp tin lên hệ thống...</span>
+                  <span className="animate-pulse text-indigo-400 font-bold">{t('tickets.uploadingTheFileTo')}</span>
                 ) : uploadedFileName ? (
-                  <span className="text-emerald-400 font-bold">Đã đính kèm: {uploadedFileName} (Nhấn để chọn lại)</span>
+                  <span className="text-emerald-400 font-bold">{t('tickets.attachedFile', { name: uploadedFileName })}</span>
                 ) : (
-                  <span>Kéo thả hoặc nhấn để chọn tệp tin đính kèm (Hình ảnh, tài liệu, file cấu hình)</span>
+                  <span>{t('tickets.dragAndDropOr')}</span>
                 )}
               </div>
             </div>
@@ -414,7 +416,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                 disabled={isSubmitting}
                 className="rounded-xl px-4 py-2.5 text-xs border-zinc-800"
               >
-                Hủy bỏ
+                {t('common.cancel2')}
               </Button>
               <Button 
                 type="submit" 
@@ -422,10 +424,10 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                 className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-5 py-2.5 text-xs font-bold gap-1.5"
               >
                 {isSubmitting ? (
-                  <>Đang gửi...</>
+                  <>{t('tickets.sending')}</>
                 ) : (
                   <>
-                    <Send className="h-3.5 w-3.5" /> Gửi yêu cầu / Ticket
+                    <Send className="h-3.5 w-3.5" /> {t('tickets.submitRequestTicket')}
                   </>
                 )}
               </Button>

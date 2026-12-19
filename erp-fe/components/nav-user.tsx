@@ -23,6 +23,7 @@ import {
 import { ChevronsUpDownIcon, BadgeCheckIcon, BellIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import Link from "next/link"
+import { useI18n } from '@/lib/i18n';
 
 export function NavUser({
   user,
@@ -33,6 +34,7 @@ export function NavUser({
     avatar: string
   }
 }) {
+  const { t } = useI18n();
   const { isMobile } = useSidebar()
   const { logout, presence, updateUserPresence } = useAuth()
 
@@ -91,22 +93,22 @@ export function NavUser({
             
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <div className="px-2 py-1 text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Trạng thái hoạt động</div>
+              <div className="px-2 py-1 text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">{t('common.availabilityStatus')}</div>
               <DropdownMenuItem onClick={() => updateUserPresence('online')} className="flex items-center gap-2.5 cursor-pointer text-xs h-8">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                <span className={presence === 'online' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>Trực tuyến</span>
+                <span className={presence === 'online' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>{t('common.online2')}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => updateUserPresence('busy')} className="flex items-center gap-2.5 cursor-pointer text-xs h-8">
                 <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                <span className={presence === 'busy' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>Bận (Không làm phiền)</span>
+                <span className={presence === 'busy' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>{t('common.busyDoNotDisturb')}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => updateUserPresence('away')} className="flex items-center gap-2.5 cursor-pointer text-xs h-8">
                 <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-                <span className={presence === 'away' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>Vắng mặt</span>
+                <span className={presence === 'away' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>{t('common.absent')}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => updateUserPresence('offline')} className="flex items-center gap-2.5 cursor-pointer text-xs h-8">
                 <span className="h-2 w-2 rounded-full bg-zinc-400 shrink-0" />
-                <span className={presence === 'offline' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>Ngoại tuyến (Ẩn)</span>
+                <span className={presence === 'offline' ? 'font-bold text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400'}>{t('common.offlineHidden')}</span>
               </DropdownMenuItem>
             </DropdownMenuGroup>
 
@@ -115,26 +117,26 @@ export function NavUser({
               <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href="/profile" className="flex items-center gap-2 w-full">
                   <BadgeCheckIcon className="h-4 w-4" />
-                  <span>Hồ sơ cá nhân</span>
+                  <span>{t('header.profile')}</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href="/settings" className="flex items-center gap-2 w-full">
                   <SettingsIcon className="h-4 w-4" />
-                  <span>Thiết lập hệ thống</span>
+                  <span>{t('common.systemSettings')}</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="cursor-pointer">
                 <Link href="/dashboard" className="flex items-center gap-2 w-full">
                   <BellIcon className="h-4 w-4" />
-                  <span>Thông báo cá nhân</span>
+                  <span>{t('common.personalNotifications')}</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-rose-600 dark:text-rose-400 focus:bg-rose-50 dark:focus:bg-rose-950/20 cursor-pointer">
               <LogOutIcon />
-              Đăng xuất
+              {t('common.signOut')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

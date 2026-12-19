@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { apiDownload } from '@/lib/api-client';
 import { issueAttachmentService, type IssueAttachmentDto } from '@/services/issue';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_ATTACHMENT_EXTENSIONS = [
@@ -24,14 +26,15 @@ export function validateAttachment(file: { name: string; size: number }): string
   const dot = file.name.lastIndexOf('.');
   const ext = dot < 0 ? '' : file.name.slice(dot).toLowerCase();
   if (!ALLOWED_ATTACHMENT_EXTENSIONS.includes(ext)) {
-    return `Định dạng tệp không được hỗ trợ. Chỉ cho phép: ${ALLOWED_ATTACHMENT_EXTENSIONS.join(', ')}`;
+    return tr('projects.unsupportedFileFormatAllowed', { n1: ALLOWED_ATTACHMENT_EXTENSIONS.join(', ') });
   }
-  if (file.size > MAX_ATTACHMENT_BYTES) return 'Kích thước tệp vượt quá giới hạn 10MB.';
-  if (file.size === 0) return 'Tệp tin không được để trống.';
+  if (file.size > MAX_ATTACHMENT_BYTES) return tr('projects.theFileSizeExceeds');
+  if (file.size === 0) return tr('projects.theFileMustNot');
   return null;
 }
 
 export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<IssueAttachmentDto[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -56,7 +59,7 @@ export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
     try {
       setUploading(true);
       await issueAttachmentService.upload(issueId, file);
-      toast.success('Đã tải tệp đính kèm lên.');
+      toast.success(t('projects.attachmentUploaded'));
       load();
     } catch (err) {
       console.error('Không thể tải tệp lên', err);
@@ -77,7 +80,7 @@ export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
   return (
     <div className="space-y-2 pt-4 border-t border-zinc-100 dark:border-zinc-900/60">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">Tệp đính kèm ({items.length})</h4>
+        <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">{t('projects.attachmentsCount', { n: items.length })}</h4>
         <input ref={fileRef} type="file" className="hidden" data-testid="attachment-input" onChange={onPick} />
         <Button
           type="button"
@@ -88,11 +91,11 @@ export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
           className="h-7 rounded-lg text-xs"
         >
           <Paperclip className="mr-1 h-3 w-3" />
-          {uploading ? 'Đang tải...' : 'Đính kèm'}
+          {uploading ? t('common.loading2') : t('projects.attachments')}
         </Button>
       </div>
       {items.length === 0 ? (
-        <p className="text-xxs text-zinc-400 italic">Chưa có tệp đính kèm.</p>
+        <p className="text-xxs text-zinc-400 italic">{t('projects.noAttachmentsYet')}</p>
       ) : (
         <ul className="space-y-1">
           {items.map((a) => (
@@ -109,7 +112,7 @@ export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
               <span className="shrink-0 text-[10px] text-zinc-400">{formatFileSize(a.sizeBytes)}</span>
               <button
                 type="button"
-                aria-label={`Xóa ${a.fileName}`}
+                aria-label={t('projects.delete3', { fileName: a.fileName })}
                 onClick={() => onDelete(a)}
                 className="shrink-0 text-zinc-400 hover:text-red-500"
               >

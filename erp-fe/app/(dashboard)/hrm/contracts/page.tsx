@@ -27,8 +27,10 @@ import {
 import { Plus, AlertTriangle, Send, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { contractService, employeeService, ContractDto } from '@/services/hrm';
+import { useI18n } from '@/lib/i18n';
 
 export default function ContractsPage() {
+  const { t } = useI18n();
   
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'EXPIRING' | 'EXPIRED'>('ALL');
@@ -56,7 +58,7 @@ export default function ContractsPage() {
       const res = await contractService.getContracts();
       setContracts(res || []);
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Không thể tải danh sách hợp đồng.');
+      toast.error(getErrorMessage(error) || t('contracts.couldNotLoadThe'));
     } finally {
       setLoading(false);
     }
@@ -92,24 +94,24 @@ export default function ContractsPage() {
     const fieldErrors: Record<string, string> = {};
 
     if (!selectedUserId) {
-      fieldErrors.selectedUserId = 'Vui lòng chọn nhân viên thụ hưởng.';
+      fieldErrors.selectedUserId = t('contracts.pleaseSelectTheBeneficiary');
     }
 
     if (!contractCode.trim()) {
-      fieldErrors.contractCode = 'Vui lòng nhập số hợp đồng.';
+      fieldErrors.contractCode = t('contracts.pleaseEnterTheContract');
     } else if (!/^[A-Z0-9_/\\-]+$/i.test(contractCode.trim())) {
-      fieldErrors.contractCode = 'Số hợp đồng chỉ được chứa chữ cái, chữ số, gạch chéo (/), gạch ngang (-).';
+      fieldErrors.contractCode = t('contracts.theContractNumberMay');
     }
 
     if (!startDate) {
-      fieldErrors.startDate = 'Vui lòng chọn ngày hiệu lực hợp đồng.';
+      fieldErrors.startDate = t('contracts.pleaseSelectTheContract');
     }
 
     if (contractType !== 'PERMANENT') {
       if (!endDate) {
-        fieldErrors.endDate = 'Vui lòng chọn ngày hết hạn hợp đồng.';
+        fieldErrors.endDate = t('contracts.pleaseSelectTheContract2');
       } else if (startDate && new Date(endDate) <= new Date(startDate)) {
-        fieldErrors.endDate = 'Ngày hết hạn phải sau ngày hiệu lực.';
+        fieldErrors.endDate = t('contracts.theExpiryDateMust');
       } else if (startDate && endDate) {
         const start = new Date(startDate);
         const end = new Date(endDate);
@@ -119,16 +121,16 @@ export default function ContractsPage() {
         if (contractType === 'PROBATION') {
           // Thử việc tối đa 60 ngày cho nhân viên, hoặc 180 ngày cho quản lý theo Điều 25 BLLĐ.
           if (diffDays > 180) {
-            fieldErrors.endDate = 'Thời gian thử việc tối đa không được vượt quá 180 ngày (tối đa 60 ngày cho nhân viên chuyên môn, 180 ngày cho quản lý).';
+            fieldErrors.endDate = t('contracts.theProbationPeriodMust');
           } else if (diffDays < 6) {
-            fieldErrors.endDate = 'Thời gian thử việc tối thiểu phải từ 6 ngày trở lên.';
+            fieldErrors.endDate = t('contracts.theProbationPeriodMust2');
           }
         } else if (contractType === 'FIXED_TERM') {
           // HĐ xác định thời hạn từ 12 đến 36 tháng.
           if (diffDays < 30) {
-            fieldErrors.endDate = 'Hợp đồng xác định thời hạn phải có thời hạn tối thiểu từ 30 ngày trở lên.';
+            fieldErrors.endDate = t('contracts.aFixedTermContract');
           } else if (diffDays > 1096) {
-            fieldErrors.endDate = 'Hợp đồng xác định thời hạn có thời hạn tối đa không quá 36 tháng (3 năm).';
+            fieldErrors.endDate = t('contracts.aFixedTermContract2');
           }
         }
       }
@@ -136,16 +138,16 @@ export default function ContractsPage() {
 
     const basicNum = parseFloat(basicSalary);
     if (isNaN(basicNum)) {
-      fieldErrors.basicSalary = 'Mức lương cơ bản phải là một số.';
+      fieldErrors.basicSalary = t('contracts.theBaseSalaryMust');
     } else if (basicNum < 4960000) {
-      fieldErrors.basicSalary = 'Lương cơ bản không được thấp hơn mức lương tối thiểu vùng I (4.960.000 VND).';
+      fieldErrors.basicSalary = t('contracts.theBaseSalaryMust2');
     }
 
     const allowanceNum = parseFloat(allowance);
     if (isNaN(allowanceNum)) {
-      fieldErrors.allowance = 'Mức phụ cấp phải là một số.';
+      fieldErrors.allowance = t('contracts.theAllowanceMustBe');
     } else if (allowanceNum < 0) {
-      fieldErrors.allowance = 'Mức phụ cấp không được là số âm.';
+      fieldErrors.allowance = t('contracts.theAllowanceMustNot');
     }
 
     setErrors(fieldErrors);
@@ -155,7 +157,7 @@ export default function ContractsPage() {
   const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) {
-      toast.error('Vui lòng kiểm tra và hoàn thiện các điều khoản hợp đồng hợp lệ theo luật lao động.');
+      toast.error(t('contracts.pleaseReviewAndComplete'));
       return;
     }
 
@@ -172,11 +174,11 @@ export default function ContractsPage() {
         endDate: contractType === 'PERMANENT' ? undefined : endDate || undefined,
         basicSalary: isNaN(basicNum) ? 0 : basicNum,
         allowances: JSON.stringify({ mealAllowance: allowanceNum }),
-        insuranceInfo: insurance === 'YES' ? 'Đầy đủ BHXH' : 'Không đóng bảo hiểm',
+        insuranceInfo: insurance === 'YES' ? t('contracts.fullSocialInsurance') : t('contracts.noInsurance'),
         salaryEffectiveDate: startDate,
       });
 
-      toast.success(`Khởi tạo hợp đồng lao động ${contractCode} thành công.`);
+      toast.success(t('contracts.employmentContractCreatedSuccessfully', { contractCode }));
       setOpen(false);
       
       // Reset Form
@@ -190,7 +192,7 @@ export default function ContractsPage() {
       
       fetchContracts();
     } catch (error) {
-      toast.error(getErrorMessage(error) || 'Lỗi ký kết hợp đồng.');
+      toast.error(getErrorMessage(error) || t('contracts.errorSigningTheContract'));
     } finally {
       setIsSubmitting(false);
     }
@@ -199,11 +201,11 @@ export default function ContractsPage() {
   const getContractTypeLabel = (type: ContractDto['contractType']) => {
     switch (type) {
       case 'PERMANENT':
-        return <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-50 dark:bg-purple-950/20 dark:text-purple-400 border-none shadow-none font-semibold">HĐ Không thời hạn</Badge>;
+        return <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-50 dark:bg-purple-950/20 dark:text-purple-400 border-none shadow-none font-semibold">{t('contracts.indefiniteTermContract')}</Badge>;
       case 'FIXED_TERM':
-        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-semibold">HĐ Xác định thời hạn</Badge>;
+        return <Badge className="bg-sky-50 text-sky-700 hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 border-none shadow-none font-semibold">{t('contracts.fixedTermContract')}</Badge>;
       case 'PROBATION':
-        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-semibold">Hợp đồng Thử việc</Badge>;
+        return <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 border-none shadow-none font-semibold">{t('contracts.probationContract')}</Badge>;
     }
   };
 
@@ -212,19 +214,19 @@ export default function ContractsPage() {
       case 'ACTIVE':
         return (
           <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-none hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Đang hiệu lực
+            <CheckCircle2 className="h-3 w-3 text-emerald-500" /> {t('contracts.active')}
           </Badge>
         );
       case 'EXPIRED':
         return (
           <Badge className="bg-zinc-100 text-zinc-600 border border-zinc-200 shadow-none hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <XCircle className="h-3 w-3 text-zinc-400" /> Hết hiệu lực
+            <XCircle className="h-3 w-3 text-zinc-400" /> {t('contracts.expired')}
           </Badge>
         );
       case 'TERMINATED':
         return (
           <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/40 font-semibold flex items-center gap-1 w-fit py-0.5">
-            <XCircle className="h-3 w-3 text-rose-500" /> Đã chấm dứt
+            <XCircle className="h-3 w-3 text-rose-500" /> {t('contracts.terminated')}
           </Badge>
         );
     }
@@ -253,7 +255,7 @@ export default function ContractsPage() {
 
   const columns = [
     {
-      header: 'Số Hợp đồng',
+      header: t('contracts.contractNo'),
       accessorKey: 'contractCode',
       cell: (item: ContractDto) => (
         <div className="flex flex-col space-y-0.5 font-sans">
@@ -263,38 +265,38 @@ export default function ContractsPage() {
       ),
     },
     {
-      header: 'Nhân viên',
+      header: t('demo.hr.employees'),
       accessorKey: 'fullName',
-      cell: (item: ContractDto) => <span className="font-semibold">{item.fullName || 'Chưa cập nhật'}</span>,
+      cell: (item: ContractDto) => <span className="font-semibold">{item.fullName || t('common.notUpdated')}</span>,
     },
     {
-      header: 'Loại Hợp đồng',
+      header: t('contracts.contractType'),
       accessorKey: 'contractType',
       cell: (item: ContractDto) => getContractTypeLabel(item.contractType),
     },
     {
-      header: 'Thời hạn',
+      header: t('contracts.term'),
       accessorKey: 'startDate',
       cell: (item: ContractDto) => (
         <span className="text-zinc-600 dark:text-zinc-400 font-medium">
-          {item.startDate} → {item.endDate || 'Vô thời hạn'}
+          {item.startDate} → {item.endDate || t('contracts.indefinite')}
         </span>
       ),
     },
     {
-      header: 'Lương Cơ bản',
+      header: t('contracts.baseSalary'),
       accessorKey: 'basicSalary',
       cell: (item: ContractDto) => <span className="font-bold">{formatCurrency(item.basicSalary)}</span>,
     },
     {
-      header: 'Trạng thái',
+      header: t('common.status'),
       accessorKey: 'status',
       cell: (item: ContractDto) => (
         <div className="flex flex-col gap-1.5">
           {getStatusBadge(item.status)}
           {isExpiringSoon(item) && (
             <Badge className="bg-amber-50 text-amber-700 border border-amber-200 animate-pulse text-[9px] py-0.5 px-1.5 font-bold flex items-center gap-0.5 w-fit">
-              <AlertTriangle className="h-2.5 w-2.5" /> Sắp hết hạn (30 ngày)
+              <AlertTriangle className="h-2.5 w-2.5" /> {t('contracts.expiringSoon30Days')}
             </Badge>
           )}
         </div>
@@ -309,9 +311,9 @@ export default function ContractsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Hợp đồng & Lương</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('nav.contracts')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Khởi tạo, lưu trữ và theo dõi các hợp đồng lao động chính thức, phụ cấp bảo hiểm và quỹ lương nhân sự.
+            {t('contracts.createStoreAndTrack')}
           </p>
         </div>
 
@@ -319,16 +321,16 @@ export default function ContractsPage() {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase">
-              <Plus className="h-4 w-4" /> Ký hợp đồng mới
+              <Plus className="h-4 w-4" /> {t('contracts.signNewContract')}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl rounded-2xl border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0 max-h-[90vh] overflow-y-auto">
             <form onSubmit={handleCreateContract}>
               <div className="p-6 pb-4 border-b border-zinc-100 dark:border-zinc-900/60">
                 <DialogHeader>
-                  <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Khởi tạo Hợp đồng mới</DialogTitle>
+                  <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('contracts.createNewContract')}</DialogTitle>
                   <DialogDescription className="text-xxs text-zinc-400">
-                    Cấu hình các điều khoản lao động, thời hạn hiệu lực, mức lương cơ bản và các chế độ bảo hiểm xã hội (BHXH).
+                    {t('contracts.configureLaborTermsEffective')}
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -338,19 +340,19 @@ export default function ContractsPage() {
                 {/* Phân hệ 1: Thông tin nhân sự */}
                 <div className="space-y-3">
                   <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-                    1. Thông tin Pháp lý & Nhân sự
+                    {t('contracts.1LegalPersonnelInformation')}
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="empName" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Nhân viên thụ hưởng <span className="text-rose-500">*</span>
+                        {t('contracts.beneficiaryEmployee')} <span className="text-rose-500">*</span>
                       </Label>
                       <Select value={selectedUserId} onValueChange={(val) => {
                         setSelectedUserId(val);
                         if (errors.selectedUserId) setErrors(prev => { const copy = { ...prev }; delete copy.selectedUserId; return copy; });
                       }}>
                         <SelectTrigger id="empName" disabled={isSubmitting} className={`w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs ${errors.selectedUserId ? 'border-rose-500 focus:ring-rose-500/20' : ''}`}>
-                          <SelectValue placeholder="Chọn nhân viên..." />
+                          <SelectValue placeholder={t('common.selectEmployee')} />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
                           {employeesList.map((emp) => (
@@ -364,11 +366,11 @@ export default function ContractsPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="code" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Số hợp đồng <span className="text-rose-500">*</span>
+                        {t('contracts.contractNumber')} <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="code"
-                        placeholder="Ví dụ: HDLD/2026/0123"
+                        placeholder={t('contracts.eGHdld2026')}
                         value={contractCode}
                         disabled={isSubmitting}
                         onChange={(e) => {
@@ -387,11 +389,11 @@ export default function ContractsPage() {
                 {/* Phân hệ 2: Thời hạn hiệu lực */}
                 <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                   <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-                    2. Thời hạn Hiệu lực & Bảo hiểm
+                    {t('contracts.2EffectivePeriodInsurance')}
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="conType" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại Hợp đồng</Label>
+                      <Label htmlFor="conType" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('contracts.contractType')}</Label>
                       <Select
                         value={contractType}
                         onValueChange={(val) => {
@@ -403,27 +405,27 @@ export default function ContractsPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
-                          <SelectItem value="PROBATION">Thử việc (Tối đa 2 tháng)</SelectItem>
-                          <SelectItem value="FIXED_TERM">Xác định thời hạn (1-3 năm)</SelectItem>
-                          <SelectItem value="PERMANENT">Không xác định thời hạn</SelectItem>
+                          <SelectItem value="PROBATION">{t('contracts.probationUpTo2')}</SelectItem>
+                          <SelectItem value="FIXED_TERM">{t('contracts.fixedTerm13')}</SelectItem>
+                          <SelectItem value="PERMANENT">{t('contracts.indefiniteTerm')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="cInsurance" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Đóng bảo hiểm xã hội (BHXH)</Label>
+                      <Label htmlFor="cInsurance" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('contracts.socialInsuranceSiContributions')}</Label>
                       <Select value={insurance} onValueChange={setInsurance}>
                         <SelectTrigger id="cInsurance" disabled={isSubmitting} className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs z-[100]">
-                          <SelectItem value="YES">Có đóng bảo hiểm đầy đủ (10.5% NLĐ + 21.5% NSDLĐ)</SelectItem>
-                          <SelectItem value="NO">Không tham gia (Hợp đồng cộng tác/thử việc)</SelectItem>
+                          <SelectItem value="YES">{t('contracts.fullInsuranceContributions10')}</SelectItem>
+                          <SelectItem value="NO">{t('contracts.notEnrolledCollaborationProbation')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="cStart" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Ngày hiệu lực <span className="text-rose-500">*</span>
+                        {t('common.effectiveDate')} <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="cStart"
@@ -443,7 +445,7 @@ export default function ContractsPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="cEnd" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Ngày hết hạn {contractType !== 'PERMANENT' && <span className="text-rose-500">*</span>}
+                        {t('contracts.expiryDate')} {contractType !== 'PERMANENT' && <span className="text-rose-500">*</span>}
                       </Label>
                       <Input
                         id="cEnd"
@@ -466,12 +468,12 @@ export default function ContractsPage() {
                 {/* Phân hệ 3: Chế độ Lương & Phụ cấp */}
                 <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
                   <h4 className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">
-                    3. Chế độ Lương & Phụ cấp
+                    {t('contracts.3SalaryAllowances')}
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="cBasic" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Lương cơ bản (VND) <span className="text-rose-500">*</span>
+                        {t('contracts.baseSalaryVnd')} <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="cBasic"
@@ -487,10 +489,10 @@ export default function ContractsPage() {
                       {errors.basicSalary && (
                         <p className="text-[10px] text-rose-500 font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">{errors.basicSalary}</p>
                       )}
-                      <p className="text-[9px] text-zinc-400">Tối thiểu: 4.960.000 VND (Mức tối thiểu Vùng I). Mức trần đóng BHXH tối đa: 46.800.000 VND.</p>
+                      <p className="text-[9px] text-zinc-400">{t('contracts.minimum4960000')}</p>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="cAllow" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Phụ cấp bảo hiểm (VND)</Label>
+                      <Label htmlFor="cAllow" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('contracts.insuranceAllowanceVnd')}</Label>
                       <Input
                         id="cAllow"
                         type="number"
@@ -519,14 +521,14 @@ export default function ContractsPage() {
                   onClick={() => setOpen(false)}
                   className="rounded-xl px-4 text-xs font-semibold"
                 >
-                  Hủy bỏ
+                  {t('common.cancel2')}
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
                   className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-1.5 px-6 text-xs"
                 >
-                  <Send className="h-3.5 w-3.5" /> {isSubmitting ? 'Đang lưu trữ...' : 'Ký kết & Lưu trữ hợp đồng'}
+                  <Send className="h-3.5 w-3.5" /> {isSubmitting ? t('contracts.saving') : t('contracts.signStoreContract')}
                 </Button>
               </div>
             </form>
@@ -539,9 +541,9 @@ export default function ContractsPage() {
         <div className="flex gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4 dark:bg-amber-950/20 dark:border-amber-900/50 animate-in fade-in">
           <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
           <div className="space-y-1">
-            <h4 className="text-xs font-bold text-amber-800 dark:text-amber-400">Cảnh báo hết hạn hợp đồng!</h4>
+            <h4 className="text-xs font-bold text-amber-800 dark:text-amber-400">{t('contracts.contractExpiryWarning')}</h4>
             <p className="text-xxs text-amber-700 dark:text-amber-500 leading-normal">
-              Có <strong className="font-extrabold">{expiringCount} hợp đồng lao động</strong> sắp hết hạn trong vòng 30 ngày tới. Vui lòng kiểm tra danh sách hợp đồng &ldquo;Sắp hết hạn&rdquo; để kịp thời làm thủ tục gia hạn hoặc đàm phán lại.
+              {t('contracts.thereAre')} <strong className="font-extrabold">{t('contracts.employmentContractsCount', { n: expiringCount })}</strong> {t('contracts.expiringWithinTheNext')}
             </p>
           </div>
         </div>
@@ -557,7 +559,7 @@ export default function ContractsPage() {
               : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
           }`}
         >
-          Tất cả hợp đồng
+          {t('contracts.allContracts')}
         </button>
         <button
           onClick={() => setActiveTab('ACTIVE')}
@@ -567,7 +569,7 @@ export default function ContractsPage() {
               : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
           }`}
         >
-          Đang hiệu lực
+          {t('contracts.active')}
         </button>
         <button
           onClick={() => setActiveTab('EXPIRING')}
@@ -577,7 +579,7 @@ export default function ContractsPage() {
               : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
           }`}
         >
-          Sắp hết hạn (30 ngày)
+          {t('contracts.expiringSoon30Days')}
           {expiringCount > 0 && (
             <span className="absolute top-1 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[8px] font-extrabold text-white">
               {expiringCount}
@@ -592,24 +594,24 @@ export default function ContractsPage() {
               : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
           }`}
         >
-          Đã hết hạn
+          {t('contracts.expired2')}
         </button>
       </div>
 
       {/* Contracts table */}
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader>
-          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Danh sách Hợp đồng Lao động</CardTitle>
-          <CardDescription className="text-xxs text-zinc-400">Xem và lọc tất cả hồ sơ hợp đồng lao động đang được ký kết trên hệ thống.</CardDescription>
+          <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('contracts.employmentContractList')}</CardTitle>
+          <CardDescription className="text-xxs text-zinc-400">{t('contracts.viewAndFilterAll')}</CardDescription>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
             data={filteredContracts}
             searchKey="fullName"
-            searchPlaceholder="Tìm theo tên nhân sự..."
+            searchPlaceholder={t('contracts.searchByEmployeeName')}
             pageSize={10}
-            itemName="hợp đồng"
+            itemName={t('contracts.contracts')}
           />
         </CardContent>
       </Card>

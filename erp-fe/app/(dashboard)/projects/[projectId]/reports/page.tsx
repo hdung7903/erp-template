@@ -11,6 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { projectService, type ProjectDto } from '@/services/project';
 import { reportService, type CumulativeFlowDto, type CycleStats, type CycleTimeDto } from '@/services/report';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
 // Done at the bottom of the stack so the growing "done" band reads as throughput.
 const STACK_ORDER = ['DONE', 'IN_REVIEW', 'IN_PROGRESS', 'TODO', 'BACKLOG'];
@@ -21,17 +24,20 @@ const COLOR: Record<string, string> = {
   TODO: '#f59e0b',
   BACKLOG: '#a1a1aa',
 };
-const LABEL: Record<string, string> = {
-  DONE: 'Hoàn thành',
-  IN_REVIEW: 'Review',
-  IN_PROGRESS: 'Đang làm',
-  TODO: 'Cần làm',
-  BACKLOG: 'Backlog',
-};
+const LABEL: Record<string, string> = lazyLabels(
+  {
+    DONE: 'label.status.DONE',
+    IN_REVIEW: 'label.report.review',
+    IN_PROGRESS: 'label.status.IN_PROGRESS',
+    TODO: 'label.status.TODO',
+  },
+  { BACKLOG: 'Backlog' },
+);
 
-const d = (v?: number | null) => (v == null ? '—' : `${v.toLocaleString('vi-VN')} ngày`);
+const d = (v?: number | null) => (v == null ? '—' : tr('projects.days', { n1: v.toLocaleString('vi-VN') }));
 
 function StatsCard({ title, description, stats }: { title: string; description: string; stats: CycleStats }) {
+  const { t: tl } = useI18n();
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -40,7 +46,7 @@ function StatsCard({ title, description, stats }: { title: string; description: 
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-3 gap-2 text-center">
-          {([['Trung bình', stats.average], ['Trung vị', stats.median], ['P85', stats.p85]] as const).map(([k, v]) => (
+          {([[tl('projects.average'), stats.average], [tl('projects.median'), stats.median], ['P85', stats.p85]] as const).map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-zinc-500">{k}</dt>
               <dd className="text-lg font-semibold">{d(v)}</dd>
@@ -53,6 +59,7 @@ function StatsCard({ title, description, stats }: { title: string; description: 
 }
 
 export default function ReportsPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { t: tl } = useI18n();
   const { projectId: projectKey } = use(params);
   const [project, setProject] = useState<ProjectDto | null>(null);
   const [cfd, setCfd] = useState<CumulativeFlowDto | null>(null);
@@ -90,8 +97,8 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
     <div className="p-6 space-y-6 max-w-5xl">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Báo cáo luồng công việc · {project?.projectKey}</h1>
-          <p className="text-sm text-zinc-500">Cumulative flow, cycle time và throughput tính từ lịch sử chuyển trạng thái.</p>
+          <h1 className="text-2xl font-bold">{tl('projects.flowReportTitle', { key: project?.projectKey ?? '' })}</h1>
+          <p className="text-sm text-zinc-500">{tl('projects.cumulativeFlowCycleTime')}</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/projects/${projectKey}/board`}><Button variant="outline" size="sm">Board</Button></Link>
@@ -101,9 +108,9 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
 
       <Card>
         <CardHeader>
-          <CardTitle>Cumulative Flow (30 ngày)</CardTitle>
+          <CardTitle>{tl('projects.cumulativeFlow30Days')}</CardTitle>
           <CardDescription>
-            Bề rộng mỗi dải là số issue ở trạng thái đó. Dải &ldquo;Đang làm&rdquo; phình ra nghĩa là WIP đang tăng (nút thắt).
+            {tl('projects.theWidthOfEach')}
           </CardDescription>
         </CardHeader>
         <CardContent className="h-80">
@@ -125,14 +132,14 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
       {cycle && (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <StatsCard title="Cycle time" description="Từ lúc bắt đầu làm đến Done" stats={cycle.cycleTime} />
-            <StatsCard title="Lead time" description="Từ lúc tạo issue đến Done" stats={cycle.leadTime} />
+            <StatsCard title="Cycle time" description={tl('projects.fromStartOfWork')} stats={cycle.cycleTime} />
+            <StatsCard title="Lead time" description={tl('projects.fromIssueCreationTo')} stats={cycle.leadTime} />
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>Throughput theo tuần</CardTitle>
-              <CardDescription>{cycle.completedCount} issue hoàn thành trong {cycle.days} ngày qua.</CardDescription>
+              <CardTitle>{tl('projects.throughputPerWeek')}</CardTitle>
+              <CardDescription>{tl('projects.issuesCompletedRecent', { count: cycle.completedCount, days: cycle.days })}</CardDescription>
             </CardHeader>
             <CardContent className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -140,7 +147,7 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
                   <XAxis dataKey="week" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => [v as number, 'Hoàn thành']} />
+                  <Tooltip formatter={(v) => [v as number, tl('projects.done')]} />
                   <Bar dataKey="completed" fill="#10b981" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -148,19 +155,19 @@ export default function ReportsPage({ params }: { params: Promise<{ projectId: s
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Issue hoàn thành gần đây</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{tl('projects.recentlyCompletedIssues')}</CardTitle></CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Issue</TableHead><TableHead>Tiêu đề</TableHead>
-                    <TableHead className="text-right">Chu kỳ (cycle)</TableHead><TableHead className="text-right">Lead time</TableHead>
-                    <TableHead>Xong lúc</TableHead>
+                    <TableHead>Issue</TableHead><TableHead>{tl('common.title')}</TableHead>
+                    <TableHead className="text-right">{tl('projects.cycle')}</TableHead><TableHead className="text-right">Lead time</TableHead>
+                    <TableHead>{tl('projects.completedAt')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {cycle.items.length === 0 && (
-                    <TableRow><TableCell colSpan={5} className="text-center text-zinc-500">Chưa có issue nào hoàn thành.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center text-zinc-500">{tl('projects.noIssuesCompletedYet')}</TableCell></TableRow>
                   )}
                   {cycle.items.slice(0, 15).map((i) => (
                     <TableRow key={i.issueKey}>

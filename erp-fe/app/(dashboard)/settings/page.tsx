@@ -7,8 +7,10 @@ import { Server, Shield, User } from 'lucide-react';
 import { SystemSettingsTab } from '@/features/settings/system-settings-tab';
 import { RolesSettingsTab } from '@/features/settings/roles-settings-tab';
 import { PersonalSettingsTab } from '@/features/settings/personal-settings-tab';
+import { useI18n } from '@/lib/i18n';
 
 export default function SettingsPage() {
+  const { t } = useI18n();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
@@ -29,9 +31,9 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Thiết lập</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('settings.settings')}</h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Tùy biến trải nghiệm cá nhân của bạn hoặc cấu hình các tham số vận hành, vai trò của hệ thống doanh nghiệp.
+            {t('settings.customizeYourPersonalExperience')}
           </p>
         </div>
       </div>
@@ -47,7 +49,7 @@ export default function SettingsPage() {
                 : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
             }`}
           >
-            <Server className="h-4 w-4" /> Thiết lập hệ thống
+            <Server className="h-4 w-4" /> {t('common.systemSettings')}
           </button>
         )}
         {isAdmin && (
@@ -59,7 +61,7 @@ export default function SettingsPage() {
                 : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
             }`}
           >
-            <Shield className="h-4 w-4" /> Vai trò & Phân quyền
+            <Shield className="h-4 w-4" /> {t('nav.roles')}
           </button>
         )}
         <button
@@ -70,7 +72,7 @@ export default function SettingsPage() {
               : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
           }`}
         >
-          <User className="h-4 w-4" /> Tùy chọn cá nhân
+          <User className="h-4 w-4" /> {t('settings.personalPreferences')}
         </button>
       </div>
 
