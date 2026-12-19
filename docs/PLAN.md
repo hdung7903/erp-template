@@ -75,7 +75,7 @@
 ### Phase 6 — portfolio
 - [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
 - [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Nút đăng nhập nhanh theo vai trò đã có ở trang login; job `DemoResetJob` đặt lại mật khẩu/trạng thái 4 tài khoản demo mỗi đêm (dữ liệu nghiệp vụ giữ nguyên).
-- [~] Sơ đồ kiến trúc, ERD và 7 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
+- [~] Sơ đồ kiến trúc, ERD và 8 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
 - [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Còn: Testcontainers (cần Docker; CI hiện đã dùng Postgres/Redis service thật) và Spring Modulith.
 
 ## 3b. Đề xuất cải thiện (Phase 7)

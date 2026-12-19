@@ -76,7 +76,7 @@ erp-template/
 
 ## Tech stack
 
-**Backend:** Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Redis · WebSocket · Spring Mail + Thymeleaf · Actuator/Prometheus · springdoc-openapi · JUnit 5 + Mockito
+**Backend:** Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Redis · WebSocket · Spring Mail + Thymeleaf · Actuator (health/info public; other endpoints admin-only; Prometheus off by default) · springdoc-openapi · JUnit 5 + Mockito
 
 **Frontend:** Next.js 16 · React 19 · TypeScript · Redux Toolkit · Tailwind CSS v4 · shadcn/ui · Recharts · Zod · Vitest
 
