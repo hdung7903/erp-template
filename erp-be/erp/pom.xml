@@ -177,7 +177,7 @@
                         <goals><goal>report</goal></goals>
                     </execution>
                     <execution>
-                        <!-- Regression guard: measured line coverage is ~48%; keep the floor just below it and raise over time -->
+                        <!-- Regression guard: measured line coverage is ~62.9%; keep the floor just below it and raise over time -->
                         <id>check</id>
                         <phase>verify</phase>
                         <goals><goal>check</goal></goals>
@@ -189,7 +189,7 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.45</minimum>
+                                            <minimum>0.62</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

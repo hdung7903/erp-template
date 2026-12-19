@@ -28,10 +28,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final int maxRequests;
     private final long windowMillis;
+    private final ClientIpResolver clientIpResolver;
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
 
     public AuthRateLimitFilter(@Value("${app.rate-limit.auth.max-requests:10}") int maxRequests,
-                               @Value("${app.rate-limit.auth.window-seconds:60}") long windowSeconds) {
+                               @Value("${app.rate-limit.auth.window-seconds:60}") long windowSeconds,
+                               ClientIpResolver clientIpResolver) {
+        this.clientIpResolver = clientIpResolver;
         this.maxRequests = maxRequests;
         this.windowMillis = windowSeconds * 1000;
     }
@@ -45,7 +48,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         long now = System.currentTimeMillis();
-        long retryAfterMs = tryAcquire(request.getRequestURI() + '|' + clientIp(request), now);
+        long retryAfterMs = tryAcquire(request.getRequestURI() + '|' + clientIpResolver.resolve(request), now);
         if (retryAfterMs > 0) {
             response.setStatus(429);
             response.setHeader("Retry-After", String.valueOf((retryAfterMs + 999) / 1000));
@@ -73,15 +76,5 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             });
         }
         return 0;
-    }
-
-    /** Behind the reverse proxy the real client is the last hop it appended; clients can forge earlier entries. */
-    private static String clientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            String[] parts = xff.split(",");
-            return parts[parts.length - 1].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

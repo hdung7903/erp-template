@@ -3,6 +3,7 @@ package com.hdung7903.erp.modules.hrm.controller;
 import com.hdung7903.erp.modules.hrm.dto.PunchTimeRequest;
 import com.hdung7903.erp.modules.hrm.dto.TimekeepingDto;
 import com.hdung7903.erp.modules.hrm.service.TimekeepingService;
+import com.hdung7903.erp.shared.security.ClientIpResolver;
 import com.hdung7903.erp.shared.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -23,6 +24,7 @@ import java.util.List;
 public class TimekeepingController {
 
     private final TimekeepingService timekeepingService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/punch")
     public ResponseEntity<TimekeepingDto> punchTime(
@@ -30,7 +32,7 @@ public class TimekeepingController {
             @Valid @RequestBody PunchTimeRequest request,
             HttpServletRequest httpServletRequest
     ) {
-        String clientIp = getClientIp(httpServletRequest);
+        String clientIp = clientIpResolver.resolve(httpServletRequest);
         TimekeepingDto dto = timekeepingService.punchTime(userDetails.getUser().getId(), request, clientIp);
         return ResponseEntity.ok(dto);
     }
@@ -43,14 +45,5 @@ public class TimekeepingController {
     ) {
         List<TimekeepingDto> logs = timekeepingService.getMyHistory(userDetails.getUser().getId(), startDate, endDate);
         return ResponseEntity.ok(logs);
-    }
-
-    /**
-     * Client IP as resolved by the servlet container. Forwarded headers are only honoured from
-     * trusted reverse proxies (server.forward-headers-strategy=native), so users cannot spoof
-     * an office IP by sending their own X-Forwarded-For header.
-     */
-    private String getClientIp(HttpServletRequest request) {
-        return request.getRemoteAddr();
     }
 }
