@@ -119,7 +119,7 @@
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
-- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo thả board (hiện test chuyển cột bằng nút). Đã có: board, log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
+- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog, kéo thả thẻ giữa các cột board (`board-dnd.spec.ts`, HTML5 DnD thật, tự tạo + xoá issue, kiểm tra trạng thái sau reload), trang `/status` (`status.spec.ts`). Đã có: board (chuyển cột bằng nút), log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
 - [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
 - [x] Testcontainers cho integration test chạy được ở máy local (`TestcontainersInitializer`; CI cũng dùng).
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (đã chạy xanh trên GitHub Actions từ PR #34).
