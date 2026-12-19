@@ -64,6 +64,20 @@ public class SecurityConfig {
         return source;
     }
 
+    /** Dedicated management port (empty = actuator shares the main port). Never published by compose. */
+    @Value("${management.server.port:#{null}}")
+    private Integer managementPort;
+
+    /**
+     * Actuator requests that arrive on the separate, internal-only management port (monitoring
+     * profile). Matches on the connector's local port, so nothing on the main port can match it.
+     */
+    private boolean isInternalManagementRequest(jakarta.servlet.http.HttpServletRequest request) {
+        return managementPort != null && managementPort > 0
+                && request.getLocalPort() == managementPort
+                && request.getRequestURI().startsWith("/api/v1/actuator/");
+    }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -90,6 +104,8 @@ public class SecurityConfig {
                     // WebSocket handshake authenticates via the ?token= access token in the handler
                     .requestMatchers("/api/v1/ws/**").permitAll()
                     .requestMatchers("/api/v1/actuator/health", "/api/v1/actuator/health/**", "/api/v1/actuator/info").permitAll()
+                    .requestMatchers((org.springframework.security.web.util.matcher.RequestMatcher)
+                            this::isInternalManagementRequest).permitAll()
                     .requestMatchers("/api/v1/actuator/**").hasRole("ADMIN")
                     .requestMatchers("/api/v1/v3/api-docs/**", "/api/v1/swagger-ui/**", "/api/v1/swagger-ui.html").permitAll()
                     .requestMatchers("/error").permitAll()

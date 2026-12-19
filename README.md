@@ -140,6 +140,16 @@ docker compose --profile backup up -d db-backup   # pg_dump mỗi ngày, giữ 7
 
 Hướng dẫn restore và cấu hình tương đương trên Coolify: [docs/ops/coolify.md](docs/ops/coolify.md).
 
+## Vận hành: giám sát (tùy chọn)
+
+```bash
+# .env: MANAGEMENT_SERVER_PORT=8081 và MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,info,prometheus
+docker compose --profile monitoring up -d --build backend prometheus grafana
+# Grafana: http://localhost:3001 (dashboard "ERP Backend"), Prometheus: http://localhost:9090 (chỉ bind 127.0.0.1)
+```
+
+Mặc định không bật gì. Prometheus scrape qua cổng management nội bộ (không publish), cổng chính vẫn yêu cầu ADMIN. Chi tiết: [docs/ops/monitoring.md](docs/ops/monitoring.md).
+
 ## Testing
 
 ```bash
