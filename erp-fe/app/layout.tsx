@@ -7,6 +7,7 @@ import { QueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { I18nProvider } from "@/lib/i18n";
 import { ApiStatusIndicator } from "@/components/api-status-indicator";
 
 const inter = Inter({
@@ -44,6 +45,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <I18nProvider>
           <ErrorBoundary>
             <StoreProvider>
               <QueryProvider>
@@ -60,6 +62,7 @@ export default function RootLayout({
               </QueryProvider>
             </StoreProvider>
           </ErrorBoundary>
+          </I18nProvider>
         </ThemeProvider>
       </body>
     </html>
