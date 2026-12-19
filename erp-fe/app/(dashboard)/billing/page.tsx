@@ -1,7 +1,8 @@
 'use client';
 
 import { AccessDenied } from '@/components/shared/access-denied';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { AlertTriangle, Download, Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
@@ -42,14 +43,29 @@ const STATUS_LABEL: Record<string, string> = lazyLabels({
   PAID: 'label.billing.status.PAID',
 });
 
-function Profitability({ version }: { version: number }) {
-  const { t: tl } = useI18n();
-  const [rows, setRows] = useState<ProfitabilityDto[] | null>(null);
-  useEffect(() => {
-    billingService.getProfitability().then(setRows).catch(() => setRows([]));
-  }, [version]);
+const BILLING_KEYS = {
+  profitability: ['billing', 'profitability'],
+  rates: ['billing', 'exchange-rates'],
+  clients: ['billing', 'clients'],
+  contracts: ['billing', 'contracts'],
+  projects: ['billing', 'projects'],
+} as const;
 
-  if (!rows) return <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>;
+/** Any billing write can change every tab (profitability sums contracts, rates and clients). */
+function useInvalidateBilling() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ['billing'] });
+}
+
+function Profitability() {
+  const { t: tl } = useI18n();
+  const { data, isPending } = useQuery({
+    queryKey: BILLING_KEYS.profitability,
+    queryFn: () => billingService.getProfitability(),
+  });
+  const rows: ProfitabilityDto[] = data ?? [];
+
+  if (isPending) return <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>;
   const totals = summarizeProfitability(rows);
   return (
     <div className="space-y-4">
@@ -121,26 +137,33 @@ function Profitability({ version }: { version: number }) {
   );
 }
 
-function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+function Rates({ canManage }: { canManage: boolean }) {
   const { t: tl } = useI18n();
-  const [rates, setRates] = useState<ExchangeRateDto[]>([]);
+  const invalidate = useInvalidateBilling();
   const [form, setForm] = useState({ currency: 'USD', rateDate: format(new Date(), 'yyyy-MM-dd'), rate: '' });
-  const load = useCallback(() => { billingService.getExchangeRates().then(setRates).catch(() => setRates([])); }, []);
-  useEffect(() => { load(); }, [load]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await billingService.createExchangeRate({ currency: form.currency, rateDate: form.rateDate, rateToVnd: Number(form.rate) });
-      setForm({ ...form, rate: '' });
+  const { data: rates = [] as ExchangeRateDto[] } = useQuery({
+    queryKey: BILLING_KEYS.rates,
+    queryFn: () => billingService.getExchangeRates(),
+  });
+  // apiFetch already toasts failures, so the mutations swallow the rejection.
+  const create = useMutation({
+    mutationFn: () => billingService.createExchangeRate({ currency: form.currency, rateDate: form.rateDate, rateToVnd: Number(form.rate) }),
+    onSuccess: () => {
+      setForm((f) => ({ ...f, rate: '' }));
       toast.success(tl('billing.exchangeRateAdded'));
-      load();
-      onChanged();
-    } catch { /* apiFetch toasts */ }
+      return invalidate();
+    },
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => billingService.deleteExchangeRate(id),
+    onSuccess: invalidate,
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    create.mutate();
   };
-  const remove = async (id: string) => {
-    try { await billingService.deleteExchangeRate(id); load(); onChanged(); } catch { /* toasted */ }
-  };
+  const remove = (id: string) => del.mutate(id);
 
   return (
     <div className="space-y-4">
@@ -194,32 +217,38 @@ function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => 
   );
 }
 
-function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+function Clients({ canManage }: { canManage: boolean }) {
   const { t: tl } = useI18n();
-  const [clients, setClients] = useState<ClientDto[]>([]);
+  const invalidate = useInvalidateBilling();
   const [form, setForm] = useState({ name: '', contactPerson: '', email: '', phone: '', taxCode: '' });
-  const load = useCallback(() => { billingService.getClients().then(setClients).catch(() => setClients([])); }, []);
-  useEffect(() => { load(); }, [load]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await billingService.createClient({
-        name: form.name,
-        contactPerson: form.contactPerson || undefined,
-        email: form.email || undefined,
-        phone: form.phone || undefined,
-        taxCode: form.taxCode || undefined,
-      });
+  const { data: clients = [] as ClientDto[] } = useQuery({
+    queryKey: BILLING_KEYS.clients,
+    queryFn: () => billingService.getClients(),
+  });
+  const create = useMutation({
+    mutationFn: () => billingService.createClient({
+      name: form.name,
+      contactPerson: form.contactPerson || undefined,
+      email: form.email || undefined,
+      phone: form.phone || undefined,
+      taxCode: form.taxCode || undefined,
+    }),
+    onSuccess: () => {
       setForm({ name: '', contactPerson: '', email: '', phone: '', taxCode: '' });
       toast.success(tl('billing.clientAdded'));
-      load();
-      onChanged();
-    } catch { /* apiFetch toasts */ }
+      return invalidate();
+    },
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => billingService.deleteClient(id),
+    onSuccess: invalidate,
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    create.mutate();
   };
-  const remove = async (id: string) => {
-    try { await billingService.deleteClient(id); load(); onChanged(); } catch { /* toasted */ }
-  };
+  const remove = (id: string) => del.mutate(id);
 
   return (
     <div className="space-y-4">
@@ -273,23 +302,31 @@ function Clients({ canManage, onChanged }: { canManage: boolean; onChanged: () =
   );
 }
 
-function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+function Contracts({ canManage }: { canManage: boolean }) {
   const { t: tl } = useI18n();
-  const [contracts, setContracts] = useState<ContractDto[]>([]);
-  const [clients, setClients] = useState<ClientDto[]>([]);
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const invalidate = useInvalidateBilling();
   const [form, setForm] = useState({ clientId: '', projectId: '', name: '', type: 'FIXED_PRICE', value: '', currency: 'VND' });
   const [ms, setMs] = useState<Record<string, { name: string; amount: string }>>({});
 
-  const load = useCallback(() => { billingService.getContracts().then(setContracts).catch(() => setContracts([])); }, []);
-  useEffect(() => {
-    load();
-    billingService.getClients().then(setClients).catch(() => {});
-    projectService.getProjects(0, 100).then((p) => setProjects(p.content)).catch(() => {});
-  }, [load]);
+  const { data: contracts = [] as ContractDto[] } = useQuery({
+    queryKey: BILLING_KEYS.contracts,
+    queryFn: () => billingService.getContracts(),
+  });
+  const { data: clients = [] as ClientDto[] } = useQuery({
+    queryKey: BILLING_KEYS.clients,
+    queryFn: () => billingService.getClients(),
+  });
+  const { data: projects = [] as ProjectDto[] } = useQuery({
+    queryKey: BILLING_KEYS.projects,
+    queryFn: async () => (await projectService.getProjects(0, 100)).content,
+  });
 
-  const refresh = () => { load(); onChanged(); };
-  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch { /* toasted */ } };
+  // Every contract/milestone write runs through here: toasted by apiFetch on failure, refetch on success.
+  const write = useMutation({
+    mutationFn: (fn: () => Promise<unknown>) => fn(),
+    onSuccess: invalidate,
+  });
+  const guard = (fn: () => Promise<unknown>) => write.mutateAsync(fn).catch(() => undefined);
 
   const create = (e: React.FormEvent) => {
     e.preventDefault();
@@ -412,8 +449,6 @@ export default function BillingPage() {
   const { t: tl } = useI18n();
   const { hasPermission } = useAuth();
   const canManage = hasPermission('BILLING_MANAGE');
-  const [version, setVersion] = useState(0);
-  const bump = () => setVersion((v) => v + 1);
 
   if (!hasPermission('BILLING_VIEW')) return <AccessDenied what={tl('billing.clientsAndRevenue')} />;
 
@@ -430,10 +465,10 @@ export default function BillingPage() {
           <TabsTrigger value="clients">{tl('billing.client')}</TabsTrigger>
           <TabsTrigger value="rates">{tl('billing.exchangeRates')}</TabsTrigger>
         </TabsList>
-        <TabsContent value="profit" className="mt-4"><Profitability version={version} /></TabsContent>
-        <TabsContent value="contracts" className="mt-4"><Contracts canManage={canManage} onChanged={bump} /></TabsContent>
-        <TabsContent value="clients" className="mt-4"><Clients canManage={canManage} onChanged={bump} /></TabsContent>
-        <TabsContent value="rates" className="mt-4"><Rates canManage={canManage} onChanged={bump} /></TabsContent>
+        <TabsContent value="profit" className="mt-4"><Profitability /></TabsContent>
+        <TabsContent value="contracts" className="mt-4"><Contracts canManage={canManage} /></TabsContent>
+        <TabsContent value="clients" className="mt-4"><Clients canManage={canManage} /></TabsContent>
+        <TabsContent value="rates" className="mt-4"><Rates canManage={canManage} /></TabsContent>
       </Tabs>
     </div>
   );

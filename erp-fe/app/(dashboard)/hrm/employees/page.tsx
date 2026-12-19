@@ -1,8 +1,8 @@
 'use client';
 
 import { getErrorMessage } from '@/lib/errors';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,42 +49,28 @@ export default function EmployeesPage() {
     currentStatus: 'ACTIVE' | 'INACTIVE';
   } | null>(null);
 
-  // Backend state
-  const [employees, setEmployees] = useState<EmployeeDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [totalElements, setTotalElements] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const fetchEmployees = async () => {
-    try {
-      setLoading(true);
-      const deptVal = deptFilter === 'ALL' ? undefined : deptFilter;
-      const levelVal = levelFilter === 'ALL' ? undefined : levelFilter;
-      
-      const res = await employeeService.getEmployees(
+  // Backend state. apiFetch already toasts load failures; a failed load shows the empty state.
+  const queryClient = useQueryClient();
+  const { data: page, isFetching: loading } = useQuery({
+    queryKey: ['hrm', 'employees', { search, deptFilter, levelFilter, currentPage, itemsPerPage }],
+    queryFn: () =>
+      employeeService.getEmployees(
         search || undefined,
-        deptVal,
-        levelVal,
+        deptFilter === 'ALL' ? undefined : deptFilter,
+        levelFilter === 'ALL' ? undefined : levelFilter,
         currentPage - 1,
-        itemsPerPage
-      );
-      
-      setEmployees(res.content || []);
-      setTotalElements(res.totalElements || 0);
-    } catch (error) {
-      // Error toast is already shown by api-client
-      console.error('Failed to fetch employees:', error);
-      setEmployees([]);
-      setTotalElements(0);
-    } finally {
-      setLoading(false);
-    }
-  };
+        itemsPerPage,
+      ),
+  });
+  const employees: EmployeeDto[] = page?.content ?? [];
+  const totalElements = page?.totalElements ?? 0;
+  const refreshEmployees = () => queryClient.invalidateQueries({ queryKey: ['hrm', 'employees'] });
 
-  useAsyncEffect(() => {
-    fetchEmployees();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchEmployees is recreated each render; deps below are the triggers
-  }, [search, deptFilter, levelFilter, currentPage, itemsPerPage]);
+  const updateStatus = useMutation({
+    mutationFn: (v: { id: string; status: 'ACTIVE' | 'INACTIVE' }) => employeeService.updateEmployeeStatus(v.id, v.status),
+    onSuccess: refreshEmployees,
+  });
+  const isSubmitting = updateStatus.isPending;
 
   const triggerToggleStatus = (empId: string, fullName: string, currentStatus: 'ACTIVE' | 'INACTIVE') => {
     setConfirmAction({ empId, fullName, currentStatus });
@@ -97,28 +83,23 @@ export default function EmployeesPage() {
     const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
 
     try {
-      setIsSubmitting(true);
       setConfirmOpen(false);
-      await employeeService.updateEmployeeStatus(empId, newStatus);
+      await updateStatus.mutateAsync({ id: empId, status: newStatus });
       toast.success(newStatus === 'ACTIVE' ? t('employees.employeeAccountActivatedSuccessfully') : t('employees.employeeAccountLockedSuccessfully'));
       
       // Update locally selected employee status to instantly update modal
       setSelectedEmp(prev => prev ? { ...prev, status: newStatus } : null);
-      
-      // Fetch fresh list
-      fetchEmployees();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('employees.errorUpdatingEmployeeStatus'));
     } finally {
-      setIsSubmitting(false);
       setConfirmAction(null);
     }
   };
 
-  // Reset pagination on filter change
-  useAsyncEffect(() => {
-    setCurrentPage(1);
-  }, [search, deptFilter, levelFilter]);
+  // Changing a filter returns to the first page.
+  const changeSearch = (v: string) => { setSearch(v); setCurrentPage(1); };
+  const changeDept = (v: string) => { setDeptFilter(v); setCurrentPage(1); };
+  const changeLevel = (v: string) => { setLevelFilter(v); setCurrentPage(1); };
 
   return (
     <div className="space-y-8">
@@ -131,7 +112,7 @@ export default function EmployeesPage() {
           </p>
         </div>
 
-        {!locked && <OnboardEmployeeDialog onCreated={() => { setCurrentPage(1); fetchEmployees(); }} />}
+        {!locked && <OnboardEmployeeDialog onCreated={() => { setCurrentPage(1); refreshEmployees(); }} />}
       </div>
 
       {/* Filters Area with Dropdowns for position and department */}
@@ -143,7 +124,7 @@ export default function EmployeesPage() {
           <Input
             placeholder={t('employees.searchByFullName')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => changeSearch(e.target.value)}
             className="pl-10 rounded-xl dark:bg-zinc-900/30 dark:border-zinc-800 text-xs"
           />
         </div>
@@ -152,7 +133,7 @@ export default function EmployeesPage() {
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
           {/* Department Filter */}
           <div className="w-full sm:w-48">
-            <Select value={deptFilter} onValueChange={setDeptFilter}>
+            <Select value={deptFilter} onValueChange={changeDept}>
               <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900/30 text-xs h-9">
                 <SelectValue placeholder={t('employees.filterByDepartment')} />
               </SelectTrigger>
@@ -167,7 +148,7 @@ export default function EmployeesPage() {
 
           {/* Level Filter (Position / Chức vụ / Cấp bậc) */}
           <div className="w-full sm:w-48">
-            <Select value={levelFilter} onValueChange={setLevelFilter}>
+            <Select value={levelFilter} onValueChange={changeLevel}>
               <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-900/30 text-xs h-9">
                 <SelectValue placeholder={t('employees.filterByLevel')} />
               </SelectTrigger>

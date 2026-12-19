@@ -1,26 +1,16 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Ensure, Schemas } from '@/types/api';
 
 // ==========================================
 // DATA TRANSFER OBJECTS (TYPES)
 // ==========================================
 
-export interface EmployeeDto {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  department: string | null;
-  role: string | null;
-  level: string | null;
-  joinDate: string;
-  skills: string[];
-  identityNumber: string;
-  bankAccount: string;
-  bankName: string;
-  status: 'ACTIVE' | 'INACTIVE';
-}
+export type EmployeeDto = Ensure<
+  Schemas['EmployeeDto'],
+  'id' | 'fullName' | 'email' | 'phone' | 'joinDate' | 'skills' | 'identityNumber' | 'bankAccount' | 'bankName'
+> & { status: 'ACTIVE' | 'INACTIVE' };
 
 export interface OnboardEmployeeRequest {
   fullName: string;
@@ -44,22 +34,13 @@ export interface PageResponse<T> {
   number: number;
 }
 
-export interface ContractDto {
-  id: string;
-  contractCode: string;
+export type ContractDto = Ensure<
+  Schemas['ContractDto'],
+  'id' | 'userId' | 'contractCode' | 'startDate' | 'basicSalary' | 'salaryEffectiveDate'
+> & {
   contractType: 'PROBATION' | 'FIXED_TERM' | 'PERMANENT';
-  startDate: string;
-  endDate?: string;
-  basicSalary: number;
-  allowances?: Record<string, string | number>;
-  insuranceInfo?: string;
-  salaryEffectiveDate: string;
   status: 'ACTIVE' | 'EXPIRED' | 'TERMINATED';
-  userId: string;
-  fullName?: string;
-  email?: string;
-  department?: string;
-}
+};
 
 export interface CreateContractRequest {
   userId: string;
@@ -73,30 +54,18 @@ export interface CreateContractRequest {
   salaryEffectiveDate: string;
 }
 
-export interface LeaveBalanceDto {
-  id: string;
-  userId: string;
-  year: number;
-  totalAllowed: number;
-  used: number;
-  remaining: number;
-}
+export type LeaveBalanceDto = Ensure<
+  Schemas['LeaveBalanceDto'],
+  'id' | 'userId' | 'year' | 'totalAllowed' | 'used' | 'remaining'
+>;
 
-export interface LeaveRequestDto {
-  id: string;
-  userId: string;
-  fullName?: string;
-  email?: string;
-  department?: string;
+export type LeaveRequestDto = Ensure<
+  Schemas['LeaveRequestDto'],
+  'id' | 'userId' | 'startDate' | 'endDate' | 'totalDays' | 'reason' | 'createdAt'
+> & {
   leaveType: 'ANNUAL' | 'SICK' | 'UNPAID' | 'MATERNITY';
-  startDate: string;
-  endDate: string;
-  totalDays: number;
-  reason: string;
   status: 'PENDING' | 'APPROVED_BY_PM' | 'APPROVED' | 'REJECTED';
-  approvedBy?: string;
-  createdAt: string;
-}
+};
 
 export interface SubmitLeaveRequest {
   leaveType: 'ANNUAL' | 'SICK' | 'UNPAID' | 'MATERNITY';
@@ -111,16 +80,9 @@ export interface LeaveApprovalRequest {
   comment?: string;
 }
 
-export interface TimekeepingDto {
-  id: string;
-  userId: string;
-  workDate: string;
-  checkIn?: string;
-  checkOut?: string;
-  ipAddress?: string;
-  gpsCoordinates?: string;
+export type TimekeepingDto = Ensure<Schemas['TimekeepingDto'], 'id' | 'userId' | 'workDate'> & {
   status: 'NORMAL' | 'LATE' | 'EARLY' | 'ABSENT';
-}
+};
 
 export interface PunchTimeRequest {
   punchType: 'CHECK_IN' | 'CHECK_OUT';

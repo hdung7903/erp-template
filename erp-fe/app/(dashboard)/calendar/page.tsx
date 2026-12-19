@@ -1,8 +1,8 @@
 'use client';
 
 import { format } from 'date-fns';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -59,8 +59,7 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [upcomingViewMode, setUpcomingViewMode] = useState<'DAY' | 'ALL'>('DAY');
   const [selectedDetailEvent, setSelectedDetailEvent] = useState<CalendarEvent | null>(null);
-  const [, setIsLoading] = useState(false);
-  const [, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
 
   // Form State
   const [title, setTitle] = useState('');
@@ -70,21 +69,20 @@ export default function CalendarPage() {
   const [time, setTime] = useState('10:00 - 11:00');
   const [participants, setParticipants] = useState('5');
 
-  // State for events
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-
-  // Load events from database via API
-  const loadEvents = React.useCallback(async () => {
-    try {
-      setIsLoading(true);
+  // Events for the visible month and room filter (apiFetch toasts load failures).
+  const { data: rawEvents } = useQuery({
+    queryKey: ['hrm', 'calendar', 'events', currentMonth, selectedRoomFilter],
+    queryFn: () => {
       const [year, month] = currentMonth.split('-').map(Number);
       const startStr = `${year}-${month < 10 ? '0' + month : month}-01T00:00:00`;
       const lastDay = new Date(year, month, 0).getDate();
       const endStr = `${year}-${month < 10 ? '0' + month : month}-${lastDay < 10 ? '0' + lastDay : lastDay}T23:59:59`;
-
-      const data = await calendarService.getEvents(startStr, endStr, selectedRoomFilter);
-      
-      const mapped = data.map(evt => {
+      return calendarService.getEvents(startStr, endStr, selectedRoomFilter);
+    },
+  });
+  const events = useMemo<CalendarEvent[]>(
+    () =>
+      (rawEvents ?? []).map((evt) => {
         const startT = evt.startTime.split('T')[1].substring(0, 5);
         const endT = evt.endTime.split('T')[1].substring(0, 5);
         return {
@@ -95,22 +93,20 @@ export default function CalendarPage() {
           date: evt.startTime.split('T')[0],
           time: `${startT} - ${endT}`,
           participants: evt.participants ? evt.participants.length : 1,
-          description: evt.description
+          description: evt.description,
         };
-      });
-
-      setEvents(mapped);
-    } catch (err) {
-      console.error('Failed to load events', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentMonth, selectedRoomFilter]);
-
-  // Fetch events when month or room filter changes
-  useAsyncEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+      }),
+    [rawEvents],
+  );
+  const refreshEvents = () => queryClient.invalidateQueries({ queryKey: ['hrm', 'calendar'] });
+  const createEvent = useMutation({
+    mutationFn: (req: Parameters<typeof calendarService.createEvent>[0]) => calendarService.createEvent(req),
+    onSuccess: refreshEvents,
+  });
+  const deleteEvent = useMutation({
+    mutationFn: (id: string) => calendarService.deleteEvent(id),
+    onSuccess: refreshEvents,
+  });
 
   const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,8 +120,7 @@ export default function CalendarPage() {
     const endTime = `${date}T${endHour}:00`;
 
     try {
-      setIsSubmitting(true);
-      await calendarService.createEvent({
+      await createEvent.mutateAsync({
         title,
         description: t('calendar.discussProjectProgressAnd'),
         location: room,
@@ -141,11 +136,8 @@ export default function CalendarPage() {
 
       setOpen(false);
       setTitle('');
-      loadEvents(); // Reload actual database events
     } catch (err) {
       // Error is already toasted by apiFetch
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -620,10 +612,9 @@ export default function CalendarPage() {
                   variant="outline"
                   onClick={async () => {
                     try {
-                      await calendarService.deleteEvent(selectedDetailEvent.id);
+                      await deleteEvent.mutateAsync(selectedDetailEvent.id);
                       toast.success(t('calendar.meetingCancelledSuccessfully'));
                       setSelectedDetailEvent(null);
-                      loadEvents();
                     } catch (err) {}
                   }}
                   className="rounded-xl px-4 text-xxs h-9 bg-rose-950/20 text-rose-400 border-rose-900/50 hover:bg-rose-900/30 font-bold transition-all border"

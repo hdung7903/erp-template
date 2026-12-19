@@ -1,8 +1,8 @@
 'use client';
 
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,104 +14,116 @@ import { toast } from 'sonner';
 import { settingsService } from '@/services/settings';
 import { useI18n } from '@/lib/i18n';
 
+type Configs = Record<string, string>;
+
+const DEFAULT_WORKING_CONFIG = {
+  startHour: '08:00',
+  endHour: '17:00',
+  lunchStart: '12:00',
+  lunchEnd: '13:00',
+  workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+};
+
+function readJson<T>(key: string): T | null {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+/** Form values: defaults, overridden by this browser's localStorage, overridden by the server (source of truth). */
+function initialValues(cfg: Configs | undefined) {
+  const local = typeof window === 'undefined' ? null : localStorage;
+  const server = readServerConfig();
+  const v = {
+    companyName: local?.getItem('erp_system_company_name') || 'hdung7903',
+    sessionTimeout: local?.getItem('erp_system_session_timeout') || '30',
+    allowedIp: local?.getItem('erp_system_allowed_ip') || '192.168.1.12, 172.16.8.54',
+    maintenanceMode: local?.getItem('erp_system_maintenance_mode') || 'ACTIVE',
+    workingConfig: (typeof window === 'undefined' ? null : readJson<typeof DEFAULT_WORKING_CONFIG>('erp_system_working_config')) ?? DEFAULT_WORKING_CONFIG,
+    smtpHost: server.smtpHost || 'smtp.gmail.com',
+    smtpPort: server.smtpPort || '587',
+    smtpUser: server.smtpUser || 'erp-system@hdung7903.id.vn',
+    smtpSecure: server.smtpSecure || 'STARTTLS',
+    serverPort: server.serverPort || '8080',
+    maxUpload: server.maxUpload || '50',
+    forceSsl: server.forceSsl !== undefined ? server.forceSsl : true,
+  };
+  if (!cfg) return v;
+  if (cfg.company_name) v.companyName = cfg.company_name;
+  if (cfg.session_timeout) v.sessionTimeout = cfg.session_timeout;
+  if (cfg.maintenance_mode) v.maintenanceMode = cfg.maintenance_mode;
+  if (cfg.allowed_ip) v.allowedIp = cfg.allowed_ip;
+  if (cfg.working_config) {
+    try { v.workingConfig = JSON.parse(cfg.working_config); } catch { /* ignore */ }
+  }
+  if (cfg.smtp_host) v.smtpHost = cfg.smtp_host;
+  if (cfg.smtp_port) v.smtpPort = cfg.smtp_port;
+  if (cfg.smtp_user) v.smtpUser = cfg.smtp_user;
+  if (cfg.smtp_secure) v.smtpSecure = cfg.smtp_secure;
+  if (cfg.server_port) v.serverPort = cfg.server_port;
+  if (cfg.max_upload) v.maxUpload = cfg.max_upload;
+  if (cfg.force_ssl !== undefined) v.forceSsl = cfg.force_ssl === 'true';
+  return v;
+}
+
+function readServerConfig(): Partial<Record<'smtpHost' | 'smtpPort' | 'smtpUser' | 'smtpSecure' | 'serverPort' | 'maxUpload', string>> & { forceSsl?: boolean } {
+  if (typeof window === 'undefined') return {};
+  return readJson('erp_system_server_config') ?? {};
+}
+
 export function SystemSettingsTab() {
+  const { currentRole } = useAuth();
+  const isAdmin = currentRole === 'ADMIN';
+  // Backend configs are the source of truth for admins. The form below starts from local values
+  // and is re-seeded (via `key`) once the server values arrive.
+  const { data: cfg } = useQuery({
+    queryKey: ['settings', 'system-configs'],
+    queryFn: () => settingsService.getConfigs(),
+    enabled: isAdmin,
+  });
+  return <SystemSettingsForm key={cfg ? 'server' : 'local'} cfg={cfg} />;
+}
+
+function SystemSettingsForm({ cfg }: { cfg: Configs | undefined }) {
   const { t } = useI18n();
   const { locked } = useDemoLockdown();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
+  const queryClient = useQueryClient();
+  const [init] = useState(() => initialValues(cfg));
 
-  // SYSTEM SETTINGS STATE
-  const [companyName, setCompanyName] = useState('hdung7903');
-  const [sessionTimeout, setSessionTimeout] = useState('30');
-  const [allowedIp, setAllowedIp] = useState('192.168.1.12, 172.16.8.54');
-  const [maintenanceMode, setMaintenanceMode] = useState('ACTIVE');
-  
-  // SYSTEM WORKING HOURS CONFIG STATE
-  const [workingConfig, setWorkingConfig] = useState({
-    startHour: '08:00',
-    endHour: '17:00',
-    lunchStart: '12:00',
-    lunchEnd: '13:00',
-    workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-  });
+  const [companyName, setCompanyName] = useState(init.companyName);
+  const [sessionTimeout, setSessionTimeout] = useState(init.sessionTimeout);
+  const [allowedIp, setAllowedIp] = useState(init.allowedIp);
+  const [maintenanceMode, setMaintenanceMode] = useState(init.maintenanceMode);
+  const [workingConfig, setWorkingConfig] = useState(init.workingConfig);
 
-  // SYSTEM SERVER & SMTP CONFIG STATE
-  const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
-  const [smtpPort, setSmtpPort] = useState('587');
-  const [smtpUser, setSmtpUser] = useState('erp-system@hdung7903.id.vn');
+  const [smtpHost, setSmtpHost] = useState(init.smtpHost);
+  const [smtpPort, setSmtpPort] = useState(init.smtpPort);
+  const [smtpUser, setSmtpUser] = useState(init.smtpUser);
   const [smtpPass, setSmtpPass] = useState('••••••••••••');
-  const [smtpSecure, setSmtpSecure] = useState('STARTTLS');
+  const [smtpSecure, setSmtpSecure] = useState(init.smtpSecure);
   const [showSmtpPass, setShowSmtpPass] = useState(false);
 
-  const [serverPort, setServerPort] = useState('8080');
-  const [maxUpload, setMaxUpload] = useState('50');
-  const [forceSsl, setForceSsl] = useState(true);
+  const [serverPort, setServerPort] = useState(init.serverPort);
+  const [maxUpload, setMaxUpload] = useState(init.maxUpload);
+  const [forceSsl, setForceSsl] = useState(init.forceSsl);
 
-  useAsyncEffect(() => {
-      const stored = localStorage.getItem('erp_system_working_config');
-      if (stored) {
-        try {
-          setWorkingConfig(JSON.parse(stored));
-        } catch (e) {
-          console.error(e);
-        }
-      }
+  // apiFetch already toasts failures, so a rejected save just stays silent here.
+  const save = useMutation({
+    mutationFn: (vars: { configs: Configs; successMessage: string }) => settingsService.updateConfigs(vars.configs),
+    onSuccess: (_d, vars) => {
+      toast.success(vars.successMessage);
+      return queryClient.invalidateQueries({ queryKey: ['settings', 'system-configs'] });
+    },
+  });
 
-      const storedCompanyName = localStorage.getItem('erp_system_company_name');
-      if (storedCompanyName) setCompanyName(storedCompanyName);
-      
-      const storedSession = localStorage.getItem('erp_system_session_timeout');
-      if (storedSession) setSessionTimeout(storedSession);
-      
-      const storedMaintenance = localStorage.getItem('erp_system_maintenance_mode');
-      if (storedMaintenance) setMaintenanceMode(storedMaintenance);
-
-      const storedIp = localStorage.getItem('erp_system_allowed_ip');
-      if (storedIp) setAllowedIp(storedIp);
-
-      const storedServer = localStorage.getItem('erp_system_server_config');
-      if (storedServer) {
-        try {
-          const config = JSON.parse(storedServer);
-          if (config.smtpHost) setSmtpHost(config.smtpHost);
-          if (config.smtpPort) setSmtpPort(config.smtpPort);
-          if (config.smtpUser) setSmtpUser(config.smtpUser);
-          if (config.smtpSecure) setSmtpSecure(config.smtpSecure);
-          if (config.serverPort) setServerPort(config.serverPort);
-          if (config.maxUpload) setMaxUpload(config.maxUpload);
-          if (config.forceSsl !== undefined) setForceSsl(config.forceSsl);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-  }, []);
-
-  // Load system configs from backend (source of truth) for admins
-  useEffect(() => {
-    if (!isAdmin) return;
-    settingsService.getConfigs()
-      .then((cfg) => {
-        if (!cfg) return;
-        if (cfg.company_name) setCompanyName(cfg.company_name);
-        if (cfg.session_timeout) setSessionTimeout(cfg.session_timeout);
-        if (cfg.maintenance_mode) setMaintenanceMode(cfg.maintenance_mode);
-        if (cfg.allowed_ip) setAllowedIp(cfg.allowed_ip);
-        if (cfg.working_config) {
-          try { setWorkingConfig(JSON.parse(cfg.working_config)); } catch { /* ignore */ }
-        }
-        if (cfg.smtp_host) setSmtpHost(cfg.smtp_host);
-        if (cfg.smtp_port) setSmtpPort(cfg.smtp_port);
-        if (cfg.smtp_user) setSmtpUser(cfg.smtp_user);
-        if (cfg.smtp_secure) setSmtpSecure(cfg.smtp_secure);
-        if (cfg.server_port) setServerPort(cfg.server_port);
-        if (cfg.max_upload) setMaxUpload(cfg.max_upload);
-        if (cfg.force_ssl !== undefined) setForceSsl(cfg.force_ssl === 'true');
-      })
-      .catch((e) => console.error('Không thể tải cấu hình hệ thống từ máy chủ', e));
-   
-  }, [isAdmin]);
-
-  const handleSaveGeneral = async (e: React.FormEvent) => {
+  const handleSaveGeneral = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error(t('settings.youAreNotAuthorized'));
@@ -120,36 +132,26 @@ export function SystemSettingsTab() {
     localStorage.setItem('erp_system_company_name', companyName);
     localStorage.setItem('erp_system_session_timeout', sessionTimeout);
     localStorage.setItem('erp_system_maintenance_mode', maintenanceMode);
-    try {
-      await settingsService.updateConfigs({
-        company_name: companyName,
-        session_timeout: sessionTimeout,
-        maintenance_mode: maintenanceMode,
-      });
-      toast.success(t('settings.operationsBusinessConfigurationUpdated'));
-    } catch (err) {
-      console.error('Lưu cấu hình thất bại', err);
-    }
+    save.mutate({
+      configs: { company_name: companyName, session_timeout: sessionTimeout, maintenance_mode: maintenanceMode },
+      successMessage: t('settings.operationsBusinessConfigurationUpdated'),
+    });
   };
 
-  const handleSaveWorkingHours = async (e: React.FormEvent) => {
+  const handleSaveWorkingHours = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error(t('settings.youAreNotAuthorized'));
       return;
     }
     localStorage.setItem('erp_system_working_config', JSON.stringify(workingConfig));
-    try {
-      await settingsService.updateConfigs({
-        working_config: JSON.stringify(workingConfig),
-      });
-      toast.success(t('settings.workingHoursAndWeekly'));
-    } catch (err) {
-      console.error('Lưu cấu hình thất bại', err);
-    }
+    save.mutate({
+      configs: { working_config: JSON.stringify(workingConfig) },
+      successMessage: t('settings.workingHoursAndWeekly'),
+    });
   };
 
-  const handleSaveNetworkSecurity = async (e: React.FormEvent) => {
+  const handleSaveNetworkSecurity = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error(t('settings.youAreNotAuthorized'));
@@ -160,20 +162,13 @@ export function SystemSettingsTab() {
       smtpHost, smtpPort, smtpUser, smtpSecure, serverPort, maxUpload, forceSsl
     };
     localStorage.setItem('erp_system_server_config', JSON.stringify(serverConfig));
-    try {
-      await settingsService.updateConfigs({
-        allowed_ip: allowedIp,
-        server_port: serverPort,
-        max_upload: maxUpload,
-        force_ssl: String(forceSsl),
-      });
-      toast.success(t('settings.serverNetworkSecurityConfiguration'));
-    } catch (err) {
-      console.error('Lưu cấu hình thất bại', err);
-    }
+    save.mutate({
+      configs: { allowed_ip: allowedIp, server_port: serverPort, max_upload: maxUpload, force_ssl: String(forceSsl) },
+      successMessage: t('settings.serverNetworkSecurityConfiguration'),
+    });
   };
 
-  const handleSaveSmtp = async (e: React.FormEvent) => {
+  const handleSaveSmtp = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       toast.error(t('settings.youAreNotAuthorized'));
@@ -183,8 +178,7 @@ export function SystemSettingsTab() {
       smtpHost, smtpPort, smtpUser, smtpSecure, serverPort, maxUpload, forceSsl
     };
     localStorage.setItem('erp_system_server_config', JSON.stringify(serverConfig));
-    try {
-      const payload: Record<string, string> = {
+    const payload: Record<string, string> = {
         smtp_host: smtpHost,
         smtp_port: smtpPort,
         smtp_user: smtpUser,
@@ -194,11 +188,7 @@ export function SystemSettingsTab() {
       if (smtpPass && !smtpPass.includes('•')) {
         payload.smtp_pass = smtpPass;
       }
-      await settingsService.updateConfigs(payload);
-      toast.success(t('settings.mailServerSmtpConfiguration'));
-    } catch (err) {
-      console.error('Lưu cấu hình thất bại', err);
-    }
+    save.mutate({ configs: payload, successMessage: t('settings.mailServerSmtpConfiguration') });
   };
 
   return (

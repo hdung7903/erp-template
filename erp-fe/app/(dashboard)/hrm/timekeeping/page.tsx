@@ -1,8 +1,8 @@
 'use client';
 
 import { getErrorMessage } from '@/lib/errors';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState } from 'react';
+import React from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,15 +24,13 @@ import { useI18n } from '@/lib/i18n';
 export default function TimekeepingPage() {
   const { t } = useI18n();
 
-  // Interactive States
-  const [isCheckedIn, setIsCheckedIn] = useState(false);
-  const [isCheckedOut, setIsCheckedOut] = useState(false);
-  const [checkInTime, setCheckInTime] = useState<string | null>(null);
-  const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  // Timekeeping Logs
-  const [logs, setLogs] = useState<TimekeepingDto[]>([]);
-  const [, setLoading] = useState(true);
+  // Timekeeping logs (apiFetch already toasts load failures)
+  const { data: logs = [] as TimekeepingDto[] } = useQuery({
+    queryKey: ['hrm', 'timekeeping', 'history'],
+    queryFn: () => timekeepingService.getMyHistory(),
+  });
 
   const formatTimeStr = (isoStr?: string) => {
     if (!isoStr) return '--:--';
@@ -44,41 +42,23 @@ export default function TimekeepingPage() {
     }
   };
 
-  const fetchHistory = async () => {
-    try {
-      setLoading(true);
-      const res = await timekeepingService.getMyHistory();
-      setLogs(res || []);
-      
-      const today = new Date().toISOString().split('T')[0];
-      const todayLog = (res || []).find(l => l.workDate === today);
-      if (todayLog) {
-        if (todayLog.checkIn) {
-          setIsCheckedIn(true);
-          setCheckInTime(formatTimeStr(todayLog.checkIn));
-        }
-        if (todayLog.checkOut) {
-          setIsCheckedOut(true);
-          setCheckOutTime(formatTimeStr(todayLog.checkOut));
-        }
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error) || t('attendance.couldNotLoadThe'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Today's punch state is derived from the history instead of being copied into state.
+  const today = new Date().toISOString().split('T')[0];
+  const todayLog = logs.find((l) => l.workDate === today);
+  const isCheckedIn = !!todayLog?.checkIn;
+  const isCheckedOut = !!todayLog?.checkOut;
+  const checkInTime = todayLog?.checkIn ? formatTimeStr(todayLog.checkIn) : null;
+  const checkOutTime = todayLog?.checkOut ? formatTimeStr(todayLog.checkOut) : null;
 
-  useAsyncEffect(() => {
-    fetchHistory();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchHistory is recreated each render; deps below are the triggers
-  }, []);
+  const punch = useMutation({
+    mutationFn: (punchType: 'CHECK_IN' | 'CHECK_OUT') => timekeepingService.punchTime({ punchType }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['hrm', 'timekeeping'] }),
+  });
 
   const handleCheckIn = async () => {
     try {
-      await timekeepingService.punchTime({ punchType: 'CHECK_IN' });
+      await punch.mutateAsync('CHECK_IN');
       toast.success(t('attendance.checkInSuccessful'));
-      fetchHistory();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('attendance.checkInError'));
     }
@@ -86,9 +66,8 @@ export default function TimekeepingPage() {
 
   const handleCheckOut = async () => {
     try {
-      await timekeepingService.punchTime({ punchType: 'CHECK_OUT' });
+      await punch.mutateAsync('CHECK_OUT');
       toast.success(t('attendance.checkOutSuccessful'));
-      fetchHistory();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('attendance.checkOutError'));
     }

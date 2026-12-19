@@ -1,8 +1,8 @@
 'use client';
 
 import { getErrorMessage } from '@/lib/errors';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -45,50 +45,38 @@ export default function ContractsPage() {
   const [allowance, setAllowance] = useState('2000000');
   const [insurance, setInsurance] = useState('YES');
 
-  // Backend States
-  const [contracts, setContracts] = useState<ContractDto[]>([]);
-  const [employeesList, setEmployeesList] = useState<{ id: string; fullName: string }[]>([]);
-  const [, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Backend state
+  const queryClient = useQueryClient();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const fetchContracts = async () => {
-    try {
-      setLoading(true);
-      const res = await contractService.getContracts();
-      setContracts(res || []);
-    } catch (error) {
-      toast.error(getErrorMessage(error) || t('contracts.couldNotLoadThe'));
-    } finally {
-      setLoading(false);
-    }
+  // apiFetch already toasts load failures.
+  const { data: contracts = [] as ContractDto[] } = useQuery({
+    queryKey: ['hrm', 'contracts'],
+    queryFn: () => contractService.getContracts(),
+  });
+
+  // Only ACTIVE staff can be given a contract; loaded lazily when the dialog opens.
+  const { data: employeesList = [] as { id: string; fullName: string }[] } = useQuery({
+    queryKey: ['hrm', 'employees', 'contract-candidates'],
+    queryFn: async () => {
+      const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
+      return (res.content || [])
+        .filter((e) => e.status === 'ACTIVE')
+        .map((e) => ({ id: e.id, fullName: e.fullName }));
+    },
+    enabled: open,
+  });
+
+  const handleOpenChange = (next: boolean) => {
+    setErrors({});
+    setOpen(next);
   };
 
-  useAsyncEffect(() => {
-    fetchContracts();
-  }, []);
-
-  useAsyncEffect(() => {
-    const fetchEmployeesList = async () => {
-      try {
-        const res = await employeeService.getEmployees(undefined, undefined, undefined, 0, 100);
-        // Chỉ lấy những nhân sự có trạng thái ACTIVE để ký kết hợp đồng
-        setEmployeesList(
-          (res.content || [])
-            .filter(e => e.status === 'ACTIVE')
-            .map(e => ({ id: e.id, fullName: e.fullName }))
-        );
-      } catch (error) {
-        console.error('Không thể tải danh sách nhân viên', error);
-      }
-    };
-    if (open) {
-      fetchEmployeesList();
-      setErrors({});
-    } else {
-      setErrors({});
-    }
-  }, [open]);
+  const createContract = useMutation({
+    mutationFn: (req: Parameters<typeof contractService.createContract>[0]) => contractService.createContract(req),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['hrm', 'contracts'] }),
+  });
+  const isSubmitting = createContract.isPending;
 
   const validateForm = (): boolean => {
     const fieldErrors: Record<string, string> = {};
@@ -164,9 +152,8 @@ export default function ContractsPage() {
     const basicNum = parseFloat(basicSalary);
     const allowanceNum = parseFloat(allowance);
 
-    setIsSubmitting(true);
     try {
-      await contractService.createContract({
+      await createContract.mutateAsync({
         userId: selectedUserId,
         contractCode,
         contractType,
@@ -180,7 +167,7 @@ export default function ContractsPage() {
 
       toast.success(t('contracts.employmentContractCreatedSuccessfully', { contractCode }));
       setOpen(false);
-      
+
       // Reset Form
       setSelectedUserId('');
       setContractCode('');
@@ -189,12 +176,8 @@ export default function ContractsPage() {
       setBasicSalary('20000000');
       setAllowance('2000000');
       setErrors({});
-      
-      fetchContracts();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('contracts.errorSigningTheContract'));
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -266,8 +249,8 @@ export default function ContractsPage() {
     },
     {
       header: t('demo.hr.employees'),
-      accessorKey: 'fullName',
-      cell: (item: ContractDto) => <span className="font-semibold">{item.fullName || t('common.notUpdated')}</span>,
+      accessorKey: 'employeeName',
+      cell: (item: ContractDto) => <span className="font-semibold">{item.employeeName || t('common.notUpdated')}</span>,
     },
     {
       header: t('contracts.contractType'),
@@ -318,7 +301,7 @@ export default function ContractsPage() {
         </div>
 
         {/* Add Contract Dialog */}
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase">
               <Plus className="h-4 w-4" /> {t('contracts.signNewContract')}
@@ -518,7 +501,7 @@ export default function ContractsPage() {
                   type="button"
                   variant="outline"
                   disabled={isSubmitting}
-                  onClick={() => setOpen(false)}
+                  onClick={() => handleOpenChange(false)}
                   className="rounded-xl px-4 text-xs font-semibold"
                 >
                   {t('common.cancel2')}
@@ -608,7 +591,7 @@ export default function ContractsPage() {
           <DataTable
             columns={columns}
             data={filteredContracts}
-            searchKey="fullName"
+            searchKey="employeeName"
             searchPlaceholder={t('contracts.searchByEmployeeName')}
             pageSize={10}
             itemName={t('contracts.contracts')}
