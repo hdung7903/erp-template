@@ -20,11 +20,13 @@ import { Search, Mail, Phone, Building, Briefcase } from 'lucide-react';
 import { toast } from 'sonner';
 import { employeeService, EmployeeDto } from '@/services/hrm';
 import { DEPARTMENTS, LEVELS } from '@/features/employees/constants';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { OnboardEmployeeDialog } from '@/features/employees/onboard-employee-dialog';
 import { EmployeeDetailDialog } from '@/features/employees/employee-detail-dialog';
 import { ToggleStatusDialog } from '@/features/employees/toggle-status-dialog';
 
 export default function EmployeesPage() {
+  const { locked } = useDemoLockdown();
   
   // Filter States
   const [search, setSearch] = useState('');
@@ -127,7 +129,7 @@ export default function EmployeesPage() {
           </p>
         </div>
 
-        <OnboardEmployeeDialog onCreated={() => { setCurrentPage(1); fetchEmployees(); }} />
+        {!locked && <OnboardEmployeeDialog onCreated={() => { setCurrentPage(1); fetchEmployees(); }} />}
       </div>
 
       {/* Filters Area with Dropdowns for position and department */}

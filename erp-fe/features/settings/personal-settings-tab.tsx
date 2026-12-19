@@ -1,5 +1,6 @@
 'use client';
 
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
 import { useTheme } from 'next-themes';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { notificationService } from '@/services/notification';
 
 export function PersonalSettingsTab() {
+  const { locked } = useDemoLockdown();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useAsyncEffect(() => {
@@ -104,6 +106,7 @@ export function PersonalSettingsTab() {
                   </h4>
                   
                   <div className="space-y-3 px-1">
+                    {!locked && (
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label htmlFor="notify-email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Gửi thông báo qua email</Label>
@@ -120,6 +123,7 @@ export function PersonalSettingsTab() {
                         className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
                       />
                     </div>
+                    )}
 
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">

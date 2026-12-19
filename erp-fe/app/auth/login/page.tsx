@@ -12,6 +12,8 @@ import { toast } from 'sonner';
 import { setSessionCookie } from '@/lib/session';
 import { useI18n } from '@/lib/i18n';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
+import { DemoLockdownBadge } from '@/components/demo-lockdown-badge';
 
 const SHOW_DEMO_LOGIN = process.env.NEXT_PUBLIC_DEMO_LOGIN !== 'false';
 const DEMO_ACCOUNTS = [
@@ -25,6 +27,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
+  const { locked } = useDemoLockdown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -95,6 +98,13 @@ export default function LoginPage() {
         </CardHeader>
         
         <CardContent className="space-y-5 px-8 pb-6">
+          {locked && (
+            <div className="space-y-2 text-center" data-testid="demo-lockdown-notice">
+              <DemoLockdownBadge />
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('lockdown.loginNotice')}</p>
+            </div>
+          )}
+          {!locked && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('login.email')}</Label>
@@ -138,9 +148,10 @@ export default function LoginPage() {
               {isLoading ? t('login.submitting') : t('login.submit')} <ArrowRight className="h-4 w-4" />
             </Button>
           </form>
+          )}
 
-          {SHOW_DEMO_LOGIN && (
-            <div className="mt-5 space-y-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          {(SHOW_DEMO_LOGIN || locked) && (
+            <div className={`space-y-2 ${locked ? '' : 'mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800'}`}>
               <p className="text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
                 {t('login.demoTitle')}
               </p>
@@ -162,11 +173,13 @@ export default function LoginPage() {
           )}
         </CardContent>
         
+        {!locked && (
         <CardFooter className="bg-zinc-50 border-t border-zinc-100 py-4 text-center justify-center dark:bg-zinc-900/30 dark:border-zinc-800">
           <p className="text-xxs text-zinc-400">
             {t('login.noAccount')} <span className="font-semibold text-zinc-500 hover:text-zinc-600 cursor-pointer">{t('login.contactHr')}</span>
           </p>
         </CardFooter>
+        )}
       </Card>
     </div>
   );

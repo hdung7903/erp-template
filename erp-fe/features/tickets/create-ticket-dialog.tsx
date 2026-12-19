@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Ticket as TicketIcon, Paperclip, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { employeeService } from '@/services/hrm';
 import { ticketService, type CreateTicketRequest } from '@/services/ticket';
 
@@ -34,6 +35,7 @@ interface CreateTicketDialogProps {
 
 export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTicketDialogProps) {
   const { currentRole } = useAuth();
+  const { locked } = useDemoLockdown();
   const isAdmin = currentRole === 'ADMIN';
 
   const [newTitle, setNewTitle] = useState('');
@@ -226,7 +228,7 @@ export function CreateTicketDialog({ open, onOpenChange, onCreated }: CreateTick
                       <SelectItem value="HARDWARE">Lỗi phần cứng (Màn hình, PC, dây cáp)</SelectItem>
                       <SelectItem value="SOFTWARE">Lỗi phần mềm (Hệ điều hành, Docker, VPN)</SelectItem>
                       <SelectItem value="ACCESS_REQUEST">Cấp quyền truy cập hệ thống</SelectItem>
-                      <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền (Yêu cầu Tạo/Khóa)</SelectItem>
+                      {!locked && <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền (Yêu cầu Tạo/Khóa)</SelectItem>}
                       <SelectItem value="EQUIPMENT">Đăng ký thiết bị văn phòng</SelectItem>
                       <SelectItem value="CLIENT_REQUEST">Yêu cầu từ khách hàng (Service desk)</SelectItem>
                       <SelectItem value="OTHER">Lỗi nghiệp vụ khác</SelectItem>

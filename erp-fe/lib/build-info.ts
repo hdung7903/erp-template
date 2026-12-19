@@ -1,5 +1,5 @@
 export interface InfoResponse {
-  app?: { name?: string; commit?: string };
+  app?: { name?: string; commit?: string; demoLockdown?: boolean };
   build?: { version?: string; time?: string };
 }
 
