@@ -21,6 +21,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Downloads a binary endpoint (e.g. a PDF) with the bearer token and hands it to the browser as a file. */
+export async function apiDownload(endpoint: string, fallbackName: string): Promise<void> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('erp_auth_token') : null;
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    const message = res.status === 403 ? 'Bạn không có quyền tải tệp này.' : 'Không thể tải tệp.';
+    toast.error(message);
+    throw new ApiError(message, res.status);
+  }
+  const disposition = res.headers.get('Content-Disposition') ?? '';
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
   const { params, headers, showErrorToast = true, ...restOptions } = options;
 

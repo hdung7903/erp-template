@@ -11,7 +11,7 @@
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
-| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn hoá đơn PDF, đa tiền tệ |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn đa tiền tệ (cần tỷ giá), xuất Excel |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy + demo seeder; còn ảnh/GIF, SMTP |
@@ -50,7 +50,7 @@
 ### Phase 1 — nợ kỹ thuật FE
 - [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
 - [x] 53 chỗ `any` đã thay bằng type thật; `npm run gen:api` sinh `types/api.generated.ts` từ OpenAPI (alias `Schemas` trong `types/api.ts`) cho service mới. Service cũ vẫn dùng type viết tay.
-- [~] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). `settings` đã tách thành 3 tab trong `features/settings/` (page còn 82 dòng, có E2E). `employees` đã tách thành 3 dialog trong `features/employees/` (page còn ~290 dòng, có E2E). Còn: `board`.
+- [~] Tách page lớn: `tickets` đã tách thành `features/tickets/` (types, meta, mapper, dialog tạo, dialog chi tiết; page còn ~345 dòng, có E2E). `settings` đã tách thành 3 tab trong `features/settings/` (page còn 82 dòng, có E2E). `employees` đã tách thành 3 dialog trong `features/employees/` (page còn ~290 dòng, có E2E). `board` đã tách thành `features/board/` (KanbanColumn, dialog tạo issue, Burndown, chi tiết issue; page còn ~250 dòng, có E2E). Các page lớn đã tách xong.
 - [x] Refresh token qua cookie HttpOnly (ADR-0008); sửa lỗi đường dẫn refresh cũ `/api/auth/...` đã hỏng sau khi đổi `/api/v1`. Access token (ngắn hạn) vẫn ở `localStorage` vì WebSocket/Bearer cần đọc từ JS; chuyển sang bộ nhớ đã cân nhắc và bỏ qua (xem ADR-0008).
 
 ### Phase 2 — UI lõi dự án
@@ -62,7 +62,7 @@
 
 ### Phase 3 — đặc thù công ty phần mềm
 - [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Tìm người theo kỹ năng + năng lực còn trống (`/resources/people`).
-- [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Còn: xuất hoá đơn PDF, nhiều tiền tệ.
+- [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Hoá đơn PDF theo milestone (`GET /billing/milestones/{id}/invoice.pdf`, font DejaVu nhúng để có tiếng Việt) đã xong. Còn: nhiều tiền tệ — cần bảng tỷ giá vì chi phí nhân công tính bằng VND, nếu không lợi nhuận gộp sẽ cộng lẫn đơn vị.
 - [x] Duyệt timesheet theo tuần: nộp (SUBMITTED) → PM duyệt/từ chối kèm lý do; tuần đã nộp hoặc duyệt bị khoá, bị từ chối thì sửa và nộp lại; không tự duyệt của chính mình.
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
 - [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
@@ -103,7 +103,7 @@
 ### Tính năng nghiệp vụ đáng thêm
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
 - [ ] Comment + @mention trong issue, đính kèm file.
-- [ ] Xuất hoá đơn PDF, xuất Excel timesheet.
+- [~] Hoá đơn PDF đã xong; còn xuất Excel timesheet.
 - [ ] Postgres full-text search cho issue.
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
 - [ ] Responsive mobile cho board/dashboard (dark mode đã có).

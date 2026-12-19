@@ -2,6 +2,10 @@ package com.hdung7903.erp.modules.billing.controller;
 
 import com.hdung7903.erp.modules.billing.dto.*;
 import com.hdung7903.erp.modules.billing.service.BillingService;
+import com.hdung7903.erp.modules.billing.service.InvoicePdfService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +22,7 @@ import java.util.UUID;
 public class BillingController {
 
     private final BillingService billingService;
+    private final InvoicePdfService invoicePdfService;
 
     @GetMapping("/clients")
     @PreAuthorize("hasAuthority('BILLING_VIEW')")
@@ -76,6 +81,16 @@ public class BillingController {
     public ResponseEntity<Void> milestoneStatus(@PathVariable UUID id, @RequestParam String status) {
         billingService.updateMilestoneStatus(id, status);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(value = "/milestones/{id}/invoice.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAuthority('BILLING_VIEW')")
+    public ResponseEntity<byte[]> invoice(@PathVariable UUID id) {
+        byte[] pdf = invoicePdfService.invoiceForMilestone(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("invoice-" + id.toString().substring(0, 8) + ".pdf").build().toString())
+                .contentType(MediaType.APPLICATION_PDF).body(pdf);
     }
 
     @DeleteMapping("/milestones/{id}")

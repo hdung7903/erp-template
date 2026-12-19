@@ -18,6 +18,7 @@ import {
   fetchRolesThunk,
   fetchPermissionsThunk,
   fetchMatrixThunk,
+  fetchMyPermissionsThunk,
   clearRequirePasswordChange as authClearRequirePasswordChange,
   MockRoleName,
 } from '@/store/auth-slice';
@@ -36,6 +37,8 @@ export function useAuth() {
   const roles = useAppSelector((state) => state.auth.roles);
   const permissionsList = useAppSelector((state) => state.auth.permissionsList);
   const permissions = useAppSelector((state) => state.auth.permissions);
+  const myPermissions = useAppSelector((state) => state.auth.myPermissions);
+  const myPermissionsStatus = useAppSelector((state) => state.auth.myPermissionsStatus);
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const requirePasswordChange = useAppSelector((state) => state.auth.requirePasswordChange);
 
@@ -71,8 +74,18 @@ export function useAuth() {
   const hasPermission = useCallback((permissionCode: string): boolean => {
     if (!currentRole) return false;
     if (currentRole === 'ADMIN') return true;
+    // Server-reported permissions win; the local role matrix is only a fallback if they could not be loaded.
+    if (myPermissions) return myPermissions.includes(permissionCode);
     return permissions[currentRole]?.includes(permissionCode) || false;
-  }, [currentRole, permissions]);
+  }, [currentRole, permissions, myPermissions]);
+
+  /** False while a non-admin's permissions are still being fetched, so screens do not flash "no access". */
+  const permissionsReady = !currentRole || currentRole === 'ADMIN'
+    || myPermissionsStatus === 'done' || myPermissionsStatus === 'failed';
+
+  const loadMyPermissions = useCallback(() => {
+    return dispatch(fetchMyPermissionsThunk());
+  }, [dispatch]);
 
   // 4. Custom permissions matrix update
   const updatePermissions = useCallback((newPermissions: Record<string, string[]>) => {
@@ -137,6 +150,9 @@ export function useAuth() {
     switchRole,
     updateUserPresence,
     hasPermission,
+    permissionsReady,
+    myPermissionsStatus,
+    loadMyPermissions,
     updatePermissions,
     addRole,
     updateRole,
