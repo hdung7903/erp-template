@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Settings, Bell, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { notificationService } from '@/services/notification';
 
 export function PersonalSettingsTab() {
   const { theme, setTheme } = useTheme();
@@ -22,6 +23,32 @@ export function PersonalSettingsTab() {
   const [notifyLeave, setNotifyLeave] = useState(true);
   const [notifyMeeting, setNotifyMeeting] = useState(true);
   const [notifyChat, setNotifyChat] = useState(false);
+
+  const [emailEnabled, setEmailEnabled] = useState(false);
+  const [emailAvailable, setEmailAvailable] = useState(false);
+  useAsyncEffect(() => {
+    notificationService
+      .getPreference()
+      .then((pref) => {
+        setEmailEnabled(pref.emailEnabled);
+        setEmailAvailable(pref.emailAvailable);
+      })
+      .catch(() => {
+        // preference unavailable; keep defaults
+      });
+  }, []);
+
+  const handleToggleEmail = async (checked: boolean) => {
+    setEmailEnabled(checked);
+    try {
+      const pref = await notificationService.updatePreference(checked);
+      setEmailEnabled(pref.emailEnabled);
+      toast.success(checked ? 'Đã bật nhận thông báo qua email.' : 'Đã tắt nhận thông báo qua email.');
+    } catch {
+      setEmailEnabled(!checked);
+      toast.error('Không thể cập nhật tùy chọn email.');
+    }
+  };
 
   const handleSavePersonal = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +104,23 @@ export function PersonalSettingsTab() {
                   </h4>
                   
                   <div className="space-y-3 px-1">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="notify-email" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Gửi thông báo qua email</Label>
+                        <p className="text-[10px] text-zinc-400">
+                          Nhận email khi được giao issue, timesheet bị từ chối/chờ duyệt, milestone tới hạn.
+                          {!emailAvailable && ' (Máy chủ chưa cấu hình SMTP nên email chưa được gửi.)'}
+                        </p>
+                      </div>
+                      <input
+                        id="notify-email"
+                        type="checkbox"
+                        checked={emailEnabled}
+                        onChange={(e) => void handleToggleEmail(e.target.checked)}
+                        className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                    </div>
+
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Duyệt đơn nghỉ phép</Label>

@@ -171,7 +171,15 @@ public class BillingService {
                         if ("INVOICED".equals(m.getStatus())) outstanding = outstanding.add(vnd);
                     }
                 } else {
-                    revenue = revenue.add(convert(hours.multiply(nz(c.getHourlyRate())), cur, today, missing));
+                    BigDecimal rate = nz(c.getHourlyRate());
+                    if (ExchangeRate.REPORTING_CURRENCY.equals(cur)) {
+                        revenue = revenue.add(hours.multiply(rate));
+                    } else {
+                        // each day's hours are converted at the rate in force on that work date
+                        for (Object[] row : workLogRepository.sumHoursByProjectGroupByDate(p.getId())) {
+                            revenue = revenue.add(convert(((BigDecimal) row[1]).multiply(rate), cur, (LocalDate) row[0], missing));
+                        }
+                    }
                 }
             }
             boolean rateMissing = !missing.isEmpty();

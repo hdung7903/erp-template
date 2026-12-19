@@ -286,4 +286,36 @@ public class IssueServiceTest {
         assertThrows(IllegalStateException.class, () -> issueService.createIssue(CreateIssueRequest.builder()
                 .projectId(p.getId()).sprintId(sprint.getId()).title("Two").issueType("TASK").build(), user));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void fullTextSearchOrdersByRelevanceAndKeepsPagination() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "RNK");
+        // created first, weak match (term once in a long description)
+        issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Housekeeping").description("misc notes about deploy and other things entirely").issueType("TASK").build(), user);
+        // created last, strongest match (title + description repeat the term)
+        IssueDto best = issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Deploy deploy").description("deploy pipeline deploy").issueType("TASK").build(), user);
+        // unrelated
+        issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Unrelated").issueType("TASK").build(), user);
+        em.flush();
+        em.clear();
+
+        var ranked = issueService.searchIssues("deploy", p.getId(), null, null, null, null, null, 0, 20);
+        var content = (java.util.List<IssueDto>) ranked.get("content");
+        assertEquals(2L, ranked.get("totalElements"));
+        assertEquals(best.getId(), content.get(0).getId());
+
+        var page2 = issueService.searchIssues("deploy", p.getId(), null, null, null, null, null, 1, 1);
+        assertEquals(2L, page2.get("totalElements"));
+        assertEquals(1, ((java.util.List<IssueDto>) page2.get("content")).size());
+        assertEquals("Housekeeping", ((java.util.List<IssueDto>) page2.get("content")).get(0).getTitle());
+
+        // without a free-text query the default ordering (newest first) is unchanged
+        var plain = (java.util.List<IssueDto>) issueService.searchIssues(null, p.getId(), null, null, null, null, null, 0, 20).get("content");
+        assertEquals("Unrelated", plain.get(0).getTitle());
+    }
 }

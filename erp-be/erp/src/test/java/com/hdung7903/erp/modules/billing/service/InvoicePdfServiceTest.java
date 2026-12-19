@@ -4,8 +4,8 @@ import com.hdung7903.erp.modules.billing.entity.Client;
 import com.hdung7903.erp.modules.billing.entity.ClientContract;
 import com.hdung7903.erp.modules.billing.entity.ContractMilestone;
 import com.hdung7903.erp.modules.project.entity.Project;
-import com.lowagie.text.pdf.PdfReader;
-import com.lowagie.text.pdf.parser.PdfTextExtractor;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

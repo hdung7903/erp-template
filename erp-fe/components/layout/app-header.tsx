@@ -6,6 +6,8 @@ import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
+import { useI18n } from '@/lib/i18n';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import {
   Bell,
   Search,
@@ -42,6 +44,7 @@ import { useWebSocket } from '@/hooks/use-websocket';
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const { user, currentRole } = useAuth();
+  const { t } = useI18n();
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
 
   const loadNotifications = useCallback(async () => {
@@ -87,7 +90,7 @@ export const AppHeader: React.FC = () => {
     try {
       await notificationService.markAllAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      toast.success('Đã đánh dấu đọc toàn bộ thông báo.');
+      toast.success(t('header.markAllReadDone'));
     } catch (error) {
       console.error('Failed to mark all as read:', error);
     }
@@ -131,10 +134,10 @@ export const AppHeader: React.FC = () => {
       const now = new Date();
       const diffMs = now.getTime() - date.getTime();
       const diffMins = Math.floor(diffMs / 60000);
-      if (diffMins < 1) return 'Vừa xong';
-      if (diffMins < 60) return `${diffMins} phút trước`;
+      if (diffMins < 1) return t('header.justNow');
+      if (diffMins < 60) return t('header.minutesAgo', { n: diffMins });
       const diffHours = Math.floor(diffMins / 60);
-      if (diffHours < 24) return `${diffHours} giờ trước`;
+      if (diffHours < 24) return t('header.hoursAgo', { n: diffHours });
       return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
     } catch {
       return '';
@@ -145,10 +148,10 @@ export const AppHeader: React.FC = () => {
   const getBreadcrumbs = () => {
     const segments = pathname.split('/').filter(Boolean);
     if (segments.length === 0) {
-      return [{ label: 'Tổng quan', href: '/dashboard', active: true }];
+      return [{ label: t('header.overview'), href: '/dashboard', active: true }];
     }
 
-    const breadcrumbs = [{ label: 'Trang chủ', href: '/dashboard', active: false }];
+    const breadcrumbs = [{ label: t('header.home'), href: '/dashboard', active: false }];
     
     let currentHref = '';
     segments.forEach((seg, index) => {
@@ -160,29 +163,29 @@ export const AppHeader: React.FC = () => {
         // A project key has no page of its own; link back to the list instead of a 404
         currentHref = '/projects/' + seg;
       }
-      else if (seg === 'dashboard') label = 'Tổng quan';
-      else if (seg === 'hrm') label = 'Quản lý Nhân sự';
-      else if (seg === 'employees') label = 'Hồ sơ Nhân viên';
-      else if (seg === 'contracts') label = 'Hợp đồng';
-      else if (seg === 'timekeeping') label = 'Chấm công';
-      else if (seg === 'leaves') label = 'Nghỉ phép';
-      else if (seg === 'projects') label = 'Quản lý Dự án';
-      else if (seg === 'board') label = 'Bảng Kanban';
-      else if (seg === 'members') label = 'Thành viên';
-      else if (seg === 'releases') label = 'Phát hành (Releases)';
-      else if (seg === 'reports') label = 'Báo cáo luồng';
-      else if (seg === 'issues') label = 'Tìm kiếm issue';
-      else if (seg === 'audit-logs') label = 'Nhật ký thay đổi';
-      else if (seg === 'notifications') label = 'Thông báo';
-      else if (seg === 'resources') label = 'Kế hoạch nguồn lực';
-      else if (seg === 'billing') label = 'Khách hàng & Doanh thu';
-      else if (seg === 'timesheet') label = 'Timesheet & Chi phí';
-      else if (seg === 'tickets') label = 'Hỗ trợ & Yêu cầu';
-      else if (seg === 'settings') label = 'Cài đặt';
-      else if (seg === 'profile') label = 'Hồ sơ cá nhân';
-      else if (seg === 'backlog') label = 'Product Backlog';
-      else if (seg === 'calendar') label = 'Lịch biểu & Phòng họp';
-      else if (seg === 'chat') label = 'Chat nội bộ';
+      else if (seg === 'dashboard') label = t('header.overview');
+      else if (seg === 'hrm') label = t('header.hrm');
+      else if (seg === 'employees') label = t('header.employees');
+      else if (seg === 'contracts') label = t('header.contracts');
+      else if (seg === 'timekeeping') label = t('header.timekeeping');
+      else if (seg === 'leaves') label = t('header.leaves');
+      else if (seg === 'projects') label = t('header.projects');
+      else if (seg === 'board') label = t('header.board');
+      else if (seg === 'members') label = t('header.members');
+      else if (seg === 'releases') label = t('header.releases');
+      else if (seg === 'reports') label = t('header.reports');
+      else if (seg === 'issues') label = t('header.issues');
+      else if (seg === 'audit-logs') label = t('header.auditLogs');
+      else if (seg === 'notifications') label = t('header.notifications');
+      else if (seg === 'resources') label = t('header.resources');
+      else if (seg === 'billing') label = t('header.billing');
+      else if (seg === 'timesheet') label = t('header.timesheet');
+      else if (seg === 'tickets') label = t('header.tickets');
+      else if (seg === 'settings') label = t('header.settings');
+      else if (seg === 'profile') label = t('header.profile');
+      else if (seg === 'backlog') label = t('header.backlog');
+      else if (seg === 'calendar') label = t('header.calendar');
+      else if (seg === 'chat') label = t('header.chat');
 
       breadcrumbs.push({
         label: label.charAt(0).toUpperCase() + label.slice(1),
@@ -199,26 +202,26 @@ export const AppHeader: React.FC = () => {
       case 'ADMIN':
         return (
           <Badge className="bg-rose-50 text-rose-700 border border-rose-200 shadow-none hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Shield className="h-3 w-3" /> Quản trị viên
+            <Shield className="h-3 w-3" /> {t('role.ADMIN')}
           </Badge>
         );
       case 'HR_MANAGER':
         return (
           <Badge className="bg-sky-50 text-sky-700 border border-sky-200 shadow-none hover:bg-sky-50 dark:bg-sky-950/20 dark:text-sky-400 dark:border-sky-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Briefcase className="h-3 w-3" /> Nhân sự
+            <Briefcase className="h-3 w-3" /> {t('role.HR_MANAGER')}
           </Badge>
         );
       case 'PROJECT_MANAGER':
         return (
           <Badge className="bg-amber-50 text-amber-700 border border-amber-200 shadow-none hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50 flex items-center gap-1 py-1 px-2.5">
-            <FolderDot className="h-3 w-3" /> Quản lý dự án
+            <FolderDot className="h-3 w-3" /> {t('role.PROJECT_MANAGER')}
           </Badge>
         );
       case 'DEVELOPER':
       default:
         return (
           <Badge className="bg-teal-50 text-teal-700 border border-teal-200 shadow-none hover:bg-teal-50 dark:bg-teal-950/20 dark:text-teal-400 dark:border-teal-900/50 flex items-center gap-1 py-1 px-2.5">
-            <Code className="h-3 w-3" /> Thành viên
+            <Code className="h-3 w-3" /> {t('role.member')}
           </Badge>
         );
     }
@@ -264,10 +267,12 @@ export const AppHeader: React.FC = () => {
           <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
           <input
             type="text"
-            placeholder="Tìm kiếm nhanh (Ctrl + K)..."
+            placeholder={t('header.searchPlaceholder')}
             className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-1.5 pr-4 pl-9 text-xs font-medium outline-none transition-all placeholder:text-zinc-400 focus:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/40 dark:focus:border-zinc-700"
           />
         </div>
+
+        <LanguageSwitcher />
 
         {/* Role Badge Indicator */}
         {getRoleBadge()}
@@ -290,20 +295,20 @@ export const AppHeader: React.FC = () => {
           </PopoverTrigger>
           <PopoverContent className="w-80 p-0 rounded-xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950" align="end">
             <div className="flex items-center justify-between border-b border-zinc-100 p-4 dark:border-zinc-800">
-              <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Thông báo</h4>
+              <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">{t('header.notifications')}</h4>
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}
                   className="text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400"
                 >
-                  Đánh dấu đã đọc
+                  {t('header.markAllRead')}
                 </button>
               )}
             </div>
             <div className="max-h-80 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="p-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
-                  Không có thông báo mới
+                  {t('header.noNotifications')}
                 </div>
               ) : (
                 notifications.map((notif) => (
@@ -334,7 +339,7 @@ export const AppHeader: React.FC = () => {
             </div>
             <div className="border-t border-zinc-100 p-3 text-center dark:border-zinc-800">
               <Link href="/notifications" className="text-xs font-semibold text-zinc-500 hover:text-zinc-700 dark:text-zinc-400">
-                Xem tất cả thông báo
+                {t('header.viewAllNotifications')}
               </Link>
             </div>
           </PopoverContent>

@@ -78,9 +78,11 @@ erp-template/
 
 **Backend:** Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Redis · WebSocket · Spring Mail + Thymeleaf · Actuator (health/info public; other endpoints admin-only; Prometheus off by default) · springdoc-openapi · JUnit 5 + Mockito
 
+**Email thông báo (tuỳ chọn):** đặt `SPRING_MAIL_*` (SMTP) và `APP_MAIL_ENABLED=true` (xem `.env.example`); mỗi người dùng tự bật ở Cài đặt cá nhân. Mặc định tắt; gửi bất đồng bộ, lỗi chỉ ghi log.
+
 **Frontend:** Next.js 16 · React 19 · TypeScript · Redux Toolkit · Tailwind CSS v4 · shadcn/ui · Recharts · Zod · Vitest
 
-**DevOps:** Docker (multi-stage, non-root) · GitHub Actions (test với Postgres/Redis service, lint, build, `npm audit`) · Dependabot
+**DevOps:** Docker (multi-stage, non-root) · GitHub Actions (test với Testcontainers Postgres/Redis, lint, build, `npm audit`) · Dependabot
 
 ## Bắt đầu nhanh (Docker Compose)
 
@@ -119,11 +121,13 @@ cd erp-fe && npm install && npm run dev
 ## Testing
 
 ```bash
-cd erp-be/erp && ./mvnw verify   # cần PostgreSQL + Redis cho test context
+cd erp-be/erp && ./mvnw verify   # cần JDK 25 + Docker (Testcontainers tự dựng PostgreSQL + Redis)
 cd erp-fe && npm test && npm run lint && npm run build
 ```
 
 CI chạy toàn bộ các bước trên cho mỗi push/PR vào `main`.
+
+**Integration test:** `TestcontainersInitializer` (đăng ký trong `src/test/resources/META-INF/spring.factories`) khởi động một PostgreSQL 17 và một Redis 7 dùng chung cho cả lần chạy test, nên không cần chạy DB thủ công; CI cũng dùng cách này. Muốn dùng DB/Redis có sẵn thì đặt `SPRING_DATASOURCE_URL` (và `SPRING_REDIS_HOST`), khi đó container bị bỏ qua. Backend yêu cầu JDK 25 (LTS) vì OpenPDF 4.x.
 
 **Coverage:** backend dùng JaCoCo, `mvnw verify` fail nếu line coverage tổng thể dưới ngưỡng tối thiểu trong `erp-be/erp/pom.xml` (đặt sát dưới mức hiện tại để chặn tụt lùi, nâng dần theo thời gian). Frontend (Vitest) mới chỉ báo cáo, chưa đặt ngưỡng vì coverage còn quá thấp. Báo cáo HTML được upload ở artifact `backend-coverage` của mỗi lần chạy CI.
 

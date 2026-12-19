@@ -13,6 +13,11 @@ export interface NotificationDto {
   createdAt: string;
 }
 
+export interface NotificationPreferenceDto {
+  emailEnabled: boolean;
+  emailAvailable: boolean;
+}
+
 export const notificationService = {
   getNotifications: () => {
     return apiFetch<NotificationDto[]>('/api/v1/notifications', {
@@ -29,6 +34,19 @@ export const notificationService = {
   markAllAsRead: () => {
     return apiFetch<void>('/api/v1/notifications/read-all', {
       method: 'PUT',
+    });
+  },
+
+  getPreference: () => {
+    return apiFetch<NotificationPreferenceDto>('/api/v1/notifications/preferences', {
+      method: 'GET',
+    });
+  },
+
+  updatePreference: (emailEnabled: boolean) => {
+    return apiFetch<NotificationPreferenceDto>('/api/v1/notifications/preferences', {
+      method: 'PUT',
+      body: JSON.stringify({ emailEnabled }),
     });
   },
 };

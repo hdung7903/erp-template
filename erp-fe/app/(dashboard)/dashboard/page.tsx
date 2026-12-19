@@ -3,6 +3,7 @@
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useI18n } from '@/lib/i18n';
 import { StatCard } from '@/components/shared/stat-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -45,6 +46,7 @@ interface DashboardSummary {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [checkedIn, setCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -70,9 +72,9 @@ export default function DashboardPage() {
 
   const getGreeting = () => {
     const hr = new Date().getHours();
-    if (hr < 12) return 'Chào buổi sáng';
-    if (hr < 18) return 'Chào buổi chiều';
-    return 'Chào buổi tối';
+    if (hr < 12) return t('dashboard.goodMorning');
+    if (hr < 18) return t('dashboard.goodAfternoon');
+    return t('dashboard.goodEvening');
   };
 
   return (
@@ -84,7 +86,7 @@ export default function DashboardPage() {
             {getGreeting()}, {user?.fullName}!
           </h1>
           <p className="text-sm text-zinc-400 max-w-xl">
-            Bạn đang đăng nhập với vai trò{' '}
+            {t('dashboard.loggedInAs')}{' '}
             <span className="font-semibold text-white">{user?.role?.description}</span>.
           </p>
         </div>
@@ -94,16 +96,16 @@ export default function DashboardPage() {
           <CardContent className="p-5 flex flex-col items-center text-center space-y-4">
             <div className="flex items-center gap-2 text-zinc-400 text-xs font-semibold uppercase tracking-wider">
               <Clock className="h-4.5 w-4.5 text-amber-400" />
-              Chấm công hàng ngày
+              {t('dashboard.dailyAttendance')}
             </div>
             
             <div className="space-y-1">
               <h4 className="text-2xl font-bold text-white font-mono">
-                {checkedIn ? 'ĐANG LÀM VIỆC' : 'CHƯA CHẤM CÔNG'}
+                {checkedIn ? t('dashboard.working') : t('dashboard.notCheckedIn')}
               </h4>
               <p className="text-xxs text-zinc-500 flex items-center justify-center gap-1">
                 <MapPin className="h-3 w-3 text-red-500" />
-                Chấm công hôm nay
+                {t('dashboard.attendanceToday')}
               </p>
             </div>
 
@@ -120,7 +122,7 @@ export default function DashboardPage() {
 
             {checkedIn && checkInTime && (
               <p className="text-xxs text-emerald-400 font-semibold font-mono animate-pulse">
-                Checked in lúc {checkInTime}
+                {t('dashboard.checkedInAt', { time: checkInTime })}
               </p>
             )}
           </CardContent>
@@ -132,28 +134,28 @@ export default function DashboardPage() {
       {/* Grid Stat Cards */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Nhân viên Hoạt động"
+          title={t('dashboard.activeEmployees')}
           value={summary ? String(summary.activeEmployees) : '—'}
           icon={<Users className="h-5 w-5 text-indigo-500" />}
-          description="Tài khoản đang ACTIVE"
+          description={t('dashboard.activeEmployeesDesc')}
         />
         <StatCard
-          title="Dự án"
+          title={t('dashboard.projects')}
           value={summary ? String(summary.totalProjects) : '—'}
           icon={<FolderKanban className="h-5 w-5 text-sky-500" />}
-          description="Tổng số dự án đang quản lý"
+          description={t('dashboard.projectsDesc')}
         />
         <StatCard
-          title="Yêu cầu Nghỉ phép"
+          title={t('dashboard.leaveRequests')}
           value={summary ? String(summary.pendingLeaves) : '—'}
           icon={<CalendarDays className="h-5 w-5 text-amber-500" />}
-          description="Đang chờ phê duyệt"
+          description={t('dashboard.leaveRequestsDesc')}
         />
         <StatCard
-          title="Tỷ lệ hoàn thành Sprint"
+          title={t('dashboard.sprintRate')}
           value={summary ? `${summary.sprintCompletionRate}%` : '—'}
           icon={<FileSpreadsheet className="h-5 w-5 text-emerald-500" />}
-          description="Story Points đã hoàn thành"
+          description={t('dashboard.sprintRateDesc')}
         />
       </div>
 
@@ -165,10 +167,10 @@ export default function DashboardPage() {
             <div className="space-y-1">
               <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
                 <TrendingUp className="h-4.5 w-4.5 text-emerald-500" />
-                Hiệu suất Công việc Dự án (Velocity)
+                {t('dashboard.velocityTitle')}
               </CardTitle>
               <CardDescription className="text-xxs text-zinc-400">
-                Thống kê Story Point hoàn thành qua các tháng gần đây.
+                {t('dashboard.velocityDesc')}
               </CardDescription>
             </div>
             <Badge variant="outline" className="text-xxs dark:border-zinc-800">
@@ -200,7 +202,7 @@ export default function DashboardPage() {
                     <Area 
                       type="monotone" 
                       dataKey="storyPoints" 
-                      name="Story Points Hoàn thành" 
+                      name={t('dashboard.velocitySeries')} 
                       stroke="#10b981" 
                       strokeWidth={2} 
                       fillOpacity={1} 
@@ -216,8 +218,8 @@ export default function DashboardPage() {
         {/* Recent Activities list */}
         <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">Hoạt động Gần đây</CardTitle>
-            <CardDescription className="text-xxs text-zinc-400">Cập nhật công việc trong ngày.</CardDescription>
+            <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('dashboard.recentTitle')}</CardTitle>
+            <CardDescription className="text-xxs text-zinc-400">{t('dashboard.recentDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="p-6 pt-0">
             <div className="space-y-5">
@@ -255,7 +257,7 @@ export default function DashboardPage() {
             </div>
             
             <Link href="/projects" className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200">
-              Xem tất cả dự án <ArrowRight className="h-3.5 w-3.5" />
+              {t('dashboard.viewAllProjects')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </CardContent>
         </Card>

@@ -35,6 +35,7 @@ public class WorkLogService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final com.hdung7903.erp.modules.worklog.repository.TimesheetSubmissionRepository submissionRepository;
+    private final com.hdung7903.erp.shared.audit.AuditLogService auditLogService;
 
     @Transactional
     public WorkLogDto logWork(UUID issueId, CreateWorkLogRequest request, User user) {
@@ -75,9 +76,15 @@ public class WorkLogService {
         }
         assertWeekEditable(workLog.getUser().getId(), workLog.getWorkDate());
         Issue issue = workLog.getIssue();
+        UUID ownerId = workLog.getUser().getId();
+        String details = String.format("%s đã xóa bản ghi giờ làm của %s: %s giờ, công việc %s, ngày %s.",
+                user.getEmail(), workLog.getUser().getEmail() != null ? workLog.getUser().getEmail() : workLog.getUser().getFullName(),
+                workLog.getHours().stripTrailingZeros().toPlainString(), issue.getIssueKey(), workLog.getWorkDate());
         workLogRepository.delete(workLog);
         workLogRepository.flush();
         syncActualHours(issue);
+        auditLogService.saveLog(user.getId(), user.getEmail(), "DELETE_WORKLOG", "WorkLog", workLogId,
+                details + (ownerId.equals(user.getId()) ? "" : " (xóa hộ người khác)"));
     }
 
 

@@ -4,12 +4,16 @@ import com.hdung7903.erp.modules.notification.dto.NotificationDto;
 import com.hdung7903.erp.modules.notification.entity.Notification;
 import com.hdung7903.erp.modules.notification.repository.NotificationRepository;
 import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.modules.user.repository.UserRepository;
+import com.hdung7903.erp.modules.notification.dto.NotificationPreferenceDto;
 import com.hdung7903.erp.shared.websocket.ChatWebSocketHandler;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -22,6 +26,8 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final ChatWebSocketHandler chatWebSocketHandler;
+    private final NotificationEmailService notificationEmailService;
+    private final UserRepository userRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional
@@ -55,7 +61,41 @@ public class NotificationService {
             log.error("Failed to push real-time notification to user {}", recipient.getId(), e);
         }
 
+        scheduleEmail(recipient, dto);
         return dto;
+    }
+
+    /** Sends the email only after the business transaction commits; never throws. */
+    private void scheduleEmail(User recipient, NotificationDto dto) {
+        try {
+            if (!notificationEmailService.isEnabled()
+                    || !Boolean.TRUE.equals(recipient.getNotificationEmailEnabled())) {
+                return;
+            }
+            final String to = recipient.getEmail();
+            final String name = recipient.getFullName();
+            final String title = dto.getTitle();
+            final String content = dto.getContent();
+            Runnable send = () -> {
+                try {
+                    notificationEmailService.sendNotificationEmail(to, name, title, content);
+                } catch (Exception e) {
+                    log.warn("Could not dispatch notification email: {}", e.getMessage());
+                }
+            };
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        send.run();
+                    }
+                });
+            } else {
+                send.run();
+            }
+        } catch (Exception e) {
+            log.warn("Could not schedule notification email: {}", e.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +128,23 @@ public class NotificationService {
                 notificationRepository.save(notif);
             }
         }
+    }
+
+    @Transactional(readOnly = true)
+    public NotificationPreferenceDto getPreference(UUID userId) {
+        User u = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Người dùng không tồn tại."));
+        return new NotificationPreferenceDto(
+                Boolean.TRUE.equals(u.getNotificationEmailEnabled()), notificationEmailService.isEnabled());
+    }
+
+    @Transactional
+    public NotificationPreferenceDto updatePreference(UUID userId, boolean emailEnabled) {
+        User u = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Người dùng không tồn tại."));
+        u.setNotificationEmailEnabled(emailEnabled);
+        userRepository.save(u);
+        return new NotificationPreferenceDto(emailEnabled, notificationEmailService.isEnabled());
     }
 
     private NotificationDto mapToDto(Notification notif) {
