@@ -7,9 +7,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -26,6 +28,7 @@ public class DemoLockdownFilter extends OncePerRequestFilter {
             "/auth/register", "/auth/signup", "/auth/forgot-password", "/auth/verify-otp",
             "/auth/reset-password", "/auth/change-password", "/auth/first-time-change",
             "/auth/change-email");
+    private static final String TICKET_UPLOAD = API + "/tickets/upload";
     private static final Pattern WEBSOCKET = Pattern.compile("^" + API + "/ws(/.*)?$");
 
     @Value("${app.demo.lockdown:false}")
@@ -47,10 +50,11 @@ public class DemoLockdownFilter extends OncePerRequestFilter {
     }
 
     private static boolean isBlocked(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        String ctx = request.getContextPath();
-        if (ctx != null && !ctx.isEmpty() && path.startsWith(ctx)) {
-            path = path.substring(ctx.length());
+        // Same decoding Spring MVC applies before routing: percent-decoding, ;params stripped, // collapsed.
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        path = path.toLowerCase(Locale.ROOT);
+        while (path.contains("//")) {
+            path = path.replace("//", "/");
         }
         if (path.length() > 1 && path.endsWith("/")) {
             path = path.substring(0, path.length() - 1);
@@ -61,6 +65,9 @@ public class DemoLockdownFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         if (!"POST".equals(method) && !"PUT".equals(method) && !"PATCH".equals(method)) {
             return false;
+        }
+        if (path.equals(TICKET_UPLOAD)) {
+            return true;
         }
         if (path.equals(API + "/hrm/employees")) {
             return "POST".equals(method);

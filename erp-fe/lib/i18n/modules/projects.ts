@@ -188,6 +188,9 @@ export const projectsVi = {
   'projects.completeSprintName': 'Hoàn thành {name}',
   'projects.createIssue': 'Tạo issue',
   'projects.highOption': 'Cao (High)',
+  'projects.cycleTime': 'Cycle time',
+  'projects.leadTime': 'Lead time',
+  'projects.storyPoints': 'Story point',
 } as const;
 
 export const projectsEn: Record<keyof typeof projectsVi, string> = {
@@ -379,4 +382,7 @@ export const projectsEn: Record<keyof typeof projectsVi, string> = {
   'projects.completeSprintName': 'Complete {name}',
   'projects.createIssue': 'Create issue',
   'projects.highOption': 'High',
+  'projects.cycleTime': 'Cycle time',
+  'projects.leadTime': 'Lead time',
+  'projects.storyPoints': 'Story points',
 };

@@ -126,6 +126,9 @@ public class AuthService {
         
         if (jwtTokenProvider.validateRefreshToken(requestRefreshToken)) {
             String email = jwtTokenProvider.getUsernameFromJwtToken(requestRefreshToken);
+            if (demoLockdown && !com.hdung7903.erp.shared.demo.DemoLockdown.isDemoAccount(email)) {
+                throw new org.springframework.security.authentication.BadCredentialsException("Refresh token đã hết hạn hoặc không hợp lệ");
+            }
             User user = userRepository.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("User not found"));
             
             if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
@@ -155,6 +158,7 @@ public class AuthService {
 
     @Transactional
     public void changePassword(String userEmail, ChangePasswordRequest request) {
+        guardLockdown();
         User user = userRepository.findByEmail(userEmail).orElseThrow();
         
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
@@ -168,6 +172,7 @@ public class AuthService {
     
     @Transactional
     public void firstTimeChangePassword(String userEmail, FirstTimeChangePasswordRequest request) {
+        guardLockdown();
         User user = userRepository.findByEmail(userEmail).orElseThrow();
         if (!user.getRequirePasswordChange()) {
             throw new IllegalArgumentException("Tài khoản này không cần đổi mật khẩu lần đầu");
@@ -182,6 +187,7 @@ public class AuthService {
      * cannot be used to enumerate accounts. Requests are throttled per email.
      */
     public void forgotPassword(ForgotPasswordRequest request) {
+        guardLockdown();
         String email = request.getEmail().trim().toLowerCase();
         if (!redisTokenService.tryAcquireOtpRequestSlot(email, OTP_REQUEST_COOLDOWN_SECONDS)) {
             throw new IllegalArgumentException("Bạn vừa yêu cầu mã OTP. Vui lòng đợi " + OTP_REQUEST_COOLDOWN_SECONDS + " giây rồi thử lại.");
@@ -196,6 +202,7 @@ public class AuthService {
     }
 
     public String verifyOtp(VerifyOtpRequest request) {
+        guardLockdown();
         String email = request.getEmail().trim().toLowerCase();
         String storedOtp = redisTokenService.getOtp(email);
         if (storedOtp == null) {
@@ -223,6 +230,7 @@ public class AuthService {
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
+        guardLockdown();
         String email = redisTokenService.getEmailByResetToken(request.getResetToken());
         if (email == null) {
             throw new IllegalArgumentException("Reset token không hợp lệ hoặc đã hết hạn");
@@ -235,6 +243,13 @@ public class AuthService {
         
         redisTokenService.deleteResetToken(request.getResetToken());
         redisTokenService.deleteRefreshToken(user.getId().toString());
+    }
+
+    /** Defence in depth: the path filter can be bypassed by routing quirks, the service cannot. */
+    private void guardLockdown() {
+        if (demoLockdown) {
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
     }
 
     private String generateOtp() {

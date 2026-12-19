@@ -24,6 +24,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService customUserDetailsService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -31,6 +34,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = parseJwt(request);
             if (jwt != null && jwtTokenProvider.validateAccessToken(jwt)) {
                 String username = jwtTokenProvider.getUsernameFromJwtToken(jwt);
+                if (demoLockdown && !com.hdung7903.erp.shared.demo.DemoLockdown.isDemoAccount(username)) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
                 
                 if (userDetails != null && userDetails.isEnabled()) {
