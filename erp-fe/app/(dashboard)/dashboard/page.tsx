@@ -78,9 +78,9 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <div className="rounded-2xl bg-zinc-900 p-8 text-white dark:bg-zinc-900 dark:border dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="rounded-2xl bg-zinc-900 p-5 md:p-8 text-white dark:bg-zinc-900 dark:border dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
             {getGreeting()}, {user?.fullName}!
           </h1>
           <p className="text-sm text-zinc-400 max-w-xl">

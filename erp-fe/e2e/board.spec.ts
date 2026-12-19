@@ -31,3 +31,29 @@ test('PM creates a board card, moves it, opens its detail and comments', async (
   await commentBox.locator('xpath=ancestor::form').locator('button[type="submit"]').click();
   await expect(detail.getByText(comment)).toBeVisible({ timeout: 15_000 });
 });
+
+test.describe('mobile viewport (390px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('dashboard and board fit without horizontal overflow; sidebar opens as drawer', async ({ page }) => {
+    const noOverflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+    await loginAs(page, DEMO.pm);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    expect(await noOverflow()).toBe(true);
+
+    // sidebar is hidden behind a hamburger and opens as a drawer
+    await page.getByRole('button', { name: /toggle sidebar/i }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.goto('/projects/HDW/board');
+    await expect(page.getByRole('heading', { name: 'Bảng Kanban Sprint' })).toBeVisible({ timeout: 15_000 });
+    expect(await noOverflow()).toBe(true);
+    const board = page.getByTestId('kanban-board');
+    const scrollable = await board.evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(scrollable).toBe(true);
+  });
+});
