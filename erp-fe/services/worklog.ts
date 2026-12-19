@@ -1,6 +1,7 @@
 'use client';
 
 import { apiDownload, apiFetch } from '@/lib/api-client';
+import type { Ensure, Schemas } from '@/types/api';
 
 export interface WorkLogDto {
   id: string;
@@ -71,17 +72,12 @@ export const worklogService = {
     }),
 };
 
-export interface TimesheetSubmissionDto {
-  id?: string;
-  userId: string;
-  userName: string;
-  weekStart: string;
+export type TimesheetSubmissionDto = Ensure<
+  Schemas['TimesheetSubmissionDto'],
+  'userId' | 'userName' | 'weekStart' | 'totalHours'
+> & {
   status: 'NONE' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
-  totalHours: number;
-  submittedAt?: string;
-  reviewComment?: string | null;
-  reviewedByName?: string | null;
-}
+};
 
 export const timesheetApprovalService = {
   getStatus: (week: string) =>

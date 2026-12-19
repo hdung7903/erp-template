@@ -1,8 +1,8 @@
 'use client';
 
 import { getErrorMessage } from '@/lib/errors';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { DataTable } from '@/components/shared/data-table';
 import { Button } from '@/components/ui/button';
@@ -32,151 +32,134 @@ import { toast } from 'sonner';
 import { leaveService, LeaveRequestDto } from '@/services/hrm';
 import { useI18n } from '@/lib/i18n';
 
+/** Leave days between two datetime-local values, from the system working-hours configuration. */
+function computeLeaveDays(startDate: string, endDate: string): string {
+  if (!startDate || !endDate) {
+    return '0';
+  }
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
+    return '0';
+  }
+
+  // Load config from localStorage
+  let config = {
+    startHour: '08:00',
+    endHour: '17:00',
+    lunchStart: '12:00',
+    lunchEnd: '13:00',
+    workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  };
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem('erp_system_working_config');
+    if (stored) {
+      try {
+        config = JSON.parse(stored);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }
+
+  const dayIdMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const parseTimeToMin = (timeStr: string) => {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  const workStartMin = parseTimeToMin(config.startHour);
+  const workEndMin = parseTimeToMin(config.endHour);
+  const lunchStartMin = parseTimeToMin(config.lunchStart);
+  const lunchEndMin = parseTimeToMin(config.lunchEnd);
+  const standardWorkMinutesPerDay = 8 * 60; // 8 hours = 480 mins
+
+  let totalWorkingMinutes = 0;
+  const currentDate = new Date(start);
+  const endSecs = end.getTime();
+
+  while (currentDate.getTime() < endSecs) {
+    const dayId = dayIdMap[currentDate.getDay()];
+    const isWorkday = config.workdays.includes(dayId);
+
+    if (isWorkday) {
+      const dayStart = new Date(currentDate);
+      dayStart.setHours(0, 0, 0, 0);
+      
+      const dayEnd = new Date(currentDate);
+      dayEnd.setHours(24, 0, 0, 0);
+
+      const boundStart = new Date(Math.max(start.getTime(), dayStart.getTime()));
+      const boundEnd = new Date(Math.min(end.getTime(), dayEnd.getTime()));
+
+      const startMin = boundStart.getHours() * 60 + boundStart.getMinutes();
+      const endMin = boundEnd.getHours() * 60 + boundEnd.getMinutes();
+
+      const clampStart = Math.max(workStartMin, startMin);
+      const clampEnd = Math.min(workEndMin, endMin);
+
+      if (clampStart < clampEnd) {
+        let workMins = clampEnd - clampStart;
+        
+        const overlapLunchStart = Math.max(lunchStartMin, clampStart);
+        const overlapLunchEnd = Math.min(lunchEndMin, clampEnd);
+        if (overlapLunchStart < overlapLunchEnd) {
+          workMins -= (overlapLunchEnd - overlapLunchStart);
+        }
+        
+        totalWorkingMinutes += Math.max(0, workMins);
+      }
+    }
+
+    currentDate.setDate(currentDate.getDate() + 1);
+    currentDate.setHours(0, 0, 0, 0);
+  }
+
+  const totalDaysVal = totalWorkingMinutes / standardWorkMinutesPerDay;
+  return totalDaysVal.toFixed(2);
+}
+
+
 export default function LeavesPage() {
   const { t } = useI18n();
   const { hasPermission } = useAuth();
   
-  // State for balances
-  const [balance, setBalance] = useState({
-    totalAllowed: 12,
-    used: 0,
-    remaining: 12,
-  });
+  const queryClient = useQueryClient();
 
-  // State for requests
-  const [requests, setRequests] = useState<LeaveRequestDto[]>([]);
-  const [, setLoading] = useState(true);
+  // apiFetch already toasts load failures. Balance falls back to the default allowance.
+  const { data: balanceData } = useQuery({
+    queryKey: ['hrm', 'leaves', 'balance'],
+    queryFn: () => leaveService.getMyBalance(),
+  });
+  const balance = {
+    totalAllowed: balanceData?.totalAllowed ?? 12,
+    used: balanceData?.used ?? 0,
+    remaining: balanceData?.remaining ?? 12,
+  };
+
+  const { data: requests = [] as LeaveRequestDto[] } = useQuery({
+    queryKey: ['hrm', 'leaves', 'requests'],
+    queryFn: () => leaveService.getLeaveRequests(),
+  });
+  const refreshLeaves = () => queryClient.invalidateQueries({ queryKey: ['hrm', 'leaves'] });
 
   // Form State
   const [open, setOpen] = useState(false);
   const [leaveType, setLeaveType] = useState<'ANNUAL' | 'SICK' | 'UNPAID' | 'MATERNITY'>('ANNUAL');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [totalDays, setTotalDays] = useState('0');
   const [reason, setReason] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fetchBalance = async () => {
-    try {
-      const res = await leaveService.getMyBalance();
-      if (res) {
-        setBalance({
-          totalAllowed: res.totalAllowed,
-          used: res.used,
-          remaining: res.remaining,
-        });
-      }
-    } catch (error) {
-      console.error('Không thể tải quỹ phép', error);
-    }
-  };
+  const totalDays = useMemo(() => computeLeaveDays(startDate, endDate), [startDate, endDate]);
 
-  const fetchRequests = async () => {
-    try {
-      setLoading(true);
-      const res = await leaveService.getLeaveRequests();
-      setRequests(res || []);
-    } catch (error) {
-      toast.error(getErrorMessage(error) || t('leave.couldNotLoadThe'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useAsyncEffect(() => {
-    fetchBalance();
-    fetchRequests();
-  }, []);
-
-  // Automated leave days calculator based on system working hours configuration
-  useAsyncEffect(() => {
-    if (!startDate || !endDate) {
-      setTotalDays('0');
-      return;
-    }
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start >= end) {
-      setTotalDays('0');
-      return;
-    }
-
-    // Load config from localStorage
-    let config = {
-      startHour: '08:00',
-      endHour: '17:00',
-      lunchStart: '12:00',
-      lunchEnd: '13:00',
-      workdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    };
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('erp_system_working_config');
-      if (stored) {
-        try {
-          config = JSON.parse(stored);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-
-    const dayIdMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const parseTimeToMin = (timeStr: string) => {
-      const [h, m] = timeStr.split(':').map(Number);
-      return h * 60 + m;
-    };
-
-    const workStartMin = parseTimeToMin(config.startHour);
-    const workEndMin = parseTimeToMin(config.endHour);
-    const lunchStartMin = parseTimeToMin(config.lunchStart);
-    const lunchEndMin = parseTimeToMin(config.lunchEnd);
-    const standardWorkMinutesPerDay = 8 * 60; // 8 hours = 480 mins
-
-    let totalWorkingMinutes = 0;
-    const currentDate = new Date(start);
-    const endSecs = end.getTime();
-
-    while (currentDate.getTime() < endSecs) {
-      const dayId = dayIdMap[currentDate.getDay()];
-      const isWorkday = config.workdays.includes(dayId);
-
-      if (isWorkday) {
-        const dayStart = new Date(currentDate);
-        dayStart.setHours(0, 0, 0, 0);
-        
-        const dayEnd = new Date(currentDate);
-        dayEnd.setHours(24, 0, 0, 0);
-
-        const boundStart = new Date(Math.max(start.getTime(), dayStart.getTime()));
-        const boundEnd = new Date(Math.min(end.getTime(), dayEnd.getTime()));
-
-        const startMin = boundStart.getHours() * 60 + boundStart.getMinutes();
-        const endMin = boundEnd.getHours() * 60 + boundEnd.getMinutes();
-
-        const clampStart = Math.max(workStartMin, startMin);
-        const clampEnd = Math.min(workEndMin, endMin);
-
-        if (clampStart < clampEnd) {
-          let workMins = clampEnd - clampStart;
-          
-          const overlapLunchStart = Math.max(lunchStartMin, clampStart);
-          const overlapLunchEnd = Math.min(lunchEndMin, clampEnd);
-          if (overlapLunchStart < overlapLunchEnd) {
-            workMins -= (overlapLunchEnd - overlapLunchStart);
-          }
-          
-          totalWorkingMinutes += Math.max(0, workMins);
-        }
-      }
-
-      currentDate.setDate(currentDate.getDate() + 1);
-      currentDate.setHours(0, 0, 0, 0);
-    }
-
-    const totalDaysVal = totalWorkingMinutes / standardWorkMinutesPerDay;
-    setTotalDays(totalDaysVal.toFixed(2));
-  }, [startDate, endDate]);
+  const submitLeave = useMutation({
+    mutationFn: (req: Parameters<typeof leaveService.submitLeaveRequest>[0]) => leaveService.submitLeaveRequest(req),
+  });
+  const decide = useMutation({
+    mutationFn: (v: { id: string; action: 'APPROVE' | 'REJECT' }) => leaveService.approveRequest(v.id, v.action),
+  });
+  const isSubmitting = submitLeave.isPending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,11 +175,10 @@ export default function LeavesPage() {
     }
 
     try {
-      setIsSubmitting(true);
       const startIso = new Date(startDate).toISOString();
       const endIso = new Date(endDate).toISOString();
 
-      await leaveService.submitLeaveRequest({
+      await submitLeave.mutateAsync({
         leaveType,
         startDate: startIso,
         endDate: endIso,
@@ -210,24 +192,19 @@ export default function LeavesPage() {
       // Reset Form
       setStartDate('');
       setEndDate('');
-      setTotalDays('0');
       setReason('');
 
-      fetchRequests();
-      fetchBalance();
+      await refreshLeaves();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('leave.errorSubmittingTheLeave'));
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleApprove = async (id: string) => {
     try {
-      await leaveService.approveRequest(id, 'APPROVE');
+      await decide.mutateAsync({ id, action: 'APPROVE' });
       toast.success(t('leave.leaveRequestApprovedSuccessfully', { id }));
-      fetchRequests();
-      fetchBalance();
+      refreshLeaves();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('leave.errorApprovingTheLeave'));
     }
@@ -235,10 +212,9 @@ export default function LeavesPage() {
 
   const handleReject = async (id: string) => {
     try {
-      await leaveService.approveRequest(id, 'REJECT');
+      await decide.mutateAsync({ id, action: 'REJECT' });
       toast.error(t('leave.leaveRequestRejected', { id }));
-      fetchRequests();
-      fetchBalance();
+      refreshLeaves();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('leave.errorRejectingTheLeave'));
     }
@@ -298,8 +274,8 @@ export default function LeavesPage() {
   const columns = [
     {
       header: t('leave.requester'),
-      accessorKey: 'fullName',
-      cell: (item: LeaveRequestDto) => <span className="font-semibold">{item.fullName || t('leave.me')}</span>,
+      accessorKey: 'employeeName',
+      cell: (item: LeaveRequestDto) => <span className="font-semibold">{item.employeeName || t('leave.me')}</span>,
     },
     {
       header: t('leave.leaveType'),

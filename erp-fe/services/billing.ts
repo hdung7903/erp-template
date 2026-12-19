@@ -1,19 +1,11 @@
 'use client';
 
 import { apiDownload, apiFetch } from '@/lib/api-client';
+import type { Ensure, Schemas } from '@/types/api';
 
-export interface ClientDto {
-  id: string;
-  name: string;
-  contactPerson?: string;
-  email?: string;
-  phone?: string;
-  taxCode?: string;
-  address?: string;
-  contractCount: number;
-}
+export type ClientDto = Ensure<Schemas['ClientDto'], 'id' | 'name' | 'contractCount'>;
 
-export type ClientRequest = Omit<ClientDto, 'id' | 'contractCount'>;
+export type ClientRequest = Schemas['ClientRequest'];
 
 export interface MilestoneDto {
   id: string;
@@ -52,34 +44,26 @@ export interface CreateContractRequest {
   endDate?: string;
 }
 
-export interface ExchangeRateDto {
-  id: string;
-  currency: string;
-  rateDate: string;
-  /** VND per 1 unit of currency. */
-  rateToVnd: number;
-}
+/** `rateToVnd` is VND per 1 unit of `currency`. */
+export type ExchangeRateDto = Ensure<Schemas['ExchangeRateDto'], 'id' | 'currency' | 'rateDate' | 'rateToVnd'>;
 
-export type ExchangeRateRequest = Omit<ExchangeRateDto, 'id'>;
+export type ExchangeRateRequest = Schemas['ExchangeRateRequest'];
 
-export interface ProfitabilityDto {
-  /** Reporting currency (VND). */
-  currency: string;
-  rateMissing: boolean;
+/** Money columns can be null when the contract has no fixed value or a rate is missing. */
+export type ProfitabilityDto = Omit<
+  Ensure<
+    Schemas['ProfitabilityDto'],
+    'currency' | 'rateMissing' | 'projectId' | 'projectKey' | 'projectName' | 'clientName' | 'contractType' | 'hours' | 'cost'
+  >,
+  'rateWarning' | 'contractValue' | 'revenue' | 'outstanding' | 'margin' | 'marginPercent'
+> & {
   rateWarning?: string | null;
-  projectId: string;
-  projectKey: string;
-  projectName: string;
-  clientName: string;
-  contractType: string;
   contractValue?: number | null;
   revenue?: number | null;
   outstanding?: number | null;
-  hours: number;
-  cost: number;
   margin?: number | null;
   marginPercent?: number | null;
-}
+};
 
 const B = '/api/v1/billing';
 

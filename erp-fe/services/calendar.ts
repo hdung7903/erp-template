@@ -1,27 +1,19 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Ensure, Schemas } from '@/types/api';
 
-export interface ParticipantDto {
-  userId: string;
-  fullName: string;
-  email: string;
+export type ParticipantDto = Ensure<Schemas['ParticipantDto'], 'userId' | 'fullName' | 'email'> & {
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'TENTATIVE';
-}
+};
 
-export interface EventDto {
-  id: string;
-  title: string;
-  description?: string;
-  location?: string;
+export type EventDto = Omit<
+  Ensure<Schemas['EventDto'], 'id' | 'title' | 'startTime' | 'endTime' | 'createdById' | 'creatorName'>,
+  'participants'
+> & {
   eventType: 'COMPANY_EVENT' | 'PROJECT_MEETING' | 'PERSONAL';
-  startTime: string; // ISO DateTime
-  endTime: string; // ISO DateTime
-  projectId?: string;
-  createdById: string;
-  creatorName: string;
   participants: ParticipantDto[];
-}
+};
 
 export interface CreateEventRequest {
   title: string;

@@ -1,7 +1,7 @@
 'use client';
 
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { addDays, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
 import { vi } from 'date-fns/locale';
@@ -13,8 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatCard } from '@/components/shared/stat-card';
 import { useAuth } from '@/hooks/use-auth';
-import { projectService, type ProjectDto } from '@/services/project';
-import { worklogService, timesheetApprovalService, type TimesheetDto, type TimesheetSubmissionDto } from '@/services/worklog';
+import { projectService } from '@/services/project';
+import { worklogService, timesheetApprovalService, type TimesheetSubmissionDto } from '@/services/worklog';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
 import { lazyLabels } from '@/lib/i18n/runtime';
@@ -107,30 +107,31 @@ function SubmissionBar({
 
 function Approvals() {
   const { t } = useI18n();
-  const [items, setItems] = useState<TimesheetSubmissionDto[] | null>(null);
+  const queryClient = useQueryClient();
+  const { data, isPending } = useQuery({
+    queryKey: ['timesheet', 'approvals'],
+    queryFn: () => timesheetApprovalService.getPending(),
+  });
+  const items: TimesheetSubmissionDto[] = data ?? [];
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [comment, setComment] = useState('');
 
-  const load = useCallback(() => {
-    timesheetApprovalService.getPending().then(setItems).catch(() => setItems([]));
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
-
+  const act = useMutation({
+    mutationFn: (fn: () => Promise<unknown>) => fn(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timesheet'] }),
+  });
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try {
-      await fn();
+      await act.mutateAsync(fn);
       toast.success(ok);
       setRejecting(null);
       setComment('');
-      load();
     } catch {
       /* apiFetch toasts */
     }
   };
 
-  if (!items) return <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />;
+  if (isPending) return <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />;
   return (
     <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
       <CardHeader>
@@ -200,34 +201,28 @@ function Approvals() {
 function MyTimesheet() {
   const { t } = useI18n();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
-  const [data, setData] = useState<TimesheetDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const week = format(weekStart, ISO);
 
-  const [submission, setSubmission] = useState<TimesheetSubmissionDto | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  // Keep the previous week on screen while the next one loads; apiFetch toasts failures.
+  const { data = null, isFetching: loading } = useQuery({
+    queryKey: ['timesheet', 'me', week],
+    queryFn: () => worklogService.getMyTimesheet(week, format(addDays(weekStart, 6), ISO)),
+    placeholderData: keepPreviousData,
+  });
+  const { data: submission = null } = useQuery({
+    queryKey: ['timesheet', 'me-status', week],
+    queryFn: () => timesheetApprovalService.getStatus(week).catch(() => null),
+  });
+  const submit = useMutation({
+    mutationFn: () => timesheetApprovalService.submit(week),
+    onSuccess: (next) => {
+      queryClient.setQueryData(['timesheet', 'me-status', week], next);
+      toast.success(t('timesheet.timesheetSubmittedForApproval'));
+    },
+  });
 
   const weekEnd = addDays(weekStart, 6);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const week = format(weekStart, ISO);
-      const [sheet, sub] = await Promise.all([
-        worklogService.getMyTimesheet(week, format(addDays(weekStart, 6), ISO)),
-        timesheetApprovalService.getStatus(week).catch(() => null),
-      ]);
-      setData(sheet);
-      setSubmission(sub);
-    } catch {
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [weekStart]);
-
-  useAsyncEffect(() => {
-    void load();
-  }, [load]);
 
   const workdayAvg = data ? Number(data.totalHours) / 5 : 0;
 
@@ -263,18 +258,8 @@ function MyTimesheet() {
         submission={submission}
         totalHours={data ? Number(data.totalHours) : 0}
         futureWeek={weekStart > startOfWeek(new Date(), { weekStartsOn: 1 })}
-        submitting={submitting}
-        onSubmit={async () => {
-          setSubmitting(true);
-          try {
-            setSubmission(await timesheetApprovalService.submit(format(weekStart, ISO)));
-            toast.success(t('timesheet.timesheetSubmittedForApproval'));
-          } catch {
-            /* apiFetch toasts */
-          } finally {
-            setSubmitting(false);
-          }
-        }}
+        submitting={submit.isPending}
+        onSubmit={() => submit.mutate()}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -335,37 +320,19 @@ function MyTimesheet() {
 
 function ProjectTimesheet() {
   const { t } = useI18n();
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
-  const [projectId, setProjectId] = useState<string>('');
+  const { data: projects = [] } = useQuery({
+    queryKey: ['timesheet', 'projects'],
+    queryFn: async () => (await projectService.getProjects(0, 100)).content,
+  });
+  // Defaults to the first project until the user picks one.
+  const [pickedProjectId, setProjectId] = useState<string>('');
+  const projectId = pickedProjectId || projects[0]?.id || '';
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
-  const [data, setData] = useState<TimesheetDto | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    projectService
-      .getProjects(0, 100)
-      .then((page) => {
-        setProjects(page.content);
-        if (page.content.length > 0) setProjectId((current) => current || page.content[0].id);
-      })
-      .catch(() => setProjects([]));
-  }, []);
-
-  const load = useCallback(async () => {
-    if (!projectId) return;
-    setLoading(true);
-    try {
-      setData(await worklogService.getProjectTimesheet(projectId, format(month, ISO), format(endOfMonth(month), ISO)));
-    } catch {
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [projectId, month]);
-
-  useAsyncEffect(() => {
-    void load();
-  }, [load]);
+  const { data = null, isFetching: loading } = useQuery({
+    queryKey: ['timesheet', 'project', projectId, format(month, ISO)],
+    queryFn: () => worklogService.getProjectTimesheet(projectId, format(month, ISO), format(endOfMonth(month), ISO)),
+    enabled: !!projectId,
+  });
 
   const topIssues = useMemo(() => {
     if (!data) return [];

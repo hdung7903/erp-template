@@ -1,59 +1,30 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Ensure, Schemas } from '@/types/api';
 
-export interface AllocationDto {
-  id: string;
-  userId: string;
-  userName: string;
-  projectId: string;
-  projectKey: string;
-  projectName: string;
-  percent: number;
-  startDate: string;
-  endDate: string;
-  role?: string;
-}
+export type AllocationDto = Ensure<
+  Schemas['AllocationDto'],
+  'id' | 'userId' | 'userName' | 'projectId' | 'projectKey' | 'projectName' | 'percent' | 'startDate' | 'endDate'
+>;
 
-export interface CreateAllocationRequest {
-  userId: string;
-  projectId: string;
-  percent: number;
-  startDate: string;
-  endDate: string;
-  role?: string;
-}
+export type CreateAllocationRequest = Schemas['CreateAllocationRequest'];
 
-export interface UtilizationCell {
-  weekStart: string;
-  allocatedPercent: number;
-  capacityPercent: number;
-  overbooked: boolean;
-  projects: string[];
-}
+export type UtilizationCell = Ensure<
+  Schemas['Cell'],
+  'weekStart' | 'allocatedPercent' | 'capacityPercent' | 'overbooked' | 'projects'
+>;
 
-export interface UtilizationRow {
-  userId: string;
-  userName: string;
-  department?: string;
-  level?: string;
+export type UtilizationRow = Omit<Ensure<Schemas['Row'], 'userId' | 'userName' | 'cells'>, 'cells'> & {
   cells: UtilizationCell[];
-}
+};
 
-export interface UtilizationDto {
-  weeks: string[];
-  rows: UtilizationRow[];
-}
+export type UtilizationDto = { weeks: string[]; rows: UtilizationRow[] };
 
-export interface PersonDto {
-  userId: string;
-  userName: string;
-  department?: string;
-  level?: string;
-  skills: { name: string; proficiency: string }[];
-  avgFreePercent: number;
-  overbooked: boolean;
-}
+export type PersonDto = Omit<
+  Ensure<Schemas['PersonDto'], 'userId' | 'userName' | 'skills' | 'avgFreePercent' | 'overbooked'>,
+  'skills'
+> & { skills: { name: string; proficiency: string }[] };
 
 export const resourceService = {
   findPeople: (skill: string, minLevel?: string, weeks = 4) =>

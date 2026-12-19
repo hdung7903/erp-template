@@ -1,8 +1,8 @@
 'use client';
 
 import type { WsNotification } from '@/types/realtime';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -46,25 +46,16 @@ export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const { user, currentRole } = useAuth();
   const { t } = useI18n();
-  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
-
-  const loadNotifications = useCallback(async () => {
-    try {
-      const list = await notificationService.getNotifications();
-      setNotifications(list || []);
-    } catch (error) {
-      console.error('Failed to load notifications:', error);
-    }
-  }, []);
-
-  useAsyncEffect(() => {
-    if (user) {
-      loadNotifications();
-    }
-  }, [user, loadNotifications]);
+  const queryClient = useQueryClient();
+  // Same key as the notifications page, so both share one cache entry.
+  const { data: notifications = [] as NotificationDto[] } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => notificationService.getNotifications(),
+    enabled: !!user,
+  });
 
   const onNotification = useCallback((notif: WsNotification) => {
-    setNotifications(prev => [
+    queryClient.setQueryData<NotificationDto[]>(['notifications'], (prev = []) => [
       {
         id: notif.id,
         userId: user?.id || '',
@@ -81,32 +72,32 @@ export const AppHeader: React.FC = () => {
     toast(notif.title, {
       description: notif.content,
     });
-  }, [user?.id]);
+  }, [user?.id, queryClient]);
 
   useWebSocket({
     onNotification
   });
 
-  const handleMarkAllRead = async () => {
-    try {
-      await notificationService.markAllAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      toast.success(t('header.markAllReadDone'));
-    } catch (error) {
-      console.error('Failed to mark all as read:', error);
-    }
-  };
-
-  const handleMarkAsRead = async (id: string) => {
-    try {
-      await notificationService.markAsRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+  const markAllRead = useMutation({
+    mutationFn: () => notificationService.markAllAsRead(),
+    onSuccess: () => {
+      queryClient.setQueryData<NotificationDto[]>(['notifications'], (prev = []) =>
+        prev.map((n) => ({ ...n, isRead: true })),
       );
-    } catch (error) {
-      console.error('Failed to mark notification as read:', error);
-    }
-  };
+      toast.success(t('header.markAllReadDone'));
+    },
+  });
+  const markRead = useMutation({
+    mutationFn: (id: string) => notificationService.markAsRead(id),
+    onSuccess: (_data, id) => {
+      queryClient.setQueryData<NotificationDto[]>(['notifications'], (prev = []) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
+      );
+    },
+  });
+  // apiFetch already toasts failures; the handlers keep their previous async signature.
+  const handleMarkAllRead = () => markAllRead.mutateAsync().catch(() => undefined);
+  const handleMarkAsRead = (id: string) => markRead.mutateAsync(id).catch(() => undefined);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 

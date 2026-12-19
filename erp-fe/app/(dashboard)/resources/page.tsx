@@ -1,8 +1,8 @@
 'use client';
 
 import { AccessDenied } from '@/components/shared/access-denied';
-import React, { useCallback, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addWeeks, format, startOfWeek } from 'date-fns';
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -38,7 +38,7 @@ function cellClass(cell: UtilizationCell) {
 function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onNext: () => void }) {
   const { t } = useI18n();
   const { data = null, isFetching: loading } = useQuery({
-    queryKey: ['utilization', format(from, ISO), WEEKS],
+    queryKey: ['hrm', 'resources', 'utilization', format(from, ISO), WEEKS],
     queryFn: () => resourceService.getUtilization(format(from, ISO), WEEKS),
   });
 
@@ -115,11 +115,26 @@ function Heatmap({ from, onPrev, onNext }: { from: Date; onPrev: () => void; onN
   );
 }
 
-function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+function Allocations({ canManage }: { canManage: boolean }) {
   const { t } = useI18n();
-  const [items, setItems] = useState<AllocationDto[]>([]);
-  const [projects, setProjects] = useState<ProjectDto[]>([]);
-  const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
+  const queryClient = useQueryClient();
+  // Allocations feed the heatmap, so both live under one key and are invalidated together.
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['hrm', 'resources'] });
+  const { data: items = [] as AllocationDto[] } = useQuery({
+    queryKey: ['hrm', 'resources', 'allocations'],
+    queryFn: () => resourceService.getAllocations(),
+  });
+  const { data: projects = [] as ProjectDto[] } = useQuery({
+    queryKey: ['hrm', 'resources', 'projects'],
+    queryFn: async () => (await projectService.getProjects(0, 100)).content,
+  });
+  const { data: people = [] as { id: string; name: string }[] } = useQuery({
+    queryKey: ['hrm', 'resources', 'people-today', format(new Date(), ISO)],
+    queryFn: async () => {
+      const d = await resourceService.getUtilization(format(new Date(), ISO), 1);
+      return d.rows.map((r) => ({ id: r.userId, name: r.userName }));
+    },
+  });
   const [form, setForm] = useState({
     userId: '',
     projectId: '',
@@ -128,52 +143,38 @@ function Allocations({ canManage, onChanged }: { canManage: boolean; onChanged: 
     endDate: format(addWeeks(new Date(), 4), ISO),
     role: '',
   });
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(() => {
-    resourceService.getAllocations().then(setItems).catch(() => setItems([]));
-  }, []);
-
-  useEffect(() => {
-    load();
-    projectService.getProjects(0, 100).then((p) => setProjects(p.content)).catch(() => {});
-    resourceService
-      .getUtilization(format(new Date(), ISO), 1)
-      .then((d) => setPeople(d.rows.map((r) => ({ id: r.userId, name: r.userName }))))
-      .catch(() => {});
-  }, [load]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.userId || !form.projectId) {
-      toast.error(t('resources.selectAPersonAnd'));
-      return;
-    }
-    setSaving(true);
-    try {
-      await resourceService.createAllocation({
+  const create = useMutation({
+    mutationFn: () =>
+      resourceService.createAllocation({
         userId: form.userId,
         projectId: form.projectId,
         percent: Number(form.percent),
         startDate: form.startDate,
         endDate: form.endDate,
         role: form.role || undefined,
-      });
+      }),
+    onSuccess: () => {
       toast.success(t('resources.allocationAdded'));
-      load();
-      onChanged();
-    } catch {
-      /* apiFetch already toasts */
-    } finally {
-      setSaving(false);
+      return invalidate();
+    },
+    // apiFetch already toasts failures.
+  });
+  const saving = create.isPending;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.userId || !form.projectId) {
+      toast.error(t('resources.selectAPersonAnd'));
+      return;
     }
+    create.mutate();
   };
 
-  const remove = async (id: string) => {
-    await resourceService.deleteAllocation(id);
-    load();
-    onChanged();
-  };
+  const del = useMutation({
+    mutationFn: (id: string) => resourceService.deleteAllocation(id),
+    onSuccess: invalidate,
+  });
+  const remove = (id: string) => del.mutate(id);
 
   const selectCls = 'h-9 rounded-md border bg-transparent px-2 text-sm';
 
@@ -270,7 +271,6 @@ export default function ResourcesPage() {
   const { hasPermission } = useAuth();
   const canManage = hasPermission('RESOURCE_MANAGE');
   const [from, setFrom] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
-  const [version, setVersion] = useState(0);
 
   if (!hasPermission('RESOURCE_VIEW')) return <AccessDenied what={t('resources.resourcePlanning')} />;
 
@@ -288,14 +288,13 @@ export default function ResourcesPage() {
         </TabsList>
         <TabsContent value="heatmap" className="mt-4">
           <Heatmap
-            key={version}
             from={from}
             onPrev={() => setFrom((d) => addWeeks(d, -4))}
             onNext={() => setFrom((d) => addWeeks(d, 4))}
           />
         </TabsContent>
         <TabsContent value="allocations" className="mt-4">
-          <Allocations canManage={canManage} onChanged={() => setVersion((v) => v + 1)} />
+          <Allocations canManage={canManage} />
         </TabsContent>
         <TabsContent value="people" className="mt-4">
           <PeopleSearch />

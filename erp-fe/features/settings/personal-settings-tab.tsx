@@ -3,6 +3,7 @@
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Settings, Bell, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import { notificationService } from '@/services/notification';
+import { notificationService, type NotificationPreferenceDto } from '@/services/notification';
 import { useI18n } from '@/lib/i18n';
 
 export function PersonalSettingsTab() {
@@ -28,31 +29,38 @@ export function PersonalSettingsTab() {
   const [notifyMeeting, setNotifyMeeting] = useState(true);
   const [notifyChat, setNotifyChat] = useState(false);
 
-  const [emailEnabled, setEmailEnabled] = useState(false);
-  const [emailAvailable, setEmailAvailable] = useState(false);
-  useAsyncEffect(() => {
-    notificationService
-      .getPreference()
-      .then((pref) => {
-        setEmailEnabled(pref.emailEnabled);
-        setEmailAvailable(pref.emailAvailable);
-      })
-      .catch(() => {
-        // preference unavailable; keep defaults
-      });
-  }, []);
+  const queryClient = useQueryClient();
+  const prefKey = ['settings', 'notification-preference'];
+  // Preference unavailable (error) keeps the defaults, same as before.
+  const { data: pref } = useQuery({
+    queryKey: prefKey,
+    queryFn: () => notificationService.getPreference(),
+  });
+  const emailEnabled = pref?.emailEnabled ?? false;
+  const emailAvailable = pref?.emailAvailable ?? false;
 
-  const handleToggleEmail = async (checked: boolean) => {
-    setEmailEnabled(checked);
-    try {
-      const pref = await notificationService.updatePreference(checked);
-      setEmailEnabled(pref.emailEnabled);
+  const updatePref = useMutation({
+    mutationFn: (checked: boolean) => notificationService.updatePreference(checked),
+    // Optimistic toggle; rolled back on error.
+    onMutate: async (checked) => {
+      await queryClient.cancelQueries({ queryKey: prefKey });
+      const previous = queryClient.getQueryData<NotificationPreferenceDto>(prefKey);
+      queryClient.setQueryData<NotificationPreferenceDto>(prefKey, (p) => ({
+        emailAvailable: p?.emailAvailable ?? false,
+        emailEnabled: checked,
+      }));
+      return { previous };
+    },
+    onSuccess: (next, checked) => {
+      queryClient.setQueryData(prefKey, next);
       toast.success(checked ? t('settings.emailNotificationsEnabled') : t('settings.emailNotificationsDisabled'));
-    } catch {
-      setEmailEnabled(!checked);
+    },
+    onError: (_err, _checked, ctx) => {
+      queryClient.setQueryData(prefKey, ctx?.previous);
       toast.error(t('settings.couldNotUpdateThe'));
-    }
-  };
+    },
+  });
+  const handleToggleEmail = (checked: boolean) => updatePref.mutate(checked);
 
   const handleSavePersonal = (e: React.FormEvent) => {
     e.preventDefault();

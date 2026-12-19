@@ -1,8 +1,8 @@
 'use client';
 
 import { getErrorMessage } from '@/lib/errors';
-import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { fullNameSchema, emailSchema, optionalPhoneSchema, optionalCccdSchema } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,12 @@ interface OnboardEmployeeDialogProps {
 export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
+  const onboard = useMutation({
+    mutationFn: (req: Parameters<typeof employeeService.onboardEmployee>[0]) => employeeService.onboardEmployee(req),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['hrm', 'employees'] }),
+  });
+  const isSubmitting = onboard.isPending;
 
   // Form states
   const [fullName, setFullName] = useState('');
@@ -80,11 +85,10 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
     return true;
   };
 
-  useAsyncEffect(() => {
-    if (!open) {
-      setErrors({});
-    }
-  }, [open]);
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setErrors({});
+    setOpen(next);
+  };
 
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,9 +97,8 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
       return;
     }
 
-    setIsSubmitting(true);
     try {
-      await employeeService.onboardEmployee({
+      await onboard.mutateAsync({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
@@ -111,7 +114,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
 
       toast.success(t('employees.employeeOnboardedSuccessfully', { fullName }));
       setOpen(false);
-      
+
       // Reset Form
       setFullName('');
       setEmail('');
@@ -123,13 +126,11 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
       onCreated();
     } catch (error) {
       toast.error(getErrorMessage(error) || t('employees.errorOnboardingEmployee'));
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   return (
-  <Dialog open={open} onOpenChange={setOpen}>
+  <Dialog open={open} onOpenChange={handleOpenChange}>
     <DialogTrigger asChild>
       <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold gap-2 py-5 px-5 text-xs tracking-wider uppercase shrink-0 transition-transform active:scale-95 duration-100">
         <Plus className="h-4 w-4" /> {t('employees.onboardNewEmployee')}
@@ -384,7 +385,7 @@ export function OnboardEmployeeDialog({ onCreated }: OnboardEmployeeDialogProps)
             type="button"
             variant="outline"
             disabled={isSubmitting}
-            onClick={() => setOpen(false)}
+            onClick={() => handleOpenChange(false)}
             className="rounded-xl px-4 text-xs font-semibold"
           >
             {t('common.cancel2')}
