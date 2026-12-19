@@ -25,7 +25,7 @@ test('PM creates a board card, moves it, opens its detail and comments', async (
   await page.getByText(title).first().click();
   const detail = page.getByRole('dialog');
   const comment = `bình luận ${Date.now()}`;
-  const commentBox = detail.getByPlaceholder('Viết bình luận thảo luận...');
+  const commentBox = detail.getByPlaceholder(/Viết bình luận/);
   await commentBox.fill(comment);
   // the detail dialog also holds other forms (issue links), so scope the submit to the comment form
   await commentBox.locator('xpath=ancestor::form').locator('button[type="submit"]').click();

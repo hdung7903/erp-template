@@ -16,4 +16,6 @@ public class IssueCommentDto {
     private String senderAvatar;
     private String content;
     private LocalDateTime createdAt;
+    @Builder.Default
+    private java.util.List<IssueMentionDto> mentions = new java.util.ArrayList<>();
 }

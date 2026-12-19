@@ -15,7 +15,7 @@
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy, demo seeder, `/status`, README landing; còn ảnh/GIF, SMTP |
-| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, backup, i18n (các trang còn lại), @mention/đính kèm |
+| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, backup, i18n (các trang còn lại) |
 | — | Review bảo mật & phân quyền (mục 2b) | ✅ 9 lỗi tìm được đã sửa (#41–#49) |
 
 ## 2. Đã thực hiện
@@ -133,7 +133,7 @@
 
 ### Tính năng nghiệp vụ đáng thêm
 - [x] Thông báo in-app (được giao issue, timesheet chờ duyệt/bị từ chối, milestone tới hạn, trang trung tâm thông báo, #31) + gửi email tuỳ chọn: opt-in theo người dùng (`users.notification_email_enabled`, V27, `GET/PUT /notifications/preferences`, công tắc ở Cài đặt cá nhân), gửi bất đồng bộ sau khi commit, lỗi chỉ ghi log, chỉ hoạt động khi `APP_MAIL_ENABLED=true` và đã cấu hình SMTP.
-- [~] Comment trong issue — đã có. Còn: @mention và đính kèm file vào issue.
+- [x] Comment trong issue, @mention (gõ `@handle` = phần trước `@` của email; chỉ thành viên dự án, thông báo cho người được nhắc) và đính kèm file vào issue (tối đa 10MB, danh sách đuôi file cho phép, lưu `uploads/issues/`, kiểm tra thành viên dự án; migration V26).
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
 - [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
 - [x] i18n Việt/Anh: provider nhẹ `erp-fe/lib/i18n` (từ điển vi/en có kiểu, lưu localStorage + cookie `erp_locale`, mặc định vi, cập nhật `<html lang>`), nút chuyển ngôn ngữ ở header, trang đăng nhập và `/status`. Đã dịch: đăng nhập, sidebar, header (breadcrumb, thông báo), demo banner, dashboard, `/status`. Chưa dịch: các trang còn lại (issue detail, settings, HRM, ...) và dữ liệu từ backend.

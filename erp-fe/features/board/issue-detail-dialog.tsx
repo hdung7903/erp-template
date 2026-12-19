@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { issueService, type IssueDto } from '@/services/issue';
+import { projectService } from '@/services/project';
+import { splitMentions, type MentionCandidate } from '@/lib/mentions';
+import { MentionInput } from './mention-input';
+import { IssueAttachmentsPanel } from './issue-attachments-panel';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
 import { IssueRelationsPanel } from '@/features/projects/issue-relations-panel';
@@ -28,6 +31,20 @@ interface IssueDetailDialogProps {
 export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueChange, issues, onMove }: IssueDetailDialogProps) {
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
+  const projectId = selectedIssue?.projectId;
+
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelled = false;
+    projectService
+      .getProjectDetail(projectId)
+      .then((p) => !cancelled && setCandidates((p.members ?? []).map((m) => ({ userId: m.userId, fullName: m.fullName, email: m.email }))))
+      .catch(() => !cancelled && setCandidates([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +94,8 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                 </div>
               </div>
 
+              <IssueAttachmentsPanel issueId={selectedIssue.id} />
+
               {/* Comments Section */}
               <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-900/60">
                 <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
@@ -103,7 +122,15 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                             </span>
                           </div>
                           <p className="text-zinc-600 dark:text-zinc-400 text-xxs leading-relaxed whitespace-pre-wrap">
-                            {comment.content}
+                            {splitMentions(comment.content, comment.mentions).map((seg, i) =>
+                              seg.mention ? (
+                                <span key={i} className="rounded bg-indigo-50 px-0.5 font-semibold text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                                  {seg.text}
+                                </span>
+                              ) : (
+                                <React.Fragment key={i}>{seg.text}</React.Fragment>
+                              )
+                            )}
                           </p>
                         </div>
                       </div>
@@ -115,10 +142,11 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
 
                 {/* Add comment Form */}
                 <form onSubmit={handleCommentSubmit} className="flex gap-2 pt-2">
-                  <Input
-                    placeholder="Viết bình luận thảo luận..."
+                  <MentionInput
+                    placeholder="Viết bình luận, gõ @ để nhắc thành viên..."
                     value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                    onChange={setNewComment}
+                    candidates={candidates}
                     disabled={isSubmittingComment}
                     className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs flex-1"
                   />

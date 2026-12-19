@@ -3,6 +3,7 @@ package com.hdung7903.erp.modules.issue.service;
 import com.hdung7903.erp.modules.issue.dto.*;
 import com.hdung7903.erp.modules.issue.entity.Issue;
 import com.hdung7903.erp.modules.issue.entity.IssueComment;
+import com.hdung7903.erp.modules.issue.entity.IssueCommentMention;
 import com.hdung7903.erp.modules.issue.repository.IssueCommentRepository;
 import com.hdung7903.erp.modules.issue.repository.IssueRepository;
 import com.hdung7903.erp.modules.issue.repository.IssueSpecifications;
@@ -30,6 +31,8 @@ public class IssueService {
 
     private final IssueRepository issueRepository;
     private final IssueCommentRepository issueCommentRepository;
+    private final com.hdung7903.erp.modules.issue.repository.IssueCommentMentionRepository mentionRepository;
+    private final com.hdung7903.erp.modules.project.repository.ProjectMemberRepository projectMemberRepository;
     private final ProjectRepository projectRepository;
     private final SprintRepository sprintRepository;
     private final UserRepository userRepository;
@@ -285,13 +288,48 @@ public class IssueService {
 
         IssueComment savedComment = issueCommentRepository.save(comment);
 
+        // Only members of the issue's project can be mentioned; unknown handles are silently ignored.
+        List<User> mentioned = resolveMentions(savedComment.getContent(), issue.getProject().getId());
+        for (User u : mentioned) {
+            mentionRepository.save(IssueCommentMention.builder().comment(savedComment).user(u).build());
+            if (!u.getId().equals(author.getId())) {
+                notificationService.createNotification(u, "Bạn được nhắc đến",
+                        String.format("%s đã nhắc đến bạn trong %s: %s", author.getFullName(), issue.getIssueKey(),
+                                abbreviate(savedComment.getContent())),
+                        "ISSUE", issue.getId());
+            }
+        }
+
+        return toCommentDto(savedComment, mentioned.stream().map(this::toMentionDto).collect(Collectors.toList()));
+    }
+
+    private List<User> resolveMentions(String content, UUID projectId) {
+        Set<String> handles = MentionParser.extractHandles(content);
+        if (handles.isEmpty()) return List.of();
+        return projectMemberRepository.findByProjectId(projectId).stream()
+                .map(com.hdung7903.erp.modules.project.entity.ProjectMember::getUser)
+                .filter(u -> handles.contains(MentionParser.handleOf(u.getEmail())))
+                .collect(Collectors.toList());
+    }
+
+    private static String abbreviate(String text) {
+        return text.length() <= 100 ? text : text.substring(0, 100) + "...";
+    }
+
+    private IssueMentionDto toMentionDto(User u) {
+        return IssueMentionDto.builder().userId(u.getId())
+                .handle(MentionParser.handleOf(u.getEmail())).fullName(u.getFullName()).build();
+    }
+
+    private IssueCommentDto toCommentDto(IssueComment c, List<IssueMentionDto> mentions) {
         return IssueCommentDto.builder()
-                .id(savedComment.getId())
-                .senderName(savedComment.getAuthor().getFullName())
-                .senderEmail(savedComment.getAuthor().getEmail())
-                .senderAvatar(savedComment.getAuthor().getAvatarUrl())
-                .content(savedComment.getContent())
-                .createdAt(savedComment.getCreatedAt())
+                .id(c.getId())
+                .senderName(c.getAuthor().getFullName())
+                .senderEmail(c.getAuthor().getEmail())
+                .senderAvatar(c.getAuthor().getAvatarUrl())
+                .content(c.getContent())
+                .createdAt(c.getCreatedAt())
+                .mentions(mentions)
                 .build();
     }
 
@@ -376,15 +414,14 @@ public class IssueService {
         IssueDto dto = mapToDto(issue);
         dto.setSubtaskCount((int) issueRepository.countByParentId(id));
         
-        dto.setComments(comments.stream().map(c -> IssueCommentDto.builder()
-                .id(c.getId())
-                .senderName(c.getAuthor().getFullName())
-                .senderEmail(c.getAuthor().getEmail())
-                .senderAvatar(c.getAuthor().getAvatarUrl())
-                .content(c.getContent())
-                .createdAt(c.getCreatedAt())
-                .build()).collect(Collectors.toList()));
-                
+        Map<UUID, List<IssueMentionDto>> mentionsByComment = comments.isEmpty() ? Map.of()
+                : mentionRepository.findByCommentIdIn(comments.stream().map(IssueComment::getId).toList()).stream()
+                        .collect(Collectors.groupingBy(m -> m.getComment().getId(),
+                                Collectors.mapping(m -> toMentionDto(m.getUser()), Collectors.toList())));
+        dto.setComments(comments.stream()
+                .map(c -> toCommentDto(c, mentionsByComment.getOrDefault(c.getId(), List.of())))
+                .collect(Collectors.toList()));
+
         return dto;
     }
 

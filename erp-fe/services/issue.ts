@@ -9,7 +9,31 @@ export interface IssueCommentDto {
   senderAvatar?: string;
   content: string;
   createdAt: string;
+  mentions?: { userId: string; handle: string; fullName: string }[];
 }
+
+export interface IssueAttachmentDto {
+  id: string;
+  issueId: string;
+  fileName: string;
+  contentType?: string;
+  sizeBytes: number;
+  uploaderId: string;
+  uploaderName: string;
+  createdAt: string;
+}
+
+export const issueAttachmentService = {
+  list: (issueId: string) =>
+    apiFetch<IssueAttachmentDto[]>(`/api/v1/issues/${issueId}/attachments`, { method: 'GET', showErrorToast: false }),
+  upload: (issueId: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<IssueAttachmentDto>(`/api/v1/issues/${issueId}/attachments`, { method: 'POST', body: formData });
+  },
+  remove: (attachmentId: string) =>
+    apiFetch<void>(`/api/v1/issues/attachments/${attachmentId}`, { method: 'DELETE' }),
+};
 
 export interface IssueDto {
   id: string;
