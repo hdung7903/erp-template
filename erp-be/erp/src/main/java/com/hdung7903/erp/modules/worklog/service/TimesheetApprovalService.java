@@ -26,6 +26,7 @@ public class TimesheetApprovalService {
     private final TimesheetSubmissionRepository submissionRepository;
     private final WorkLogRepository workLogRepository;
     private final NotificationService notificationService;
+    private final com.hdung7903.erp.modules.user.repository.UserRepository userRepository;
 
     public static LocalDate weekStartOf(LocalDate date) {
         return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -62,7 +63,14 @@ public class TimesheetApprovalService {
         s.setReviewedBy(null);
         s.setReviewedAt(null);
         s.setReviewComment(null);
-        return toDto(submissionRepository.save(s));
+        TimesheetSubmission saved = submissionRepository.save(s);
+        for (User approver : userRepository.findByRole_NameIn(List.of("ADMIN", "PROJECT_MANAGER"))) {
+            if (approver.getId().equals(user.getId())) continue;
+            notificationService.createNotification(approver, "Timesheet chờ duyệt",
+                    user.getFullName() + " đã nộp timesheet tuần " + week + " (" + total.stripTrailingZeros().toPlainString() + " giờ).",
+                    "TIMESHEET", saved.getId());
+        }
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
