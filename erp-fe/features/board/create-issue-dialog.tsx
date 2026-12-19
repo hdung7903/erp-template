@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { type ProjectDto } from '@/services/project';
 import { issueService } from '@/services/issue';
+import { useI18n } from '@/lib/i18n';
 
 interface CreateIssueDialogProps {
   project: ProjectDto | null;
@@ -18,6 +19,7 @@ interface CreateIssueDialogProps {
 }
 
 export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps) {
+  const { t } = useI18n();
   const projectId = project?.id;
   const [open, setOpen] = useState(false);
   const [issueTitle, setIssueTitle] = useState('');
@@ -30,7 +32,7 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
   const handleCreateIssue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!issueTitle.trim()) {
-      toast.error('Vui lòng điền tiêu đề công việc.');
+      toast.error(t('projects.pleaseEnterTheTask'));
       return;
     }
 
@@ -48,7 +50,7 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
         assigneeId: (issueAssigneeId && issueAssigneeId !== 'unassigned') ? issueAssigneeId : undefined,
       });
 
-      toast.success(`Khởi tạo thẻ ${issueType} thành công!`);
+      toast.success(t('projects.cardCreatedSuccessfully', { issueType }));
       setOpen(false);
       setIssueTitle('');
       setIssueDesc('');
@@ -68,16 +70,16 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
   <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
       <Button className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-semibold gap-1.5 py-4 px-4">
-        <Plus className="h-4 w-4" /> Tạo Issue mới
+        <Plus className="h-4 w-4" /> {t('projects.newIssue')}
       </Button>
     </DialogTrigger>
     <DialogContent className="sm:max-w-3xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0">
       <form onSubmit={handleCreateIssue}>
         <div className="p-6 pb-4 border-b border-zinc-100 dark:border-zinc-900/60">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 font-sans">Khởi tạo Issue mới</DialogTitle>
+            <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50 font-sans">{t('projects.createNewIssue')}</DialogTitle>
             <DialogDescription className="text-xxs text-zinc-400">
-              Điền các thông tin để khởi tạo một đầu việc mới. Mã số công việc (Issue Key) sẽ được tự động đánh số tăng dần theo dạng mã dự án.
+              {t('projects.fillInTheDetails')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -85,10 +87,10 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
         <div className="p-6 space-y-4">
           {/* Grid 1: Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="issue-title" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tiêu đề công việc</Label>
+            <Label htmlFor="issue-title" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.taskTitle')}</Label>
             <Input
               id="issue-title"
-              placeholder="Ví dụ: Thiết kế giao diện Dashboard"
+              placeholder={t('projects.eGDesignThe')}
               value={issueTitle}
               onChange={(e) => setIssueTitle(e.target.value)}
               disabled={isSubmittingIssue}
@@ -99,29 +101,29 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
           {/* Grid 2: Type & Priority */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
             <div className="space-y-1.5">
-              <Label htmlFor="issue-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Loại công việc</Label>
+              <Label htmlFor="issue-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.taskType')}</Label>
               <Select value={issueType} onValueChange={(val) => setIssueType(val as typeof issueType)} disabled={isSubmittingIssue}>
                 <SelectTrigger id="issue-type" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
-                  <SelectItem value="STORY">User Story (Tính năng mới)</SelectItem>
-                  <SelectItem value="TASK">Technical Task (Công việc kỹ thuật)</SelectItem>
-                  <SelectItem value="BUG">System Bug (Lỗi hệ thống)</SelectItem>
+                  <SelectItem value="STORY">{t('projects.userStoryNewFeature')}</SelectItem>
+                  <SelectItem value="TASK">{t('projects.technicalTaskEngineeringWork')}</SelectItem>
+                  <SelectItem value="BUG">{t('projects.systemBugSystemDefect')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="issue-priority" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Độ ưu tiên</Label>
+              <Label htmlFor="issue-priority" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('common.priority')}</Label>
               <Select value={issuePriority} onValueChange={(val) => setIssuePriority(val as typeof issuePriority)} disabled={isSubmittingIssue}>
                 <SelectTrigger id="issue-priority" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
-                  <SelectItem value="LOW">Thấp (Low)</SelectItem>
-                  <SelectItem value="MEDIUM">Trung bình (Medium)</SelectItem>
-                  <SelectItem value="HIGH">Cao (High)</SelectItem>
-                  <SelectItem value="CRITICAL">Khẩn cấp (Critical)</SelectItem>
+                  <SelectItem value="LOW">{t('projects.low')}</SelectItem>
+                  <SelectItem value="MEDIUM">{t('projects.medium')}</SelectItem>
+                  <SelectItem value="HIGH">{t('projects.highOption')}</SelectItem>
+                  <SelectItem value="CRITICAL">{t('projects.critical')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -130,13 +132,13 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
           {/* Grid 3: Assignee & Story Points */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
             <div className="space-y-1.5">
-              <Label htmlFor="issue-assignee" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Người thực hiện</Label>
+              <Label htmlFor="issue-assignee" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('common.actor')}</Label>
               <Select value={issueAssigneeId} onValueChange={setIssueAssigneeId} disabled={isSubmittingIssue}>
                 <SelectTrigger id="issue-assignee" className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
-                  <SelectValue placeholder="Chọn người thực hiện..." />
+                  <SelectValue placeholder={t('projects.selectAssignee')} />
                 </SelectTrigger>
                 <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
-                  <SelectItem value="unassigned">Chưa phân công</SelectItem>
+                  <SelectItem value="unassigned">{t('common.unassigned')}</SelectItem>
                   {project?.members?.map((member) => (
                     <SelectItem key={member.userId} value={member.userId}>
                       {member.fullName} ({member.role})
@@ -167,10 +169,10 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
 
           {/* Textarea: Description */}
           <div className="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
-            <Label htmlFor="issue-desc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mô tả công việc</Label>
+            <Label htmlFor="issue-desc" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('projects.taskDescription')}</Label>
             <Textarea
               id="issue-desc"
-              placeholder="Mô tả các yêu cầu kỹ thuật hoặc tiêu chí nghiệm thu (Acceptance Criteria)..."
+              placeholder={t('projects.describeTheTechnicalRequirements')}
               value={issueDesc}
               onChange={(e) => setIssueDesc(e.target.value)}
               disabled={isSubmittingIssue}
@@ -187,14 +189,14 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
             disabled={isSubmittingIssue}
             className="rounded-xl px-4 text-xs font-semibold"
           >
-            Hủy bỏ
+            {t('common.cancel2')}
           </Button>
           <Button
             type="submit"
             disabled={isSubmittingIssue}
             className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold px-6 text-xs"
           >
-            {isSubmittingIssue ? 'Đang tạo...' : 'Tạo Issue mới'}
+            {isSubmittingIssue ? t('projects.creating2') : t('projects.newIssue')}
           </Button>
         </div>
       </form>

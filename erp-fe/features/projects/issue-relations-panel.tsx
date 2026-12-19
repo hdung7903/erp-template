@@ -17,12 +17,14 @@ import {
   type IssueRelationDto,
   type RelationType,
 } from '@/services/issue';
+import { useI18n } from '@/lib/i18n';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
-const LABEL: Record<RelationType, string> = {
-  BLOCKS: 'Chặn',
-  BLOCKED_BY: 'Bị chặn bởi',
-  RELATES: 'Liên quan tới',
-};
+const LABEL = lazyLabels<RelationType>({
+  BLOCKS: 'label.relation.BLOCKS',
+  BLOCKED_BY: 'label.relation.BLOCKED_BY',
+  RELATES: 'label.relation.RELATES',
+});
 
 /** Sub-tasks and blocks/relates links of one issue, with a small form to add a link. */
 export function IssueRelationsPanel({
@@ -32,6 +34,7 @@ export function IssueRelationsPanel({
   issue: { id: string };
   candidates: { id: string; key: string; title: string }[];
 }) {
+  const { t: tl } = useI18n();
   const [relations, setRelations] = useState<IssueRelationDto[]>([]);
   const [subtasks, setSubtasks] = useState<IssueDto[]>([]);
   const [type, setType] = useState<RelationType>('BLOCKS');
@@ -70,7 +73,7 @@ export function IssueRelationsPanel({
   const remove = async (id: string) => {
     try {
       await issueRelationService.remove(id);
-      toast.success('Đã gỡ liên kết');
+      toast.success(tl('projects.linkRemoved'));
       await load();
     } catch {
       // handled
@@ -98,9 +101,9 @@ export function IssueRelationsPanel({
 
       <div className="space-y-1.5">
         <h4 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          <Link2 className="h-3 w-3" /> Liên kết issue
+          <Link2 className="h-3 w-3" /> {tl('projects.linkIssue')}
         </h4>
-        {relations.length === 0 && <p className="text-xs text-zinc-400">Chưa có liên kết.</p>}
+        {relations.length === 0 && <p className="text-xs text-zinc-400">{tl('projects.noLinksYet')}</p>}
         <ul className="space-y-1">
           {relations.map((r) => (
             <li key={r.id} className="flex items-center gap-2 text-xs">
@@ -111,7 +114,7 @@ export function IssueRelationsPanel({
               <span className="flex-1 truncate">{r.title}</span>
               <Badge variant="outline" className="text-[10px]">{label(STATUS_LABEL, r.status)}</Badge>
               <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
-                <button type="button" onClick={() => remove(r.id)} aria-label={`Gỡ liên kết ${r.issueKey}`} className="text-zinc-400 hover:text-rose-500">
+                <button type="button" onClick={() => remove(r.id)} aria-label={tl('projects.unlink', { issueKey: r.issueKey })} className="text-zinc-400 hover:text-rose-500">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </PermissionGate>
@@ -121,19 +124,19 @@ export function IssueRelationsPanel({
 
         <PermissionGate allowedPermissions={['ISSUE_CREATE']}>
           <div className="flex flex-wrap gap-1.5 pt-1">
-            <NativeSelect value={type} onChange={(e) => setType(e.target.value as RelationType)} aria-label="Loại liên kết">
+            <NativeSelect value={type} onChange={(e) => setType(e.target.value as RelationType)} aria-label={tl('projects.linkType')}>
               {(Object.keys(LABEL) as RelationType[]).map((t) => (
                 <NativeSelectOption key={t} value={t}>{LABEL[t]}</NativeSelectOption>
               ))}
             </NativeSelect>
-            <NativeSelect value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Issue đích" className="min-w-40 flex-1">
-              <NativeSelectOption value="">Chọn issue…</NativeSelectOption>
+            <NativeSelect value={target} onChange={(e) => setTarget(e.target.value)} aria-label={tl('projects.targetIssue')} className="min-w-40 flex-1">
+              <NativeSelectOption value="">{tl('projects.selectIssue2')}</NativeSelectOption>
               {linkable.map((c) => (
                 <NativeSelectOption key={c.id} value={c.id}>{c.key} · {c.title.slice(0, 40)}</NativeSelectOption>
               ))}
             </NativeSelect>
             <Button size="sm" variant="outline" disabled={!target || busy} onClick={add}>
-              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Thêm
+              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} {tl('common.add')}
             </Button>
           </div>
         </PermissionGate>

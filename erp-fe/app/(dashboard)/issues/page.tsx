@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { label, PRIORITY_LABEL, STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
 import { issueService } from '@/services/issue';
 import { projectService, type ProjectDto } from '@/services/project';
+import { useI18n } from '@/lib/i18n';
 
 const STATUSES = ['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'];
 const TYPES = ['EPIC', 'STORY', 'TASK', 'BUG'];
@@ -30,6 +31,7 @@ function useDebounced<T>(value: T, ms: number) {
 }
 
 export default function IssueSearchPage() {
+  const { t: tl } = useI18n();
   const [q, setQ] = useState(() =>
     typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('q') ?? ''),
   );
@@ -81,32 +83,32 @@ export default function IssueSearchPage() {
     <div className="space-y-4 p-4 md:p-6">
       <Card>
         <CardHeader>
-          <CardTitle>Tìm kiếm issue</CardTitle>
-          <CardDescription>Tìm theo mã, tiêu đề hoặc mô tả, rồi lọc theo dự án, trạng thái, loại và độ ưu tiên.</CardDescription>
+          <CardTitle>{tl('nav.issues')}</CardTitle>
+          <CardDescription>{tl('issues.searchByKeyTitle')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Ví dụ: HDW-12, đăng nhập, crash…"
+              placeholder={tl('issues.eGHdw12')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              aria-label="Từ khóa"
+              aria-label={tl('issues.keyword')}
             />
           </div>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <NativeSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Dự án">
-              <NativeSelectOption value="">Mọi dự án</NativeSelectOption>
+            <NativeSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label={tl('dashboard.projects')}>
+              <NativeSelectOption value="">{tl('issues.allProjects')}</NativeSelectOption>
               {projects.map((p) => (
                 <NativeSelectOption key={p.id} value={p.id}>
                   {p.projectKey} · {p.name}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            {select(status, setStatus, 'Mọi trạng thái', STATUSES, STATUS_LABEL)}
-            {select(type, setType, 'Mọi loại', TYPES, TYPE_LABEL)}
-            {select(priority, setPriority, 'Mọi ưu tiên', PRIORITIES, PRIORITY_LABEL)}
+            {select(status, setStatus, tl('issues.allStatuses'), STATUSES, STATUS_LABEL)}
+            {select(type, setType, tl('issues.allTypes'), TYPES, TYPE_LABEL)}
+            {select(priority, setPriority, tl('issues.allPriorities'), PRIORITIES, PRIORITY_LABEL)}
           </div>
         </CardContent>
       </Card>
@@ -116,12 +118,12 @@ export default function IssueSearchPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Mã</TableHead>
-                <TableHead>Tiêu đề</TableHead>
-                <TableHead>Loại</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Ưu tiên</TableHead>
-                <TableHead>Người nhận</TableHead>
+                <TableHead>{tl('common.key')}</TableHead>
+                <TableHead>{tl('common.title')}</TableHead>
+                <TableHead>{tl('common.type')}</TableHead>
+                <TableHead>{tl('common.status')}</TableHead>
+                <TableHead>{tl('issues.priority')}</TableHead>
+                <TableHead>{tl('issues.assignee')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,7 +146,7 @@ export default function IssueSearchPage() {
               {result && result.content.length === 0 && !loading && (
                 <TableRow>
                   <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                    Không có issue nào khớp bộ lọc.
+                    {tl('issues.noIssuesMatchThe')}
                   </TableCell>
                 </TableRow>
               )}
@@ -154,11 +156,11 @@ export default function IssueSearchPage() {
           <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground">
             <span className="flex items-center gap-2">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {result ? `${result.totalElements} kết quả` : ''}
+              {result ? tl('issues.results', { totalElements: result.totalElements }) : ''}
             </span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                Trước
+                {tl('common.previous')}
               </Button>
               <span>
                 {result ? page + 1 : 0} / {result?.totalPages ?? 0}
@@ -169,7 +171,7 @@ export default function IssueSearchPage() {
                 disabled={!result || page + 1 >= result.totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Sau
+                {tl('common.next')}
               </Button>
             </div>
           </div>

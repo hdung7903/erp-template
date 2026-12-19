@@ -29,6 +29,7 @@ import type { Ticket } from '@/features/tickets/types';
 import { mapDtoToTicket } from '@/features/tickets/mapper';
 import { categoryMeta, priorityMeta, statusMeta } from '@/features/tickets/meta';
 import { ConvertTicketPanel } from '@/features/tickets/convert-ticket-panel';
+import { useI18n } from '@/lib/i18n';
 
 interface TicketDetailDialogProps {
   open: boolean;
@@ -40,6 +41,7 @@ interface TicketDetailDialogProps {
 }
 
 export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicketChange, onChanged }: TicketDetailDialogProps) {
+  const { t } = useI18n();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
@@ -58,7 +60,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
       // Reload ticket detail to fetch real comments & timeline
       const detailed = await ticketService.getTicketDetail(selectedTicket.id);
       onTicketChange(mapDtoToTicket(detailed));
-      toast.success('Gửi phản hồi trao đổi lỗi thành công.');
+      toast.success(t('tickets.replyPostedSuccessfully'));
       onChanged();
     } catch (err) {
       console.error(err);
@@ -74,11 +76,11 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
       setIsSubmitting(true);
       const res = await ticketService.updateTicketStatus(selectedTicket.id, {
         status: newStatus,
-        comment: `Thay đổi trạng thái sang ${newStatus}`
+        comment: t('tickets.changeStatusTo', { newStatus })
       });
       
       onTicketChange(mapDtoToTicket(res));
-      toast.success(`Đã cập nhật trạng thái Ticket sang: ${newStatus}.`);
+      toast.success(t('tickets.ticketStatusUpdatedTo', { newStatus }));
       onChanged();
     } catch (err) {
       console.error(err);
@@ -99,11 +101,11 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
       const res = await ticketService.updateTicketStatus(selectedTicket.id, {
         status: selectedTicket.status,
         assigneeId: itUserId,
-        comment: `Đã phân công xử lý cho kỹ thuật viên.`
+        comment: t('tickets.assignedToTheTechnician')
       });
       
       onTicketChange(mapDtoToTicket(res));
-      toast.success(`Đã gán kỹ thuật viên xử lý yêu cầu này.`);
+      toast.success(t('tickets.aTechnicianHasBeen'));
       onChanged();
     } catch (err) {
       console.error(err);
@@ -121,12 +123,12 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
       const res = await ticketService.updateTicketStatus(ticket.id, {
         status: 'RESOLVED',
         comment: ticket.accountAction === 'CREATE' 
-          ? 'Admin phê duyệt yêu cầu cấp tài khoản. Hệ thống tự động khởi tạo tài khoản và gửi email chào mừng.'
-          : 'Admin phê duyệt yêu cầu khóa tài khoản. Hệ thống tự động vô hiệu hóa quyền truy cập.'
+          ? t('tickets.adminApprovedTheAccount')
+          : t('tickets.adminApprovedTheAccount2')
       });
       
       onTicketChange(mapDtoToTicket(res));
-      toast.success('Duyệt ticket và kích hoạt luồng tự động hóa thành công!');
+      toast.success(t('tickets.ticketApprovedAndAutomation'));
       onChanged();
     } catch (error) {
       console.error(error);
@@ -152,9 +154,9 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                 </div>
                 <DialogTitle className="text-base font-extrabold text-white leading-tight">{selectedTicket.title}</DialogTitle>
                 <DialogDescription className="text-xxs text-zinc-400 flex items-center gap-1.5 mt-1">
-                  Gửi bởi: <strong className="text-zinc-200">{selectedTicket.creatorName}</strong> ({selectedTicket.creatorRole})
+                  {t('tickets.submittedBy')} <strong className="text-zinc-200">{selectedTicket.creatorName}</strong> ({selectedTicket.creatorRole})
                   <span className="text-zinc-600">•</span>
-                  Vào lúc: <span className="font-mono text-zinc-300">{new Date(selectedTicket.createdAt).toLocaleString('vi-VN')}</span>
+                  {t('tickets.at')} <span className="font-mono text-zinc-300">{new Date(selectedTicket.createdAt).toLocaleString('vi-VN')}</span>
                 </DialogDescription>
               </DialogHeader>
 
@@ -163,14 +165,14 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                 <div className="lg:col-span-2 space-y-6 flex flex-col min-h-0">
                   {/* Detailed Description content */}
                   <div className="bg-zinc-900/30 border border-zinc-900 p-4 rounded-xl space-y-2 shrink-0">
-                    <h5 className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Nội dung chi tiết lỗi / Yêu cầu:</h5>
+                    <h5 className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">{t('tickets.issueRequestDetails')}</h5>
                     <p className="text-xs text-zinc-200 leading-relaxed whitespace-pre-line">
                       {selectedTicket.description}
                     </p>
                     {selectedTicket.fileUrl && (
                       <div className="mt-3 pt-3 border-t border-zinc-900/80 flex flex-col gap-2">
                         <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
-                          <Paperclip className="h-3 w-3 text-indigo-400" /> Tệp tin đính kèm:
+                          <Paperclip className="h-3 w-3 text-indigo-400" /> {t('tickets.attachment')}
                         </span>
                         <div className="flex items-center gap-2 bg-zinc-950/40 p-2 rounded-lg border border-zinc-800/80 w-fit max-w-full">
                           <a 
@@ -179,7 +181,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                             rel="noopener noreferrer" 
                             className="text-xs text-indigo-400 hover:text-indigo-300 font-bold truncate hover:underline"
                           >
-                            {selectedTicket.fileName || 'Tải xuống tệp đính kèm'}
+                            {selectedTicket.fileName || t('tickets.downloadAttachment')}
                           </a>
                         </div>
                       </div>
@@ -200,43 +202,43 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                     <div className="bg-gradient-to-br from-indigo-500/10 via-emerald-500/5 to-zinc-900/40 border border-indigo-500/20 p-5 rounded-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
                       <div className="flex items-center gap-2 border-b border-zinc-900 pb-2.5">
                         <UserCheck className="h-4.5 w-4.5 text-indigo-400" />
-                        <h5 className="text-xs font-bold text-zinc-200">Thông tin chi tiết yêu cầu Tài khoản & Phân quyền</h5>
+                        <h5 className="text-xs font-bold text-zinc-200">{t('tickets.accountPermissionRequestDetails')}</h5>
                       </div>
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xxs">
                         <div className="space-y-1">
-                          <span className="text-zinc-500 block uppercase font-bold tracking-wider">Loại hành động:</span>
+                          <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.actionType')}</span>
                           <span className={`inline-flex font-bold px-2 py-0.5 rounded ${
                             selectedTicket.accountAction === 'CREATE' 
                               ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' 
                               : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
                           }`}>
-                            {selectedTicket.accountAction === 'CREATE' ? 'TẠO MỚI TÀI KHOẢN' : 'KHÓA TRUY CẬP'}
+                            {selectedTicket.accountAction === 'CREATE' ? t('tickets.createNewAccount') : t('tickets.lockAccess')}
                           </span>
                         </div>
                         
                         {selectedTicket.accountAction === 'CREATE' ? (
                           <>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Họ và tên nhân sự:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.employeeFullName')}</span>
                               <strong className="text-zinc-100 text-xs font-black">{selectedTicket.targetFullName}</strong>
                             </div>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Email liên hệ nhận tài khoản:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.contactEmailToReceive')}</span>
                               <span className="font-mono text-zinc-300">{selectedTicket.targetEmail}</span>
                             </div>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Chức danh / Vai trò chuyên môn:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.jobTitleProfessionalRole')}</span>
                               <span className="text-zinc-300 font-bold">{selectedTicket.targetRole}</span>
                             </div>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Vai trò hệ thống ERP:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.erpSystemRole')}</span>
                               <span className="bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-1.5 py-0.5 rounded font-mono font-bold">
                                 {selectedTicket.targetSystemRole}
                               </span>
                             </div>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Cấp bậc chuyên môn:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.professionalLevel')}</span>
                               <span className="bg-zinc-900 border border-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded font-bold">
                                 {selectedTicket.targetLevel}
                               </span>
@@ -245,11 +247,11 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                         ) : (
                           <>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Nhân sự cần khóa:</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.employeeToLock')}</span>
                               <strong className="text-zinc-100 text-xs font-black">{selectedTicket.targetFullName}</strong>
                             </div>
                             <div className="space-y-1">
-                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">Mã số nhân viên (ID):</span>
+                              <span className="text-zinc-500 block uppercase font-bold tracking-wider">{t('tickets.employeeId')}</span>
                               <span className="font-mono text-zinc-300 font-bold bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded">
                                 {selectedTicket.targetUserId}
                               </span>
@@ -263,7 +265,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                   {/* Comment Stream */}
                   <div className="flex-1 flex flex-col space-y-3 min-h-0">
                     <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                      <MessageSquare className="h-3.5 w-3.5" /> Thảo luận trao đổi trực tuyến ({selectedTicket.comments.length})
+                      <MessageSquare className="h-3.5 w-3.5" /> {t('tickets.discussionCount', { n: selectedTicket.comments.length })}
                     </h5>
 
                     {/* Messages scroll list */}
@@ -271,7 +273,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                       {selectedTicket.comments.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center text-center text-zinc-500 py-10">
                           <MessageSquare className="h-7 w-7 text-zinc-700 mb-1.5" />
-                          <p className="text-xxs max-w-xs leading-normal">Chưa có thảo luận nào. Hãy gửi phản hồi đầu tiên của bạn để trao đổi trực tiếp với bộ phận chuyên trách.</p>
+                          <p className="text-xxs max-w-xs leading-normal">{t('tickets.noDiscussionYetSend')}</p>
                         </div>
                       ) : (
                         selectedTicket.comments.map((comment) => {
@@ -313,7 +315,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                       <Input
                         value={commentContent}
                         onChange={(e) => setCommentContent(e.target.value)}
-                        placeholder="Nhập nội dung phản hồi, đặt câu hỏi hoặc bổ sung thông tin..."
+                        placeholder={t('tickets.enterYourReplyAsk')}
                         className="rounded-xl dark:border-zinc-800 dark:bg-zinc-900 text-xs flex-1 focus-visible:ring-1 focus-visible:ring-indigo-500"
                       />
                       <Button 
@@ -321,7 +323,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                         disabled={isSubmitting}
                         className="rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600 px-4 py-2 text-xs font-bold gap-1 shrink-0"
                       >
-                        <Send className="h-3.5 w-3.5" /> Gửi phản hồi
+                        <Send className="h-3.5 w-3.5" /> {t('tickets.sendReply')}
                       </Button>
                     </form>
                   </div>
@@ -332,7 +334,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                   {/* Status & Assignee Card */}
                   <Card className="dark:border-zinc-900 dark:bg-zinc-900/20 p-4.5 space-y-4 rounded-xl shadow-lg">
                     <div className="space-y-2">
-                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">Trạng thái yêu cầu</Label>
+                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">{t('tickets.requestStatus')}</Label>
                       <div className="flex items-center justify-between">
                         <Badge className={`border text-xxs font-bold px-2.5 py-0.5 rounded-full ${statusMeta[selectedTicket.status].color}`}>
                           {statusMeta[selectedTicket.status].label}
@@ -346,13 +348,13 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                             disabled={isSubmitting}
                           >
                             <SelectTrigger className="h-7.5 text-[10px] w-28 rounded-lg border-zinc-800 dark:bg-zinc-950">
-                              <SelectValue placeholder="Đổi trạng thái" />
+                              <SelectValue placeholder={t('tickets.changeStatus')} />
                             </SelectTrigger>
                             <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 border-zinc-800 text-[10px]">
-                              <SelectItem value="NEW">Mới tiếp nhận</SelectItem>
-                              <SelectItem value="IN_PROGRESS">Đang xử lý</SelectItem>
-                              <SelectItem value="RESOLVED">Đã giải quyết</SelectItem>
-                              <SelectItem value="CLOSED">Đã đóng</SelectItem>
+                              <SelectItem value="NEW">{t('tickets.newlyReceived')}</SelectItem>
+                              <SelectItem value="IN_PROGRESS">{t('tickets.inProgress')}</SelectItem>
+                              <SelectItem value="RESOLVED">{t('tickets.resolved')}</SelectItem>
+                              <SelectItem value="CLOSED">{t('tickets.closed')}</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
@@ -360,7 +362,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                     </div>
 
                     <div className="space-y-2.5 border-t border-zinc-900 pt-4">
-                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">Người phụ trách xử lý</Label>
+                      <Label className="text-xxs font-bold text-zinc-400 uppercase tracking-wider block">{t('tickets.assignedHandler')}</Label>
                       <div className="flex items-center justify-between flex-wrap gap-2.5">
                         {selectedTicket.assigneeName ? (
                           <div className="flex items-center gap-2">
@@ -376,7 +378,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xxs text-zinc-500 font-medium">Chưa gán người xử lý</span>
+                          <span className="text-xxs text-zinc-500 font-medium">{t('tickets.noHandlerAssigned')}</span>
                         )}
 
                         {/* Admin Action: Assign Specialist */}
@@ -386,11 +388,11 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                             disabled={isSubmitting}
                           >
                             <SelectTrigger className="h-7.5 text-[10px] w-28 rounded-lg border-zinc-800 dark:bg-zinc-950">
-                              <SelectValue placeholder="Phân công xử lý" />
+                              <SelectValue placeholder={t('tickets.assignHandler')} />
                             </SelectTrigger>
                             <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 border-zinc-800 text-[10px]">
-                              <SelectItem value="MINH">Phạm Văn Minh (Support Specialist)</SelectItem>
-                              <SelectItem value="NAM">Nguyễn Hoàng Nam (System Admin)</SelectItem>
+                              <SelectItem value="MINH">{t('tickets.phamVanMinhSupport')}</SelectItem>
+                              <SelectItem value="NAM">{t('tickets.nguyenHoangNamSystem')}</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
@@ -400,7 +402,7 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
 
                   {/* Vertical Timeline logs */}
                   <div className="space-y-3">
-                    <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Dòng thời gian sự kiện (Timeline):</h5>
+                    <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">{t('tickets.eventTimeline')}</h5>
                     <div className="relative border-l border-zinc-900 pl-4 ml-2.5 space-y-4">
                       {selectedTicket.timeline.map((event) => {
                         return (
@@ -436,14 +438,14 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                     className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-5 text-xs mr-2 transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-950/20 animate-in fade-in zoom-in-95 duration-200"
                   >
                     <UserCheck className="h-4 w-4" /> 
-                    {isSubmitting ? 'Đang thực thi phê duyệt...' : (selectedTicket.accountAction === 'CREATE' ? 'Duyệt & Tạo tài khoản lập tức' : 'Duyệt & Khóa tài khoản ngay')}
+                    {isSubmitting ? t('tickets.executingApproval') : (selectedTicket.accountAction === 'CREATE' ? t('tickets.approveCreateAccountNow') : t('tickets.approveLockAccountNow'))}
                   </Button>
                 )}
                 <Button 
                   onClick={() => onOpenChange(false)}
                   className="rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold py-2.5 px-4 text-xs"
                 >
-                  Đóng cửa sổ
+                  {t('tickets.closeWindow')}
                 </Button>
               </DialogFooter>
             </>

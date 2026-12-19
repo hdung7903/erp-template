@@ -22,11 +22,13 @@ import { categoryMeta, priorityMeta, statusMeta } from '@/features/tickets/meta'
 import { mapDtoToTicket } from '@/features/tickets/mapper';
 import { CreateTicketDialog } from '@/features/tickets/create-ticket-dialog';
 import { TicketDetailDialog } from '@/features/tickets/ticket-detail-dialog';
+import { useI18n } from '@/lib/i18n';
 
 // ==========================================
 // INTERFACES DEFINITIONS
 // ==========================================
 export default function TicketsPage() {
+  const { t: tl } = useI18n();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
@@ -102,19 +104,19 @@ export default function TicketsPage() {
             <span className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400">
               <Sparkles className="h-5 w-5" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight text-white">Hệ thống Yêu cầu & Công việc (Enterprise Tickets)</h2>
+            <h2 className="text-2xl font-black tracking-tight text-white">{tl('tickets.requestsTasksSystemEnterprise')}</h2>
           </div>
           <p className="text-xs text-zinc-400 max-w-xl">
             {isAdmin 
-              ? 'Quản trị hệ thống: Phê duyệt yêu cầu nhân sự, phân công xử lý ticket kỹ thuật, cấp thiết bị và giám sát tiến độ công việc.'
-              : 'Gửi và theo dõi các yêu cầu hỗ trợ kỹ thuật, cấp quyền tài khoản, đề xuất thiết bị hoặc các nghiệp vụ hành chính nhân sự.'}
+              ? tl('tickets.systemAdministrationApproveHr')
+              : tl('tickets.submitAndTrackTechnical')}
           </p>
         </div>
         <Button 
           onClick={() => setIsCreateOpen(true)}
           className="rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 transition-all font-bold gap-1.5 py-3.5 px-5 text-xs shrink-0 self-start sm:self-auto shadow-lg shadow-white/5"
         >
-          <Plus className="h-4 w-4" /> Tạo yêu cầu / Ticket mới
+          <Plus className="h-4 w-4" /> {tl('tickets.createNewRequestTicket')}
         </Button>
       </div>
 
@@ -125,7 +127,7 @@ export default function TicketsPage() {
           <div className="absolute -right-10 -bottom-10 h-32 w-32 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/15 transition-all duration-300" />
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
-              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">Tổng số yêu cầu</p>
+              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{tl('tickets.totalRequests')}</p>
               <p className="text-3xl font-extrabold text-white font-mono leading-none tracking-tight">{stats.total}</p>
             </div>
             <div className="p-3 bg-zinc-900/80 border border-zinc-800 text-zinc-400 rounded-xl shadow-inner group-hover:scale-105 transition-all duration-300">
@@ -139,7 +141,7 @@ export default function TicketsPage() {
           <div className="absolute -right-10 -bottom-10 h-32 w-32 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/15 transition-all duration-300" />
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
-              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">Đang chờ & Đang xử lý</p>
+              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{tl('tickets.pendingInProgress')}</p>
               <p className="text-3xl font-extrabold text-amber-400 font-mono leading-none tracking-tight">{stats.active}</p>
             </div>
             <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl shadow-inner group-hover:scale-105 transition-all duration-300">
@@ -153,7 +155,7 @@ export default function TicketsPage() {
           <div className="absolute -right-10 -bottom-10 h-32 w-32 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/15 transition-all duration-300" />
           <CardContent className="p-6 flex items-center justify-between">
             <div className="space-y-2">
-              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">Đã giải quyết hoàn tất</p>
+              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{tl('tickets.fullyResolved')}</p>
               <p className="text-3xl font-extrabold text-emerald-400 font-mono leading-none tracking-tight">{stats.resolved}</p>
             </div>
             <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl shadow-inner group-hover:scale-105 transition-all duration-300">
@@ -171,7 +173,7 @@ export default function TicketsPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm mã, tiêu đề, nội dung yêu cầu..."
+            placeholder={tl('tickets.searchByKeyTitle')}
             className="pl-10 rounded-xl border-zinc-900 dark:bg-zinc-950 text-xs w-full focus-visible:ring-1 focus-visible:ring-indigo-500"
           />
         </div>
@@ -179,14 +181,14 @@ export default function TicketsPage() {
         <div className="w-full sm:w-44 shrink-0">
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
             <SelectTrigger className="rounded-xl border-zinc-900 dark:bg-zinc-950 text-xs w-full">
-              <SelectValue placeholder="Độ ưu tiên" />
+              <SelectValue placeholder={tl('common.priority')} />
             </SelectTrigger>
             <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs">
-              <SelectItem value="ALL">Độ ưu tiên: Tất cả</SelectItem>
-              <SelectItem value="LOW">Độ ưu tiên: Thấp</SelectItem>
-              <SelectItem value="MEDIUM">Độ ưu tiên: Trung bình</SelectItem>
-              <SelectItem value="HIGH">Độ ưu tiên: Cao</SelectItem>
-              <SelectItem value="URGENT">Độ ưu tiên: Khẩn cấp</SelectItem>
+              <SelectItem value="ALL">{tl('tickets.priorityAll')}</SelectItem>
+              <SelectItem value="LOW">{tl('tickets.priorityLow')}</SelectItem>
+              <SelectItem value="MEDIUM">{tl('tickets.priorityMedium')}</SelectItem>
+              <SelectItem value="HIGH">{tl('tickets.priorityHigh')}</SelectItem>
+              <SelectItem value="URGENT">{tl('tickets.priorityCritical')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -194,17 +196,17 @@ export default function TicketsPage() {
         <div className="w-full sm:w-44 shrink-0">
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="rounded-xl border-zinc-900 dark:bg-zinc-950 text-xs w-full">
-              <SelectValue placeholder="Phân loại yêu cầu" />
+              <SelectValue placeholder={tl('tickets.requestCategory')} />
             </SelectTrigger>
             <SelectContent className="dark:bg-zinc-950 dark:border-zinc-900 text-xs">
-              <SelectItem value="ALL">Phân loại: Tất cả</SelectItem>
-              <SelectItem value="HARDWARE">Phần cứng</SelectItem>
-              <SelectItem value="SOFTWARE">Phần mềm</SelectItem>
-              <SelectItem value="ACCESS_REQUEST">Quyền truy cập</SelectItem>
-              <SelectItem value="ACCOUNT_REQUEST">Tài khoản & Phân quyền</SelectItem>
-              <SelectItem value="EQUIPMENT">Thiết bị văn phòng</SelectItem>
-              <SelectItem value="CLIENT_REQUEST">Service desk (Khách hàng)</SelectItem>
-              <SelectItem value="OTHER">Khác</SelectItem>
+              <SelectItem value="ALL">{tl('tickets.categoryAll')}</SelectItem>
+              <SelectItem value="HARDWARE">{tl('tickets.hardware')}</SelectItem>
+              <SelectItem value="SOFTWARE">{tl('tickets.software')}</SelectItem>
+              <SelectItem value="ACCESS_REQUEST">{tl('tickets.accessRights')}</SelectItem>
+              <SelectItem value="ACCOUNT_REQUEST">{tl('tickets.accountsPermissions')}</SelectItem>
+              <SelectItem value="EQUIPMENT">{tl('tickets.officeEquipment')}</SelectItem>
+              <SelectItem value="CLIENT_REQUEST">{tl('tickets.serviceDeskCustomer')}</SelectItem>
+              <SelectItem value="OTHER">{tl('tickets.other')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -218,21 +220,21 @@ export default function TicketsPage() {
           <table className="w-full min-w-[800px] text-xs border-collapse text-left">
             <thead>
               <tr className="border-b border-zinc-900 font-bold text-zinc-400 bg-zinc-900/10">
-                <th className="py-4 px-6 w-24">Mã</th>
-                <th className="py-4 px-4">Yêu cầu / Phân loại</th>
-                <th className="py-4 px-4">Người khởi tạo</th>
-                <th className="py-4 px-4">Độ ưu tiên</th>
-                <th className="py-4 px-4">Trạng thái</th>
-                <th className="py-4 px-4">Người phụ trách</th>
-                <th className="py-4 px-4">Thời gian gửi</th>
-                <th className="py-4 px-4 text-right">Tác vụ</th>
+                <th className="py-4 px-6 w-24">{tl('common.key')}</th>
+                <th className="py-4 px-4">{tl('tickets.requestCategory2')}</th>
+                <th className="py-4 px-4">{tl('tickets.createdBy')}</th>
+                <th className="py-4 px-4">{tl('common.priority')}</th>
+                <th className="py-4 px-4">{tl('common.status')}</th>
+                <th className="py-4 px-4">{tl('tickets.assignee')}</th>
+                <th className="py-4 px-4">{tl('tickets.submittedAt')}</th>
+                <th className="py-4 px-4 text-right">{tl('tickets.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-900/60">
               {paginatedTickets.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-zinc-500">
-                    Không tìm thấy yêu cầu hỗ trợ nào khớp với bộ lọc tìm kiếm.
+                    {tl('tickets.noSupportRequestsMatch')}
                   </td>
                 </tr>
               ) : (
@@ -286,7 +288,7 @@ export default function TicketsPage() {
                             <span className="font-bold text-zinc-300 text-xxs">{ticket.assigneeName}</span>
                           </div>
                         ) : (
-                          <span className="text-xxs text-zinc-500 font-medium">Chưa phân công</span>
+                          <span className="text-xxs text-zinc-500 font-medium">{tl('common.unassigned')}</span>
                         )}
                       </td>
                       <td className="py-4 px-4 text-zinc-500 font-mono text-[10px]">
@@ -298,7 +300,7 @@ export default function TicketsPage() {
                           onClick={() => openTicketDetails(ticket)}
                           className="h-7.5 rounded-lg hover:bg-zinc-900 text-indigo-400 hover:text-indigo-300 font-bold px-3 text-xxs transition-all"
                         >
-                          Xem chi tiết
+                          {tl('tickets.viewDetails')}
                         </Button>
                       </td>
                     </tr>
@@ -319,7 +321,7 @@ export default function TicketsPage() {
                 setPageSize(val);
                 setCurrentPage(1);
               }}
-              itemName="yêu cầu"
+              itemName={tl('tickets.requests')}
             />
           </div>
         )}

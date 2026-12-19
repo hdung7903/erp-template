@@ -9,6 +9,7 @@ import {
   insertMention,
   type MentionCandidate,
 } from '@/lib/mentions';
+import { useI18n } from '@/lib/i18n';
 
 interface MentionInputProps {
   value: string;
@@ -21,6 +22,7 @@ interface MentionInputProps {
 
 /** Text input with an @mention autocomplete restricted to the given (project member) candidates. */
 export function MentionInput({ value, onChange, candidates, placeholder, disabled, className }: MentionInputProps) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
@@ -78,7 +80,7 @@ export function MentionInput({ value, onChange, candidates, placeholder, disable
       {open && (
         <ul
           role="listbox"
-          aria-label="Gợi ý nhắc đến"
+          aria-label={t('projects.mentionSuggestions')}
           className="absolute bottom-full left-0 z-50 mb-1 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-white text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-950"
         >
           {options.map((c, i) => (

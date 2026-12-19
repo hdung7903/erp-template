@@ -19,15 +19,18 @@ import { KanbanColumn } from '@/features/board/kanban-column';
 import { CreateIssueDialog } from '@/features/board/create-issue-dialog';
 import { BurndownDialog } from '@/features/board/burndown-dialog';
 import { IssueDetailDialog } from '@/features/board/issue-detail-dialog';
+import { useI18n } from '@/lib/i18n';
+import { tr } from '@/lib/i18n/runtime';
 
 export default function KanbanBoardPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { t } = useI18n();
   const resolvedParams = React.use(params);
   
   // State for project and board details
   const [project, setProject] = useState<ProjectDto | null>(null);
   const [sprint, setSprint] = useState<SprintInfo>({
-    name: 'Sprint 1 (Hiện tại)',
-    goal: 'Mục tiêu khởi tạo dự án và triển khai giao diện bộ khung phần mềm.',
+    name: t('projects.sprint1Current'),
+    goal: t('projects.goalKickOffThe'),
     startDate: '-',
     endDate: '-',
     status: 'ACTIVE',
@@ -68,7 +71,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         points: iss.storyPoints || 0,
         sprintId: iss.sprintId,
         assignee: {
-          name: iss.assigneeName || 'Chưa phân công',
+          name: iss.assigneeName || tr('common.unassigned'),
           avatar: iss.assigneeAvatar || '',
         },
       }));
@@ -89,9 +92,9 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
           if (current) {
             setSprint({
               name: current.name,
-              goal: current.goal || 'Chưa thiết lập mục tiêu Sprint.',
+              goal: current.goal || tr('projects.noSprintGoalSet'),
               startDate: current.startDate ? new Date(current.startDate).toLocaleDateString('vi-VN') : '-',
-              endDate: current.endDate ? new Date(current.endDate).toLocaleDateString('vi-VN') : 'Chưa xác định',
+              endDate: current.endDate ? new Date(current.endDate).toLocaleDateString('vi-VN') : tr('projects.undefined'),
               status: current.status,
             });
           }
@@ -102,9 +105,9 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         setActiveSprint(null);
         setSprint({
           name: 'Continuous Delivery (Kanban)',
-          goal: 'Phát triển và phân phối tính năng liên tục không giới hạn Sprint.',
+          goal: tr('projects.continuousFeatureDevelopmentAnd'),
           startDate: projDto.startDate,
-          endDate: 'Vô hạn',
+          endDate: tr('projects.unlimited'),
           status: 'ACTIVE',
         });
       }
@@ -155,7 +158,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   const moveStatus = async (id: string, nextStatus: KanbanIssue['status']) => {
     try {
       const updated = await issueService.updateIssueStatus(id, nextStatus);
-      toast.success(`Đã di chuyển ${updated.issueKey} sang cột ${statusColumnTitle(nextStatus)}`);
+      toast.success(t('projects.movedToColumn', { issueKey: updated.issueKey, n2: statusColumnTitle(nextStatus) }));
       loadBoardData();
     } catch (err) {
       console.error('Lỗi di chuyển thẻ', err);
@@ -164,7 +167,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
 
   const handleOpenBurndown = async () => {
     if (!activeSprint) {
-      toast.error('Dự án chưa có Sprint nào để hiển thị biểu đồ Burndown.');
+      toast.error(t('projects.theProjectHasNo'));
       return;
     }
     setIsBurndownOpen(true);
@@ -195,13 +198,13 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Bảng Kanban Sprint</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('projects.sprintKanbanBoard')}</h2>
             <Badge className="bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50 font-bold text-xxxxs">
-              Đang chạy
+              {t('projects.active')}
             </Badge>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Dự án: <span className="font-semibold text-zinc-800 dark:text-zinc-200">{resolvedParams.projectId}</span> | Sprint: {sprint.name}
+            {t('projects.project')} <span className="font-semibold text-zinc-800 dark:text-zinc-200">{resolvedParams.projectId}</span> | Sprint: {sprint.name}
           </p>
         </div>
 
@@ -212,7 +215,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
             </Button>
           </Link>
           <Button variant="outline" className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950">
-            Biểu đồ Burndown
+            {t('projects.burndownChart')}
           </Button>
           
           <CreateIssueDialog project={project} onCreated={loadBoardData} />
@@ -224,15 +227,15 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         <CardContent className="p-5 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
           <div className="space-y-1.5 max-w-2xl">
             <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-              Mục tiêu Sprint:
+              {t('projects.sprintGoal')}
             </h4>
             <p className="text-xxs text-zinc-500 dark:text-zinc-400 leading-normal">{sprint.goal}</p>
           </div>
           <div className="text-right shrink-0 flex items-center gap-4">
             <div>
-              <p className="text-xxs text-zinc-400 dark:text-zinc-500">Chu kỳ thời gian:</p>
+              <p className="text-xxs text-zinc-400 dark:text-zinc-500">{t('projects.timeFrame')}</p>
               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                {sprint.startDate} đến {sprint.endDate}
+                {t('projects.dateRange', { start: sprint.startDate, end: sprint.endDate })}
               </p>
             </div>
             {project?.methodology === 'SCRUM' && project?.id && (
@@ -245,7 +248,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
               className="rounded-xl text-xs font-semibold gap-1.5 shrink-0"
             >
               <LineChartIcon className="h-3.5 w-3.5 text-indigo-500" />
-              Biểu đồ Burndown
+              {t('projects.burndownChart')}
             </Button>
           </div>
         </CardContent>

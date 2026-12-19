@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { projectService, type SprintDto } from '@/services/project';
+import { useI18n } from '@/lib/i18n';
 
 interface SprintActionsProps {
   projectId: string;
@@ -30,6 +31,7 @@ interface SprintActionsProps {
 const BACKLOG = '__backlog__';
 
 export function SprintActions({ projectId, sprints, onChanged }: SprintActionsProps) {
+  const { t } = useI18n();
   const active = sprints.find((s) => s.status === 'ACTIVE') ?? null;
   const planned = sprints.filter((s) => s.status === 'PLANNING');
   const nextPlanned = planned[0] ?? null;
@@ -69,7 +71,7 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
     e.preventDefault();
     const ok = await run(
       () => projectService.createSprint(projectId, { name: name.trim(), goal: goal.trim() || undefined, startDate, endDate }),
-      'Đã tạo Sprint mới',
+      t('projects.newSprintCreated'),
     );
     if (ok) setCreateOpen(false);
   };
@@ -77,7 +79,7 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
   const handleComplete = async () => {
     const ok = await run(
       () => projectService.completeSprint(active!.id, moveTarget === BACKLOG ? undefined : moveTarget),
-      'Đã hoàn thành Sprint',
+      t('projects.sprintCompleted'),
     );
     if (ok) setCompleteOpen(false);
   };
@@ -86,7 +88,7 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
     <div className="flex flex-wrap items-center gap-2">
       <PermissionGate allowedPermissions={['SPRINT_CREATE']}>
         <Button type="button" variant="outline" onClick={openCreate} className="rounded-xl text-xs font-semibold gap-1.5">
-          <Plus className="h-3.5 w-3.5" /> Tạo Sprint
+          <Plus className="h-3.5 w-3.5" /> {t('projects.createSprint')}
         </Button>
       </PermissionGate>
 
@@ -101,17 +103,17 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
             }}
             className="rounded-xl text-xs font-semibold gap-1.5"
           >
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Hoàn thành Sprint
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> {t('projects.completeSprint')}
           </Button>
         ) : nextPlanned ? (
           <Button
             type="button"
             disabled={busy}
-            onClick={() => run(() => projectService.startSprint(nextPlanned.id), `Đã bắt đầu ${nextPlanned.name}`)}
+            onClick={() => run(() => projectService.startSprint(nextPlanned.id), t('projects.started', { name: nextPlanned.name }))}
             className="rounded-xl text-xs font-semibold gap-1.5"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-            Bắt đầu {nextPlanned.name}
+            {t('projects.startSprintName', { name: nextPlanned.name })}
           </Button>
         ) : null}
       </PermissionGate>
@@ -121,33 +123,33 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
         <DialogContent className="sm:max-w-md rounded-2xl dark:border-zinc-800 dark:bg-zinc-950">
           <form onSubmit={handleCreate} className="space-y-4">
             <DialogHeader>
-              <DialogTitle className="text-base font-bold">Tạo Sprint mới</DialogTitle>
+              <DialogTitle className="text-base font-bold">{t('projects.createNewSprint')}</DialogTitle>
               <DialogDescription className="text-xs text-zinc-400">
-                Sprint được tạo ở trạng thái PLANNING. Kéo issue vào Sprint rồi bấm “Bắt đầu”.
+                {t('projects.aSprintIsCreated')}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
-              <Label htmlFor="sprint-name" className="text-xs">Tên Sprint</Label>
+              <Label htmlFor="sprint-name" className="text-xs">{t('projects.sprintName')}</Label>
               <Input id="sprint-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sprint-goal" className="text-xs">Mục tiêu Sprint</Label>
+              <Label htmlFor="sprint-goal" className="text-xs">{t('projects.sprintGoal2')}</Label>
               <Textarea id="sprint-goal" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="sprint-start" className="text-xs">Bắt đầu</Label>
+                <Label htmlFor="sprint-start" className="text-xs">{t('projects.start')}</Label>
                 <Input id="sprint-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="sprint-end" className="text-xs">Kết thúc</Label>
+                <Label htmlFor="sprint-end" className="text-xs">{t('projects.end')}</Label>
                 <Input id="sprint-end" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Huỷ</Button>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{t('projects.cancel')}</Button>
               <Button type="submit" disabled={busy || !name.trim()}>
-                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Tạo Sprint
+                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {t('projects.createSprint')}
               </Button>
             </DialogFooter>
           </form>
@@ -158,15 +160,15 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
       <Dialog open={completeOpen} onOpenChange={setCompleteOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl dark:border-zinc-800 dark:bg-zinc-950">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Hoàn thành {active?.name}</DialogTitle>
+            <DialogTitle className="text-base font-bold">{t('projects.completeSprintName', { name: active?.name ?? '' })}</DialogTitle>
             <DialogDescription className="text-xs text-zinc-400">
               {active
-                ? `${active.completedPoints}/${active.totalPoints} story point đã xong. Các issue chưa Done sẽ được chuyển đi.`
+                ? t('projects.storyPointsDoneIssues', { completedPoints: active.completedPoints, totalPoints: active.totalPoints })
                 : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="move-target" className="text-xs">Chuyển issue chưa hoàn thành tới</Label>
+            <Label htmlFor="move-target" className="text-xs">{t('projects.moveIncompleteIssuesTo')}</Label>
             <select
               id="move-target"
               value={moveTarget}
@@ -180,9 +182,9 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
             </select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCompleteOpen(false)}>Huỷ</Button>
+            <Button type="button" variant="outline" onClick={() => setCompleteOpen(false)}>{t('projects.cancel')}</Button>
             <Button type="button" disabled={busy} onClick={handleComplete}>
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Hoàn thành
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {t('projects.done')}
             </Button>
           </DialogFooter>
         </DialogContent>
