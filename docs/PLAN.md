@@ -83,7 +83,7 @@
 ### Ấn tượng cho người xem demo (ưu tiên cao)
 - [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
-- [ ] Trang `/status` hoặc footer hiển thị version/commit SHA đang chạy.
+- [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
 - [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
