@@ -26,6 +26,6 @@ test('PM creates a board card, moves it, opens its detail and comments', async (
   const detail = page.getByRole('dialog');
   const comment = `bình luận ${Date.now()}`;
   await detail.getByPlaceholder('Viết bình luận thảo luận...').fill(comment);
-  await detail.locator('button[type="submit"]').click();
+  await detail.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(detail.getByText(comment)).toBeVisible({ timeout: 15_000 });
 });
