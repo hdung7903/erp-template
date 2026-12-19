@@ -78,6 +78,8 @@ erp-template/
 
 **Backend:** Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Redis · WebSocket · Spring Mail + Thymeleaf · Actuator (health/info public; other endpoints admin-only; Prometheus off by default) · springdoc-openapi · JUnit 5 + Mockito
 
+**Email thông báo (tuỳ chọn):** đặt `SPRING_MAIL_*` (SMTP) và `APP_MAIL_ENABLED=true` (xem `.env.example`); mỗi người dùng tự bật ở Cài đặt cá nhân. Mặc định tắt; gửi bất đồng bộ, lỗi chỉ ghi log.
+
 **Frontend:** Next.js 16 · React 19 · TypeScript · Redux Toolkit · Tailwind CSS v4 · shadcn/ui · Recharts · Zod · Vitest
 
 **DevOps:** Docker (multi-stage, non-root) · GitHub Actions (test với Testcontainers Postgres/Redis, lint, build, `npm audit`) · Dependabot
