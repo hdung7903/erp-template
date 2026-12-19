@@ -81,7 +81,7 @@
 ## 3b. Đề xuất cải thiện (Phase 7)
 
 ### Ấn tượng cho người xem demo (ưu tiên cao)
-- [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
+- [~] README dạng landing: hero, link demo, bảng tài khoản đăng nhập nhanh, sơ đồ kiến trúc (Mermaid), badge CI, mục ảnh chụp — đã xong. Còn: GIF 30s và ảnh thật (chưa chụp, xem `docs/screenshots/README.md`), badge coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
 - [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
 - [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
@@ -89,7 +89,7 @@
 
 ### Chất lượng & kiểm thử
 - [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo thả board (hiện test chuyển cột bằng nút). Đã có: board, log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
-- [~] Báo cáo coverage JaCoCo (BE ≈ 47%) + Vitest (FE ≈ 0,4%) đã chạy trong CI; chưa đặt ngưỡng tối thiểu vì FE quá thấp.
+- [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
 - [ ] Testcontainers cho integration test chạy được ở máy local.
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (chưa chạy thử trên GitHub Actions).
 

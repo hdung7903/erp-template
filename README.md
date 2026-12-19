@@ -1,10 +1,47 @@
+<div align="center">
+
 # hdung7903 Workspace
+
+**Nền tảng quản lý dự án cho công ty phần mềm: Scrum, timesheet, nguồn lực và lợi nhuận dự án trong một hệ thống.**
 
 [![CI](https://github.com/hdung7903/erp-template/actions/workflows/ci.yml/badge.svg)](https://github.com/hdung7903/erp-template/actions/workflows/ci.yml)
 
+**[Dùng thử trực tuyến: erp.hdung7903.id.vn](https://erp.hdung7903.id.vn)** · [Lộ trình (PLAN)](docs/PLAN.md) · [Kiến trúc](docs/architecture.md) · [ERD](docs/erd.md) · [ADR](docs/adr)
+
+</div>
+
 Hệ thống quản lý dự án cho **công ty phần mềm**: Agile/Scrum (Sprint, Kanban realtime, Burndown/Velocity/CFD), **timesheet và chi phí nhân công**, **kế hoạch nguồn lực**, **khách hàng, hợp đồng và lợi nhuận dự án**, release notes tự sinh, liên kết commit/PR GitHub, nhân sự, chat thời gian thực. Backend Spring Boot + frontend Next.js, chạy toàn bộ bằng Docker Compose.
 
-> Dự án portfolio. **Demo trực tuyến: https://erp.hdung7903.id.vn** (tài khoản demo bên dưới). Lộ trình và đánh giá kỹ thuật: [`docs/PLAN.md`](docs/PLAN.md) · Kiến trúc: [`docs/architecture.md`](docs/architecture.md) · ERD: [`docs/erd.md`](docs/erd.md) · Quyết định kiến trúc: [`docs/adr`](docs/adr).
+> Dự án portfolio, dữ liệu trên bản demo là dữ liệu mẫu (có thể được đặt lại định kỳ).
+
+## Dùng thử nhanh
+
+Mở **https://erp.hdung7903.id.vn**, bấm nút đăng nhập nhanh theo vai trò ở trang login, hoặc nhập tay (mật khẩu chung `123456789`):
+
+| Vai trò | Email | Nên thử |
+| :--- | :--- | :--- |
+| Project Manager | `pm@hdung7903.id.vn` | Board, sprint, báo cáo luồng, nguồn lực, hợp đồng và lợi nhuận |
+| Developer | `dev@hdung7903.id.vn` | Việc của tôi, log giờ, nộp timesheet tuần |
+| HR Manager | `hr@hdung7903.id.vn` | Hồ sơ nhân sự, duyệt nghỉ phép |
+| Admin | `admin@hdung7903.id.vn` | Toàn quyền, audit log, cấu hình hệ thống |
+
+## Ảnh chụp màn hình
+
+Chưa có ảnh/GIF. Danh sách cần chụp và quy ước đặt tên nằm ở [`docs/screenshots/README.md`](docs/screenshots/README.md); khi có sẽ được chèn vào mục này.
+
+## Sơ đồ kiến trúc
+
+```mermaid
+flowchart LR
+    Browser["Trình duyệt"] -->|HTTPS| FE["Next.js 16 (App Router)"]
+    FE -->|REST /api/v1| BE["Spring Boot 4 (modular monolith)"]
+    Browser <-->|WebSocket: chỉ đẩy id| BE
+    GH["GitHub webhook (HMAC)"] --> BE
+    BE --> PG[("PostgreSQL 17 + Flyway")]
+    BE --> RD[("Redis")]
+```
+
+Chi tiết từng module và luồng dữ liệu: [`docs/architecture.md`](docs/architecture.md), [`docs/erd.md`](docs/erd.md), [`docs/adr`](docs/adr).
 
 ## Tính năng chính
 
@@ -60,16 +97,7 @@ docker compose up --build
 | Swagger UI | http://localhost:8080/api/v1/swagger-ui.html |
 | PostgreSQL | localhost:5433 |
 
-### Tài khoản demo
-
-Mật khẩu chung: `123456789`
-
-| Vai trò | Email |
-| :--- | :--- |
-| Admin | `admin@hdung7903.id.vn` |
-| HR Manager | `hr@hdung7903.id.vn` |
-| Project Manager | `pm@hdung7903.id.vn` |
-| Developer | `dev@hdung7903.id.vn` |
+Tài khoản demo: xem bảng [Dùng thử nhanh](#dùng-thử-nhanh) ở trên (với `APP_DEMO_ENABLED=true` các tài khoản này được tạo sẵn).
 
 ## Chạy thủ công (development)
 
@@ -96,6 +124,8 @@ cd erp-fe && npm test && npm run lint && npm run build
 ```
 
 CI chạy toàn bộ các bước trên cho mỗi push/PR vào `main`.
+
+**Coverage:** backend dùng JaCoCo, `mvnw verify` fail nếu line coverage tổng thể dưới ngưỡng tối thiểu trong `erp-be/erp/pom.xml` (đặt sát dưới mức hiện tại để chặn tụt lùi, nâng dần theo thời gian). Frontend (Vitest) mới chỉ báo cáo, chưa đặt ngưỡng vì coverage còn quá thấp. Báo cáo HTML được upload ở artifact `backend-coverage` của mỗi lần chạy CI.
 
 ## License
 
