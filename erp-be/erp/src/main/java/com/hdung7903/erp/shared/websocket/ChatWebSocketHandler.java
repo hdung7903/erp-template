@@ -94,11 +94,13 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         }
 
         String payload = message.getPayload();
-        log.info("Received WebSocket message: {}", payload);
+        String logType = "unknown";
 
         try {
             Map<String, Object> data = objectMapper.readValue(payload, Map.class);
             String type = (String) data.get("type");
+            logType = type == null ? "unknown" : type.replaceAll("[^A-Za-z0-9_]", "_");
+            log.debug("Received WebSocket message: type={} length={}", logType, payload.length());
 
             if ("SEND_CHANNEL_MSG".equals(type)) {
                 String channelIdStr = (String) data.get("channelId");
@@ -106,6 +108,10 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 if (channelIdStr == null || content == null || content.trim().isEmpty()) return;
 
                 UUID channelId = UUID.fromString(channelIdStr);
+                if (!chatChannelMemberRepository.existsByChannelIdAndUserId(channelId, senderId)) {
+                    log.warn("Rejected SEND_CHANNEL_MSG: user {} is not a member of channel {}", senderId, channelId);
+                    return;
+                }
                 Optional<ChatChannel> channelOpt = chatChannelRepository.findById(channelId);
                 Optional<User> senderOpt = userRepository.findById(senderId);
 
@@ -183,7 +189,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 }
             }
         } catch (Exception e) {
-            log.error("Error processing WebSocket text message", e);
+            log.error("Error processing WebSocket text message (type={}, length={})", logType, payload.length(), e);
         }
     }
 

@@ -128,6 +128,13 @@ public class GitHubWebhookService {
     }
 
     @Transactional(readOnly = true)
+    public UUID projectIdOfIssue(UUID issueId) {
+        return issueRepository.findById(issueId)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Công việc không tồn tại."))
+                .getProject().getId();
+    }
+
+    @Transactional(readOnly = true)
     public List<IssueLinkDto> linksFor(UUID issueId) {
         return linkRepository.findByIssueIdOrderByCreatedAtDesc(issueId).stream()
                 .map(l -> IssueLinkDto.builder().id(l.getId()).linkType(l.getLinkType()).ref(l.getRef())
