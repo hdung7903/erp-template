@@ -120,6 +120,15 @@ cd erp-fe && npm install && npm run dev
 
 **Chế độ khóa demo (`APP_DEMO_LOCKDOWN`)**: khi `true` (mặc định trong `docker-compose.yml`, mặc định `false` trong code), chỉ các tài khoản demo được seed mới đăng nhập được; mọi đường tạo tài khoản/khôi phục mật khẩu/đổi mật khẩu, onboarding nhân sự, ticket ACCOUNT_REQUEST, gửi email và WebSocket (`/api/v1/ws/**`) đều bị chặn (403). Cờ `app.demoLockdown` hiển thị ở `/api/v1/actuator/info`. Xem [ADR-0009](docs/adr/0009-demo-lockdown.md). Đặt `APP_DEMO_LOCKDOWN=false` cho môi trường thật.
 
+## Vận hành: sao lưu PostgreSQL
+
+```bash
+docker compose --profile backup up -d db-backup   # pg_dump mỗi ngày, giữ 7 bản mới nhất (volume db_backups)
+./ops/backup/test-backup.sh                       # kiểm thử dump + retention + restore trên container tạm
+```
+
+Hướng dẫn restore và cấu hình tương đương trên Coolify: [docs/ops/coolify.md](docs/ops/coolify.md).
+
 ## Testing
 
 ```bash

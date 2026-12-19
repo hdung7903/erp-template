@@ -20,6 +20,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Optional scheduled backup: docker compose --profile backup up -d db-backup
+  # Dumps to the db_backups volume every BACKUP_INTERVAL_SECONDS, keeps the newest BACKUP_KEEP.
+  # See ops/backup and docs/ops/coolify.md (restore instructions).
+  db-backup:
+    profiles: ["backup"]
+    image: postgres:17-alpine
+    container_name: hdung7903-db-backup
+    restart: unless-stopped
+    entrypoint: ["sh", "/ops/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-erp}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - db_backups:/backups
+      - ./ops/backup:/ops:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     container_name: hdung7903-redis
@@ -90,3 +114,4 @@ volumes:
   postgres_data:
   redis_data:
   uploads_data:
+  db_backups:
