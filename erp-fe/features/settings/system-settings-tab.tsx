@@ -1,5 +1,6 @@
 'use client';
 
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 import { settingsService } from '@/services/settings';
 
 export function SystemSettingsTab() {
+  const { locked } = useDemoLockdown();
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
@@ -451,6 +453,7 @@ export function SystemSettingsTab() {
           </Card>
 
           {/* Card 4: Cấu hình SMTP Email Server */}
+          {!locked && (
           <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2.5">
@@ -542,6 +545,7 @@ export function SystemSettingsTab() {
               </form>
             </CardContent>
           </Card>
+          )}
 
         </div>
   );

@@ -23,6 +23,8 @@ import { toast } from 'sonner';
 import { chatService, chatMemberService, chatPresenceService, ChatChannelDto, ChatMessageDto, type ChatMemberDto } from '@/services/chat';
 import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 import { useWebSocket } from '@/hooks/use-websocket';
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
+import { useRouter } from 'next/navigation';
 
 interface Message {
   id: string;
@@ -49,7 +51,7 @@ interface ChatRoom {
   messages: Message[];
 }
 
-export default function ChatPage() {
+function ChatPageInner() {
   const { user } = useAuth();
   const params = useParams();
   const userId = params?.userId as string;
@@ -694,4 +696,15 @@ export default function ChatPage() {
       )}
     </Card>
   );
+}
+
+/** Chat/realtime is disabled on the public demo: bounce to the dashboard without mounting the chat. */
+export default function ChatPage() {
+  const { locked } = useDemoLockdown();
+  const router = useRouter();
+  useEffect(() => {
+    if (locked) router.replace('/dashboard');
+  }, [locked, router]);
+  if (locked) return null;
+  return <ChatPageInner />;
 }

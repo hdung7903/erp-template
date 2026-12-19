@@ -1,5 +1,6 @@
 'use client';
 
+import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ interface MeProfile {
 }
 
 export default function ProfilePage() {
+  const { locked } = useDemoLockdown();
   const { user, currentRole } = useAuth();
 
   // Profile Edit State
@@ -218,6 +220,7 @@ export default function ProfilePage() {
           </Card>
 
           {/* Change Password Form */}
+          {!locked && (
           <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
             <CardHeader>
               <div className="flex items-center gap-1.5">
@@ -270,6 +273,7 @@ export default function ProfilePage() {
               </form>
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
     </div>
