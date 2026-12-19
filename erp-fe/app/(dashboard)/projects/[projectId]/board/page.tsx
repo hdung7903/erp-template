@@ -184,7 +184,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href={`/projects/${resolvedParams.projectId}/backlog`}>
             <Button variant="outline" className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950">
               Backlog
@@ -233,7 +233,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
       <BurndownDialog open={isBurndownOpen} onOpenChange={setIsBurndownOpen} burndown={burndown} isLoading={isLoadingBurndown} />
 
       {/* Kanban Board Grid */}
-      <div className="grid gap-5 md:grid-cols-4 items-start">
+      <div data-testid="kanban-board" className="-mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
         <KanbanColumn status="TODO" dotColor="bg-zinc-400" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
         <KanbanColumn status="IN_PROGRESS" dotColor="bg-sky-500" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
         <KanbanColumn status="IN_REVIEW" dotColor="bg-amber-500" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
