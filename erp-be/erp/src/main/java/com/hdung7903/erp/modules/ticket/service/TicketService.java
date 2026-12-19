@@ -53,6 +53,10 @@ public class TicketService {
             throw new IllegalArgumentException("Danh mục yêu cầu không được để trống.");
         }
 
+        if (request.getTargetSystemRole() != null && "ADMIN".equalsIgnoreCase(request.getTargetSystemRole().trim())) {
+            throw new IllegalArgumentException("Không thể yêu cầu cấp vai trò ADMIN qua ticket.");
+        }
+
         User targetUser = null;
         if ("ACCOUNT_REQUEST".equals(request.getCategory()) && "LOCK".equals(request.getAccountAction())) {
             if (request.getTargetUserId() == null) {
@@ -149,11 +153,25 @@ public class TicketService {
         }
     }
 
+    private static boolean hasPermission(User user, String code) {
+        if (user.getRole() == null) return false;
+        if ("ADMIN".equalsIgnoreCase(user.getRole().getName())) return true;
+        return user.getRole().getPermissions() != null && user.getRole().getPermissions().stream()
+                .anyMatch(p -> code.equals(p.getCode()));
+    }
+
     /** Turns a client request into a backlog issue in the given project and links the two. */
     @Transactional
     public TicketDto convertToIssue(UUID ticketId, UUID projectId, String issueType, User actor) {
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        assertCanView(ticket, actor);
+        String actorRole = actor.getRole() == null ? "" : actor.getRole().getName();
+        if (!CLIENT_REQUEST.equals(ticket.getCategory())
+                || !("PROJECT_MANAGER".equalsIgnoreCase(actorRole) || "ADMIN".equalsIgnoreCase(actorRole))) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Chỉ PM/Admin mới được chuyển yêu cầu của khách hàng thành issue.");
+        }
         if (ticket.getIssueId() != null) {
             throw new IllegalStateException("Ticket này đã được chuyển thành issue.");
         }
@@ -190,6 +208,11 @@ public class TicketService {
     public TicketDto updateTicketStatus(UUID ticketId, UpdateTicketStatusRequest request, User currentUser) {
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        assertCanView(ticket, currentUser);
+        if ("ACCOUNT_REQUEST".equals(ticket.getCategory()) && !hasPermission(currentUser, "HRM_WRITE")) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Chỉ HR/Admin mới được xử lý yêu cầu tài khoản.");
+        }
 
         String oldStatus = ticket.getStatus();
         String newStatus = request.getStatus().trim().toUpperCase();
@@ -244,6 +267,9 @@ public class TicketService {
             if ("CREATE".equals(ticket.getAccountAction())) {
                 // AUTO-PROVISIONING: Create staff account automatically
                 if (ticket.getTargetUser() == null) {
+                    if (ticket.getTargetSystemRole() != null && "ADMIN".equalsIgnoreCase(ticket.getTargetSystemRole().trim())) {
+                        throw new IllegalArgumentException("Không được tự động cấp vai trò ADMIN qua ticket.");
+                    }
                     log.info("Auto-provisioning user from ticket approval: {}", ticket.getTargetEmail());
                     
                     // Fetch default department and jobLevel
@@ -321,6 +347,7 @@ public class TicketService {
 
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
+        assertCanView(ticket, sender);
 
         TicketComment comment = TicketComment.builder()
                 .ticket(ticket)

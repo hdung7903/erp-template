@@ -56,6 +56,9 @@ class TicketServiceTest {
     @Mock
     private com.hdung7903.erp.modules.notification.service.NotificationService notificationService;
 
+    @Mock
+    private com.hdung7903.erp.modules.issue.service.IssueService issueService;
+
     @InjectMocks
     private TicketService ticketService;
 
@@ -216,5 +219,95 @@ class TicketServiceTest {
         assertEquals("RESOLVED", result.getStatus());
         verify(employeeService).updateEmployeeStatus(targetUserId, "INACTIVE");
         verify(ticketTimelineRepository, times(2)).save(any(TicketTimeline.class)); // 1 for status change, 1 for auto-lock log
+    }
+
+    private User userWithRole(String roleName, String... perms) {
+        Set<com.hdung7903.erp.modules.user.entity.Permission> ps = new HashSet<>();
+        for (String c : perms) ps.add(com.hdung7903.erp.modules.user.entity.Permission.builder().code(c).build());
+        Role r = Role.builder().id(UUID.randomUUID()).name(roleName).permissions(ps).build();
+        return User.builder().id(UUID.randomUUID()).fullName(roleName).email(roleName + "@x.vn").role(r).build();
+    }
+
+    private Ticket ticketOf(String category, User owner) {
+        UUID id = UUID.randomUUID();
+        Ticket t = Ticket.builder().id(id).title("t").category(category).priority("MEDIUM")
+                .accountAction("CREATE").targetFullName("X").targetEmail("x@x.vn")
+                .targetSystemRole("ADMIN").creator(owner).status("NEW").build();
+        lenient().when(ticketRepository.findById(id)).thenReturn(Optional.of(t));
+        return t;
+    }
+
+    private UpdateTicketStatusRequest resolved() {
+        return UpdateTicketStatusRequest.builder().status("RESOLVED").build();
+    }
+
+    @Test
+    void updateStatus_accountRequest_deniedForDeveloperOwner() {
+        User dev = userWithRole("DEVELOPER");
+        Ticket t = ticketOf("ACCOUNT_REQUEST", dev);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.updateTicketStatus(t.getId(), resolved(), dev));
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    void updateStatus_deniedWhenCannotView() {
+        User dev = userWithRole("DEVELOPER");
+        Ticket t = ticketOf("SUPPORT", creator);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.updateTicketStatus(t.getId(), resolved(), dev));
+    }
+
+    @Test
+    void updateStatus_autoProvisionRejectsAdminRole() {
+        User hr = userWithRole("HR_MANAGER", "HRM_WRITE");
+        Ticket t = ticketOf("ACCOUNT_REQUEST", creator);
+        assertThrows(IllegalArgumentException.class,
+                () -> ticketService.updateTicketStatus(t.getId(), resolved(), hr));
+        verify(employeeService, never()).onboardEmployee(any());
+    }
+
+    @Test
+    void createTicket_rejectsAdminTargetRole() {
+        CreateTicketRequest req = CreateTicketRequest.builder().title("a").category("ACCOUNT_REQUEST")
+                .accountAction("CREATE").targetSystemRole("admin").build();
+        assertThrows(IllegalArgumentException.class, () -> ticketService.createTicket(req, creator));
+    }
+
+    @Test
+    void addComment_deniedWhenCannotView() {
+        User dev = userWithRole("DEVELOPER");
+        Ticket t = ticketOf("SUPPORT", creator);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.addComment(t.getId(), "hi", dev));
+        verifyNoInteractions(ticketCommentRepository);
+    }
+
+    @Test
+    void convertToIssue_deniedForDeveloperOnOthersTicket() {
+        User dev = userWithRole("DEVELOPER", "ISSUE_CREATE");
+        Ticket t = ticketOf("CLIENT_REQUEST", creator);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.convertToIssue(t.getId(), UUID.randomUUID(), "TASK", dev));
+        verifyNoInteractions(issueService);
+    }
+
+    @Test
+    void convertToIssue_deniedForNonClientRequestEvenForPm() {
+        User pm = userWithRole("PROJECT_MANAGER", "ISSUE_CREATE");
+        Ticket t = ticketOf("SUPPORT", pm);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.convertToIssue(t.getId(), UUID.randomUUID(), "TASK", pm));
+        verifyNoInteractions(issueService);
+    }
+
+    @Test
+    void convertToIssue_allowedForPmOnClientRequest() {
+        User pm = userWithRole("PROJECT_MANAGER", "ISSUE_CREATE");
+        Ticket t = ticketOf("CLIENT_REQUEST", creator);
+        when(issueService.createIssue(any(), eq(pm))).thenReturn(
+                com.hdung7903.erp.modules.issue.dto.IssueDto.builder().id(UUID.randomUUID()).issueKey("P-1").projectKey("P").build());
+        TicketDto dto = ticketService.convertToIssue(t.getId(), UUID.randomUUID(), "TASK", pm);
+        assertEquals("P-1", dto.getIssueKey());
     }
 }
