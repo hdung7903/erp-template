@@ -1,5 +1,5 @@
 # Stage 1: Build the Maven application
-FROM maven:3.9.9-eclipse-temurin-17-alpine AS builder
+FROM maven:3.9-eclipse-temurin-25-alpine AS builder
 WORKDIR /app
 
 # Copy pom.xml and fetch dependencies first to cache layers
@@ -11,7 +11,7 @@ COPY src ./src
 RUN mvn package -DskipTests -B
 
 # Stage 2: Runtime image (non-root)
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app && mkdir -p /app/uploads && chown -R app:app /app
 
