@@ -151,6 +151,8 @@ class BillingServiceTest {
         ClientContract c = contract("TIME_MATERIALS", null, BigDecimal.valueOf(50));
         c.setCurrency("EUR");
         when(contractRepository.search(null, null)).thenReturn(List.of(c));
+        when(workLogRepository.sumHoursByProjectGroupByDate(project.getId()))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{LocalDate.of(2026, 2, 2), BigDecimal.TEN}));
         when(exchangeRateService.rateOnOrBefore(eq("EUR"), any())).thenReturn(Optional.empty());
         when(workLogRepository.sumHoursByProject(project.getId())).thenReturn(BigDecimal.TEN);
         when(workLogRepository.sumCostByProject(project.getId())).thenReturn(BigDecimal.valueOf(5_000_000));
@@ -163,5 +165,46 @@ class BillingServiceTest {
         assertNull(p.getMargin());
         assertNull(p.getMarginPercent());
         assertEquals(0, BigDecimal.valueOf(5_000_000).compareTo(p.getCost()));
+    }
+
+    @Test
+    void timeAndMaterialsForeignCurrencyUsesRateOfEachWorkDate() {
+        ClientContract c = contract("TIME_MATERIALS", null, BigDecimal.valueOf(50));
+        c.setCurrency("USD");
+        LocalDate d1 = LocalDate.of(2026, 1, 5), d2 = LocalDate.of(2026, 2, 5);
+        when(contractRepository.search(null, null)).thenReturn(List.of(c));
+        when(workLogRepository.sumHoursByProjectGroupByDate(project.getId())).thenReturn(List.of(
+                new Object[]{d1, BigDecimal.valueOf(10)}, new Object[]{d2, BigDecimal.valueOf(20)}));
+        when(exchangeRateService.rateOnOrBefore("USD", d1)).thenReturn(Optional.of(BigDecimal.valueOf(24_000)));
+        when(exchangeRateService.rateOnOrBefore("USD", d2)).thenReturn(Optional.of(BigDecimal.valueOf(25_000)));
+        when(workLogRepository.sumHoursByProject(project.getId())).thenReturn(BigDecimal.valueOf(30));
+        when(workLogRepository.sumCostByProject(project.getId())).thenReturn(BigDecimal.valueOf(1_000_000));
+
+        ProfitabilityDto p = service.profitability().get(0);
+
+        assertFalse(p.isRateMissing());
+        // 10h*50*24000 + 20h*50*25000 = 12,000,000 + 25,000,000
+        assertEquals(0, BigDecimal.valueOf(37_000_000).compareTo(p.getRevenue()));
+        assertEquals(0, BigDecimal.valueOf(36_000_000).compareTo(p.getMargin()));
+    }
+
+    @Test
+    void timeAndMaterialsMissingRateOnOneDayFlagsThatDate() {
+        ClientContract c = contract("TIME_MATERIALS", null, BigDecimal.valueOf(50));
+        c.setCurrency("USD");
+        LocalDate d1 = LocalDate.of(2026, 1, 5), d2 = LocalDate.of(2025, 12, 1);
+        when(contractRepository.search(null, null)).thenReturn(List.of(c));
+        when(workLogRepository.sumHoursByProjectGroupByDate(project.getId())).thenReturn(List.of(
+                new Object[]{d1, BigDecimal.TEN}, new Object[]{d2, BigDecimal.TEN}));
+        when(exchangeRateService.rateOnOrBefore("USD", d1)).thenReturn(Optional.of(BigDecimal.valueOf(24_000)));
+        when(exchangeRateService.rateOnOrBefore("USD", d2)).thenReturn(Optional.empty());
+        when(workLogRepository.sumHoursByProject(project.getId())).thenReturn(BigDecimal.valueOf(20));
+        when(workLogRepository.sumCostByProject(project.getId())).thenReturn(BigDecimal.ZERO);
+
+        ProfitabilityDto p = service.profitability().get(0);
+
+        assertTrue(p.isRateMissing());
+        assertTrue(p.getRateWarning().contains("2025-12-01"));
+        assertNull(p.getRevenue());
     }
 }

@@ -137,7 +137,10 @@ public class IssueService {
                         IssueSpecifications.field("issueType", type), IssueSpecifications.field("priority", priority))
                         .filter(java.util.Objects::nonNull).collect(Collectors.toList()));
         org.springframework.data.domain.Page<Issue> result = issueRepository.findAll(spec,
-                org.springframework.data.domain.PageRequest.of(Math.max(page, 0), safeSize,
+                // with a ranked full-text query the ordering comes from the specification (ts_rank, then newest)
+                IssueSpecifications.isRanked(q)
+                        ? org.springframework.data.domain.PageRequest.of(Math.max(page, 0), safeSize)
+                        : org.springframework.data.domain.PageRequest.of(Math.max(page, 0), safeSize,
                         org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("content", result.getContent().stream().map(this::mapToDto).collect(Collectors.toList()));

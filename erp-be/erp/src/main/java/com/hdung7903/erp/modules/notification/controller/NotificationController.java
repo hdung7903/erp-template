@@ -1,6 +1,7 @@
 package com.hdung7903.erp.modules.notification.controller;
 
 import com.hdung7903.erp.modules.notification.dto.NotificationDto;
+import com.hdung7903.erp.modules.notification.dto.NotificationPreferenceDto;
 import com.hdung7903.erp.modules.notification.service.NotificationService;
 import com.hdung7903.erp.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -41,5 +42,21 @@ public class NotificationController {
     ) {
         notificationService.markAllAsRead(userDetails.getUser().getId());
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/preferences")
+    public ResponseEntity<NotificationPreferenceDto> getPreference(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return ResponseEntity.ok(notificationService.getPreference(userDetails.getUser().getId()));
+    }
+
+    @PutMapping("/preferences")
+    public ResponseEntity<NotificationPreferenceDto> updatePreference(
+            @RequestBody NotificationPreferenceDto body,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return ResponseEntity.ok(notificationService.updatePreference(
+                userDetails.getUser().getId(), body.isEmailEnabled()));
     }
 }
