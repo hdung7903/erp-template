@@ -1,15 +1,16 @@
 'use client';
 
-import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { LineChart as LineChartIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { projectService, SprintDto, BurndownResponse, type ProjectDto } from '@/services/project';
-import { issueService, type IssueDto } from '@/services/issue';
+import { projectService, type SprintDto } from '@/services/project';
+import { issueService } from '@/services/issue';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
@@ -22,105 +23,120 @@ import { IssueDetailDialog } from '@/features/board/issue-detail-dialog';
 import { useI18n } from '@/lib/i18n';
 import { tr } from '@/lib/i18n/runtime';
 
+interface BoardData {
+  project: Awaited<ReturnType<typeof projectService.getProjectDetailByKey>>;
+  issues: KanbanIssue[];
+  sprints: SprintDto[];
+  activeSprint: SprintDto | null;
+}
+
+/** Loads project, issues and (for Scrum) sprints; the Scrum board shows only the running sprint. */
+async function fetchBoard(projectKey: string): Promise<BoardData> {
+  const project = await projectService.getProjectDetailByKey(projectKey);
+  const issuesDto = await issueService.getIssuesByProject(project.id);
+  const mapped = issuesDto.map((iss): KanbanIssue => ({
+    id: iss.id,
+    key: iss.issueKey,
+    title: iss.title,
+    type: iss.issueType,
+    priority: iss.priority,
+    status: iss.status,
+    points: iss.storyPoints || 0,
+    sprintId: iss.sprintId,
+    assignee: {
+      name: iss.assigneeName || tr('common.unassigned'),
+      avatar: iss.assigneeAvatar || '',
+    },
+  }));
+  if (project.methodology !== 'SCRUM') return { project, issues: mapped, sprints: [], activeSprint: null };
+  try {
+    const sprints = await projectService.getSprints(project.id);
+    const running = sprints.find((s) => s.status === 'ACTIVE') || null;
+    const current = running || sprints[sprints.length - 1] || null;
+    // Without a running sprint, show everything not yet done
+    const issues = running
+      ? mapped.filter((i) => i.sprintId === running.id)
+      : mapped.filter((i) => i.status !== 'DONE');
+    return { project, issues, sprints, activeSprint: current };
+  } catch (e) {
+    console.error('Không thể tải dữ liệu Sprint', e);
+    return { project, issues: mapped, sprints: [], activeSprint: null };
+  }
+}
+
 export default function KanbanBoardPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { t } = useI18n();
   const resolvedParams = React.use(params);
-  
-  // State for project and board details
-  const [project, setProject] = useState<ProjectDto | null>(null);
-  const [sprint, setSprint] = useState<SprintInfo>({
-    name: t('projects.sprint1Current'),
-    goal: t('projects.goalKickOffThe'),
-    startDate: '-',
-    endDate: '-',
-    status: 'ACTIVE',
-  });
-  const [issues, setIssues] = useState<KanbanIssue[]>([]);
+  const queryClient = useQueryClient();
+  const boardKey = queryKeys.projects.board(resolvedParams.projectId);
+
   const [draggedIssueId, setDraggedIssueId] = useState<string | null>(null);
-  const [, setIsLoading] = useState(false);
+  const draggedRef = React.useRef(draggedIssueId);
+  React.useEffect(() => {
+    draggedRef.current = draggedIssueId;
+  }, [draggedIssueId]);
 
-  // States for creating a new issue
+  // Public demo has no WebSocket: poll every 30s and refetch when the tab regains focus instead.
+  // Never refetch while a card is being dragged so the card does not jump away.
+  const { locked } = useDemoLockdown();
+  const { data: board } = useQuery({
+    queryKey: boardKey,
+    queryFn: () => fetchBoard(resolvedParams.projectId),
+    staleTime: locked ? 0 : 30_000,
+    refetchOnMount: 'always', // backlog edits do not invalidate this key
+    refetchInterval: () => (locked && !draggedRef.current ? 30_000 : false),
+    refetchOnWindowFocus: () => !draggedRef.current,
+  });
+  const project = board?.project ?? null;
+  const issues = React.useMemo(() => board?.issues ?? [], [board]);
+  const allSprints = React.useMemo(() => board?.sprints ?? [], [board]);
+  const activeSprint = board?.activeSprint ?? null;
 
-  // States for issue details and comments
-  const [selectedIssue, setSelectedIssue] = useState<IssueDto | null>(null);
+  const sprint: SprintInfo = React.useMemo(() => {
+    if (project && project.methodology !== 'SCRUM') {
+      return {
+        name: 'Continuous Delivery (Kanban)',
+        goal: tr('projects.continuousFeatureDevelopmentAnd'),
+        startDate: project.startDate,
+        endDate: tr('projects.unlimited'),
+        status: 'ACTIVE',
+      };
+    }
+    if (activeSprint) {
+      return {
+        name: activeSprint.name,
+        goal: activeSprint.goal || tr('projects.noSprintGoalSet'),
+        startDate: activeSprint.startDate ? new Date(activeSprint.startDate).toLocaleDateString('vi-VN') : '-',
+        endDate: activeSprint.endDate ? new Date(activeSprint.endDate).toLocaleDateString('vi-VN') : tr('projects.undefined'),
+        status: activeSprint.status,
+      };
+    }
+    return {
+      name: tr('projects.sprint1Current'),
+      goal: tr('projects.goalKickOffThe'),
+      startDate: '-',
+      endDate: '-',
+      status: 'ACTIVE',
+    };
+  }, [project, activeSprint]);
+
+  // Issue detail dialog (data is fetched by the dialog itself)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  // States for drag and drop
-
-  // States for sprint & burndown report
-  const [activeSprint, setActiveSprint] = useState<SprintDto | null>(null);
-  const [allSprints, setAllSprints] = useState<SprintDto[]>([]);
+  // Burndown report
   const [isBurndownOpen, setIsBurndownOpen] = useState(false);
-  const [burndown, setBurndown] = useState<BurndownResponse | null>(null);
-  const [isLoadingBurndown, setIsLoadingBurndown] = useState(false);
+  const burndownQuery = useQuery({
+    queryKey: queryKeys.projects.burndown(activeSprint?.id ?? ''),
+    queryFn: () => projectService.getBurndown(activeSprint!.id),
+    enabled: isBurndownOpen && !!activeSprint,
+    staleTime: 0,
+  });
 
-  const loadBoardData = React.useCallback(async (silent = false) => {
-    try {
-      if (!silent) setIsLoading(true);
-      const projDto = await projectService.getProjectDetailByKey(resolvedParams.projectId);
-      setProject(projDto);
-
-      const issuesDto = await issueService.getIssuesByProject(projDto.id);
-      const mapped = issuesDto.map((iss): KanbanIssue => ({
-        id: iss.id,
-        key: iss.issueKey,
-        title: iss.title,
-        type: iss.issueType,
-        priority: iss.priority,
-        status: iss.status,
-        points: iss.storyPoints || 0,
-        sprintId: iss.sprintId,
-        assignee: {
-          name: iss.assigneeName || tr('common.unassigned'),
-          avatar: iss.assigneeAvatar || '',
-        },
-      }));
-      setIssues(mapped);
-
-      if (projDto.methodology === 'SCRUM') {
-        // Load real sprint data from backend
-        try {
-          const sprints = await projectService.getSprints(projDto.id);
-          setAllSprints(sprints);
-          const running = sprints.find((s) => s.status === 'ACTIVE') || null;
-          const current = running || sprints[sprints.length - 1] || null;
-          // Scrum board shows only the running sprint; without one, show everything not yet done
-          setIssues(running
-            ? mapped.filter((i: KanbanIssue) => i.sprintId === running.id)
-            : mapped.filter((i: KanbanIssue) => i.status !== 'DONE'));
-          setActiveSprint(current);
-          if (current) {
-            setSprint({
-              name: current.name,
-              goal: current.goal || tr('projects.noSprintGoalSet'),
-              startDate: current.startDate ? new Date(current.startDate).toLocaleDateString('vi-VN') : '-',
-              endDate: current.endDate ? new Date(current.endDate).toLocaleDateString('vi-VN') : tr('projects.undefined'),
-              status: current.status,
-            });
-          }
-        } catch (e) {
-          console.error('Không thể tải dữ liệu Sprint', e);
-        }
-      } else {
-        setActiveSprint(null);
-        setSprint({
-          name: 'Continuous Delivery (Kanban)',
-          goal: tr('projects.continuousFeatureDevelopmentAnd'),
-          startDate: projDto.startDate,
-          endDate: tr('projects.unlimited'),
-          status: 'ACTIVE',
-        });
-      }
-    } catch (err) {
-      console.error('Không thể tải bảng Kanban', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [resolvedParams.projectId]);
-
-  useAsyncEffect(() => {
-    loadBoardData();
-  }, [loadBoardData]);
+  const refreshBoard = React.useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+    [queryClient],
+  );
 
   // Live updates: another user moved/edited an issue or started/completed a sprint
   const reloadTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,68 +144,61 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
     if (project && ev.projectId && ev.projectId !== project.id) return;
     if (reloadTimer.current) clearTimeout(reloadTimer.current);
     reloadTimer.current = setTimeout(() => {
-      if (!draggedIssueId) void loadBoardData(true);
+      if (!draggedRef.current) void queryClient.invalidateQueries({ queryKey: boardKey });
     }, 400);
   });
-  // Public demo has no WebSocket: poll every 30s and refetch when the tab regains focus instead
-  const { locked } = useDemoLockdown();
-  const draggedRef = React.useRef(draggedIssueId);
-  React.useEffect(() => {
-    draggedRef.current = draggedIssueId;
-  }, [draggedIssueId]);
-  React.useEffect(() => {
-    if (!locked) return;
-    const refresh = () => {
-      if (!draggedRef.current && document.visibilityState === 'visible') void loadBoardData(true);
-    };
-    const interval = setInterval(refresh, 30_000);
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('focus', refresh);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('focus', refresh);
-    };
-  }, [locked, loadBoardData]);
   React.useEffect(() => () => {
     if (reloadTimer.current) clearTimeout(reloadTimer.current);
   }, []);
 
+  // Optimistic move: the card jumps to its new column at once and rolls back if the call fails
+  const moveMutation = useMutation({
+    mutationFn: ({ id, nextStatus }: { id: string; nextStatus: KanbanIssue['status'] }) =>
+      issueService.updateIssueStatus(id, nextStatus),
+    onMutate: async ({ id, nextStatus }) => {
+      await queryClient.cancelQueries({ queryKey: boardKey });
+      const previous = queryClient.getQueryData<BoardData>(boardKey);
+      if (previous) {
+        queryClient.setQueryData<BoardData>(boardKey, {
+          ...previous,
+          issues: previous.issues.map((i) => (i.id === id ? { ...i, status: nextStatus } : i)),
+        });
+      }
+      return { previous };
+    },
+    onError: (err, _vars, ctx) => {
+      console.error('Lỗi di chuyển thẻ', err);
+      if (ctx?.previous) queryClient.setQueryData(boardKey, ctx.previous);
+    },
+    onSuccess: (updated, { nextStatus }) => {
+      toast.success(t('projects.movedToColumn', { issueKey: updated.issueKey, n2: statusColumnTitle(nextStatus) }));
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.issues.all }),
+      ]),
+  });
+
   const moveStatus = async (id: string, nextStatus: KanbanIssue['status']) => {
     try {
-      const updated = await issueService.updateIssueStatus(id, nextStatus);
-      toast.success(t('projects.movedToColumn', { issueKey: updated.issueKey, n2: statusColumnTitle(nextStatus) }));
-      loadBoardData();
-    } catch (err) {
-      console.error('Lỗi di chuyển thẻ', err);
+      await moveMutation.mutateAsync({ id, nextStatus });
+    } catch {
+      // already logged and rolled back in onError
     }
   };
 
-  const handleOpenBurndown = async () => {
+  const handleOpenBurndown = () => {
     if (!activeSprint) {
       toast.error(t('projects.theProjectHasNo'));
       return;
     }
     setIsBurndownOpen(true);
-    try {
-      setIsLoadingBurndown(true);
-      const data = await projectService.getBurndown(activeSprint.id);
-      setBurndown(data);
-    } catch (err) {
-      console.error('Không thể tải biểu đồ Burndown', err);
-    } finally {
-      setIsLoadingBurndown(false);
-    }
   };
 
-  const handleOpenDetail = async (issueId: string) => {
-    try {
-      const detail = await issueService.getIssueDetail(issueId);
-      setSelectedIssue(detail);
-      setIsDetailOpen(true);
-    } catch (err) {
-      console.error('Không thể tải chi tiết công việc', err);
-    }
+  const handleOpenDetail = (issueId: string) => {
+    setSelectedIssueId(issueId);
+    setIsDetailOpen(true);
   };
 
   return (
@@ -218,7 +227,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
             {t('projects.burndownChart')}
           </Button>
           
-          <CreateIssueDialog project={project} onCreated={loadBoardData} />
+          <CreateIssueDialog project={project} onCreated={refreshBoard} />
         </div>
       </div>
 
@@ -239,7 +248,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
               </p>
             </div>
             {project?.methodology === 'SCRUM' && project?.id && (
-              <SprintActions projectId={project.id} sprints={allSprints} onChanged={loadBoardData} />
+              <SprintActions projectId={project.id} sprints={allSprints} onChanged={refreshBoard} />
             )}
             <Button
               type="button"
@@ -254,7 +263,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
         </CardContent>
       </Card>
 
-      <BurndownDialog open={isBurndownOpen} onOpenChange={setIsBurndownOpen} burndown={burndown} isLoading={isLoadingBurndown} />
+      <BurndownDialog open={isBurndownOpen} onOpenChange={setIsBurndownOpen} burndown={burndownQuery.data ?? null} isLoading={burndownQuery.isFetching} />
 
       {/* Kanban Board Grid */}
       <div data-testid="kanban-board" className="-mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
@@ -267,8 +276,7 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
       <IssueDetailDialog
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
-        selectedIssue={selectedIssue}
-        onIssueChange={setSelectedIssue}
+        issueId={selectedIssueId}
         issues={issues}
         onMove={moveStatus}
       />

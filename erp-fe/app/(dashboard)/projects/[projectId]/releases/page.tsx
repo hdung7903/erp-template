@@ -1,5 +1,6 @@
 'use client';
 
+import { queryKeys } from '@/lib/query-keys';
 import React, { use, useState } from 'react';
 import { useLoader } from '@/hooks/use-loader';
 import Link from 'next/link';
@@ -148,7 +149,7 @@ export default function ReleasesPage({ params }: { params: Promise<{ projectId: 
 
   const [form, setForm] = useState({ version: '', name: '' });
 
-  const { data, loading, reload } = useLoader(['releases', projectKey], async () => {
+  const { data, loading, reload } = useLoader(queryKeys.projects.releases(projectKey), async () => {
     const proj = await projectService.getProjectDetailByKey(projectKey);
     const [rel, iss] = await Promise.all([releaseService.list(proj.id), issueService.getIssuesByProject(proj.id)]);
     return { project: proj as ProjectDto, releases: rel as ReleaseDto[], issues: iss as IssueDto[] };

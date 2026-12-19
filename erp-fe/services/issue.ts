@@ -1,27 +1,17 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
+import type { Require, Schemas } from '@/types/api';
 
-export interface IssueCommentDto {
-  id: string;
-  senderName: string;
-  senderEmail: string;
-  senderAvatar?: string;
-  content: string;
-  createdAt: string;
-  mentions?: { userId: string; handle: string; fullName: string }[];
-}
+export type IssueCommentDto = Omit<
+  Require<Schemas['IssueCommentDto'], 'id' | 'senderName' | 'senderEmail' | 'content' | 'createdAt'>,
+  'mentions'
+> & { mentions?: { userId: string; handle: string; fullName: string }[] };
 
-export interface IssueAttachmentDto {
-  id: string;
-  issueId: string;
-  fileName: string;
-  contentType?: string;
-  sizeBytes: number;
-  uploaderId: string;
-  uploaderName: string;
-  createdAt: string;
-}
+export type IssueAttachmentDto = Require<
+  Schemas['IssueAttachmentDto'],
+  'id' | 'issueId' | 'fileName' | 'sizeBytes' | 'uploaderId' | 'uploaderName' | 'createdAt'
+>;
 
 export const issueAttachmentService = {
   list: (issueId: string) =>
@@ -35,41 +25,19 @@ export const issueAttachmentService = {
     apiFetch<void>(`/api/v1/issues/attachments/${attachmentId}`, { method: 'DELETE' }),
 };
 
-export interface IssueDto {
-  id: string;
-  projectId: string;
-  projectKey: string;
-  sprintId?: string;
-  sprintName?: string;
-  issueKey: string;
-  title: string;
-  description?: string;
+export type IssueDto = Omit<
+  Require<
+    Schemas['IssueDto'],
+    | 'id' | 'projectId' | 'projectKey' | 'issueKey' | 'title' | 'issueType' | 'priority' | 'status'
+    | 'reporterName' | 'reporterEmail' | 'createdAt' | 'updatedAt'
+  >,
+  'issueType' | 'priority' | 'status' | 'comments'
+> & {
   issueType: 'EPIC' | 'STORY' | 'TASK' | 'BUG';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
-  storyPoints?: number;
-  dueDate?: string;
-  estimatedHours?: number;
-  actualHours?: number;
-  
-  reporterName: string;
-  reporterEmail: string;
-  
-  assigneeId?: string;
-  assigneeName?: string;
-  assigneeEmail?: string;
-  assigneeAvatar?: string;
-  
-  parentId?: string;
-  parentKey?: string;
-  rankValue?: number;
-  subtaskCount?: number;
-  
-  createdAt: string;
-  updatedAt: string;
-  
   comments: IssueCommentDto[];
-}
+};
 
 export interface CreateIssueRequest {
   projectId: string;
@@ -183,16 +151,10 @@ export const issueService = {
   },
 };
 
-export interface IssueLinkDto {
-  id: string;
+export type IssueLinkDto = Omit<Require<Schemas['IssueLinkDto'], 'id' | 'ref' | 'updatedAt'>, 'linkType' | 'state'> & {
   linkType: 'COMMIT' | 'PULL_REQUEST';
-  ref: string;
-  title?: string;
-  url?: string;
-  author?: string;
   state?: 'OPEN' | 'MERGED' | 'CLOSED' | null;
-  updatedAt: string;
-}
+};
 
 export const issueLinkService = {
   getLinks: (issueId: string) => apiFetch<IssueLinkDto[]>(`/api/v1/issues/${issueId}/links`, { method: 'GET', showErrorToast: false }),
@@ -200,14 +162,10 @@ export const issueLinkService = {
 
 export type RelationType = 'BLOCKS' | 'BLOCKED_BY' | 'RELATES';
 
-export interface IssueRelationDto {
-  id: string;
-  type: RelationType;
-  issueId: string;
-  issueKey: string;
-  title: string;
-  status: string;
-}
+export type IssueRelationDto = Omit<
+  Require<Schemas['IssueRelationDto'], 'id' | 'issueId' | 'issueKey' | 'title' | 'status'>,
+  'type'
+> & { type: RelationType };
 
 export const issueRelationService = {
   list: (issueId: string) =>

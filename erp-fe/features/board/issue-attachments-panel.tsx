@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { Paperclip, Trash2, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -35,17 +37,26 @@ export function validateAttachment(file: { name: string; size: number }): string
 
 export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
   const { t } = useI18n();
-  const [items, setItems] = useState<IssueAttachmentDto[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const key = queryKeys.issues.attachments(issueId);
 
-  const load = useCallback(() => {
-    issueAttachmentService.list(issueId).then(setItems).catch(() => setItems([]));
-  }, [issueId]);
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () => issueAttachmentService.list(issueId).catch(() => [] as IssueAttachmentDto[]),
+  });
+  const items = data ?? [];
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const upload = useMutation({
+    mutationFn: (file: File) => issueAttachmentService.upload(issueId, file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+  const remove = useMutation({
+    mutationFn: (a: IssueAttachmentDto) => issueAttachmentService.remove(a.id),
+    onSuccess: (_d, a) =>
+      queryClient.setQueryData<IssueAttachmentDto[]>(key, (prev) => (prev ?? []).filter((x) => x.id !== a.id)),
+  });
+  const uploading = upload.isPending;
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -57,21 +68,16 @@ export function IssueAttachmentsPanel({ issueId }: { issueId: string }) {
       return;
     }
     try {
-      setUploading(true);
-      await issueAttachmentService.upload(issueId, file);
+      await upload.mutateAsync(file);
       toast.success(t('projects.attachmentUploaded'));
-      load();
     } catch (err) {
       console.error('Không thể tải tệp lên', err);
-    } finally {
-      setUploading(false);
     }
   };
 
   const onDelete = async (a: IssueAttachmentDto) => {
     try {
-      await issueAttachmentService.remove(a.id);
-      setItems((prev) => prev.filter((x) => x.id !== a.id));
+      await remove.mutateAsync(a);
     } catch (err) {
       console.error('Không thể xóa tệp', err);
     }

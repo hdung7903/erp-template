@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { addDays, format } from 'date-fns';
 import { CheckCircle2, Loader2, Play, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,7 +27,8 @@ interface SprintActionsProps {
   projectId: string;
   sprints: SprintDto[];
   /** Reload board data after any lifecycle change */
-  onChanged: () => void | Promise<void>;
+  /** Optional extra callback; project and issue queries are invalidated by the dialogs themselves. */
+  onChanged?: () => void | Promise<void>;
 }
 
 const BACKLOG = '__backlog__';
@@ -38,7 +41,6 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
 
   const [createOpen, setCreateOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   const today = new Date();
   const [name, setName] = useState('');
@@ -47,17 +49,26 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
   const [endDate, setEndDate] = useState(format(addDays(today, 13), 'yyyy-MM-dd'));
   const [moveTarget, setMoveTarget] = useState<string>(BACKLOG);
 
+  const queryClient = useQueryClient();
+  const sprintAction = useMutation({
+    mutationFn: (action: () => Promise<unknown>) => action(),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.issues.all }),
+      ]);
+      await onChanged?.();
+    },
+  });
+  const busy = sprintAction.isPending;
+
   const run = async (action: () => Promise<unknown>, success: string) => {
-    setBusy(true);
     try {
-      await action();
+      await sprintAction.mutateAsync(action);
       toast.success(success);
-      await onChanged();
       return true;
     } catch {
       return false; // apiFetch already displayed the error
-    } finally {
-      setBusy(false);
     }
   };
 

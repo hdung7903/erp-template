@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, } from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +26,7 @@ import {
 } from '@/components/ui/dialog';
 import { MessageSquare, Send, UserCheck, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
-import { ticketService } from '@/services/ticket';
+import { ticketService, type UpdateTicketStatusRequest } from '@/services/ticket';
 import type { Ticket } from '@/features/tickets/types';
 import { mapDtoToTicket } from '@/features/tickets/mapper';
 import { categoryMeta, priorityMeta, statusMeta } from '@/features/tickets/meta';
@@ -46,26 +48,35 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
   const isAdmin = currentRole === 'ADMIN';
 
   const [commentContent, setCommentContent] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
+  const refreshTickets = () => queryClient.invalidateQueries({ queryKey: queryKeys.tickets.all });
+  const addCommentMutation = useMutation({
+    mutationFn: async ({ id, content }: { id: string; content: string }) => {
+      await ticketService.addComment(id, content);
+      // Reload ticket detail to fetch real comments & timeline
+      return ticketService.getTicketDetail(id);
+    },
+    onSuccess: refreshTickets,
+  });
+  const statusMutation = useMutation({
+    mutationFn: ({ id, request }: { id: string; request: UpdateTicketStatusRequest }) =>
+      ticketService.updateTicketStatus(id, request),
+    onSuccess: refreshTickets,
+  });
+  const isSubmitting = addCommentMutation.isPending || statusMutation.isPending;
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentContent.trim() || !selectedTicket) return;
 
     try {
-      setIsSubmitting(true);
-      await ticketService.addComment(selectedTicket.id, commentContent.trim());
+      const detailed = await addCommentMutation.mutateAsync({ id: selectedTicket.id, content: commentContent.trim() });
       setCommentContent('');
-      
-      // Reload ticket detail to fetch real comments & timeline
-      const detailed = await ticketService.getTicketDetail(selectedTicket.id);
       onTicketChange(mapDtoToTicket(detailed));
       toast.success(t('tickets.replyPostedSuccessfully'));
       onChanged();
     } catch (err) {
       console.error(err);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -73,19 +84,16 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
     if (!selectedTicket) return;
 
     try {
-      setIsSubmitting(true);
-      const res = await ticketService.updateTicketStatus(selectedTicket.id, {
+      const res = await statusMutation.mutateAsync({ id: selectedTicket.id, request: {
         status: newStatus,
         comment: t('tickets.changeStatusTo', { newStatus })
-      });
+      } });
       
       onTicketChange(mapDtoToTicket(res));
       toast.success(t('tickets.ticketStatusUpdatedTo', { newStatus }));
       onChanged();
     } catch (err) {
       console.error(err);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -97,20 +105,17 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
       : '44444444-4444-4444-4444-444444444444'; // Dummy or actual user id
 
     try {
-      setIsSubmitting(true);
-      const res = await ticketService.updateTicketStatus(selectedTicket.id, {
+      const res = await statusMutation.mutateAsync({ id: selectedTicket.id, request: {
         status: selectedTicket.status,
         assigneeId: itUserId,
         comment: t('tickets.assignedToTheTechnician')
-      });
+      } });
       
       onTicketChange(mapDtoToTicket(res));
       toast.success(t('tickets.aTechnicianHasBeen'));
       onChanged();
     } catch (err) {
       console.error(err);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -118,22 +123,19 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
     if (!ticket) return;
 
     try {
-      setIsSubmitting(true);
       // Auto-Provisioning / Locking is executed dynamically at backend when status changes to RESOLVED!
-      const res = await ticketService.updateTicketStatus(ticket.id, {
+      const res = await statusMutation.mutateAsync({ id: ticket.id, request: {
         status: 'RESOLVED',
         comment: ticket.accountAction === 'CREATE' 
           ? t('tickets.adminApprovedTheAccount')
           : t('tickets.adminApprovedTheAccount2')
-      });
+      } });
       
       onTicketChange(mapDtoToTicket(res));
       toast.success(t('tickets.ticketApprovedAndAutomation'));
       onChanged();
     } catch (error) {
       console.error(error);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 

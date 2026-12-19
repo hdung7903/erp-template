@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { issueService, type IssueDto } from '@/services/issue';
+import { issueService } from '@/services/issue';
 import { projectService } from '@/services/project';
 import { splitMentions, type MentionCandidate } from '@/lib/mentions';
 import { MentionInput } from './mention-input';
@@ -22,48 +24,54 @@ import { useI18n } from '@/lib/i18n';
 interface IssueDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedIssue: IssueDto | null;
-  onIssueChange: (issue: IssueDto) => void;
+  /** Issue to show; its detail (with comments) is fetched and cached by the dialog. */
+  issueId: string | null;
   /** All issues of the board, offered as link candidates. */
   issues: KanbanIssue[];
-  onMove: (id: string, next: KanbanIssue['status']) => void;
+  onMove: (id: string, next: KanbanIssue['status']) => void | Promise<void>;
 }
 
-export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueChange, issues, onMove }: IssueDetailDialogProps) {
+export function IssueDetailDialog({ open, onOpenChange, issueId, issues, onMove }: IssueDetailDialogProps) {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState('');
-  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-  const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
+
+  const { data: selectedIssue = null } = useQuery({
+    queryKey: queryKeys.issues.detail(issueId ?? ''),
+    queryFn: () => issueService.getIssueDetail(issueId!),
+    enabled: open && !!issueId,
+    staleTime: 0,
+  });
   const projectId = selectedIssue?.projectId;
 
-  useEffect(() => {
-    if (!projectId) return;
-    let cancelled = false;
-    projectService
-      .getProjectDetail(projectId)
-      .then((p) => !cancelled && setCandidates((p.members ?? []).map((m) => ({ userId: m.userId, fullName: m.fullName, email: m.email }))))
-      .catch(() => !cancelled && setCandidates([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId]);
+  const { data: members } = useQuery({
+    queryKey: queryKeys.projects.members(projectId ?? ''),
+    queryFn: () => projectService.getProjectDetail(projectId!),
+    enabled: !!projectId,
+    select: (p) => p.members ?? [],
+  });
+  const candidates: MentionCandidate[] = useMemo(
+    () => (members ?? []).map((m) => ({ userId: m.userId, fullName: m.fullName, email: m.email })),
+    [members],
+  );
+
+  const addComment = useMutation({
+    mutationFn: ({ id, content }: { id: string; content: string }) => issueService.addComment(id, content),
+    // Reload issue detail to fetch the new comments list
+    onSuccess: (_d, { id }) => queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(id) }),
+  });
+  const isSubmittingComment = addComment.isPending;
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !selectedIssue) return;
 
     try {
-      setIsSubmittingComment(true);
-      await issueService.addComment(selectedIssue.id, newComment.trim());
+      await addComment.mutateAsync({ id: selectedIssue.id, content: newComment.trim() });
       toast.success(t('projects.commentPostedSuccessfully'));
       setNewComment('');
-      // Reload issue detail to fetch new comments list
-      const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
-      onIssueChange(updatedDetail);
     } catch (err) {
       console.error('Không thể thêm bình luận', err);
-    } finally {
-      setIsSubmittingComment(false);
     }
   };
 
@@ -171,11 +179,7 @@ export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueCh
                   <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t('common.status')}</Label>
                   <Select
                     value={selectedIssue.status}
-                    onValueChange={async (val) => {
-                      await onMove(selectedIssue.id, val as KanbanIssue['status']);
-                      const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
-                      onIssueChange(updatedDetail);
-                    }}
+                    onValueChange={(val) => onMove(selectedIssue.id, val as KanbanIssue['status'])}
                   >
                     <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
                       <SelectValue />
