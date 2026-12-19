@@ -1,0 +1,266 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import { issueService, type IssueDto } from '@/services/issue';
+import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
+import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
+import { IssueRelationsPanel } from '@/features/projects/issue-relations-panel';
+import type { KanbanIssue } from './types';
+import { issueTypeBadge, priorityBadge } from './issue-badges';
+
+interface IssueDetailDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  selectedIssue: IssueDto | null;
+  onIssueChange: (issue: IssueDto) => void;
+  /** All issues of the board, offered as link candidates. */
+  issues: KanbanIssue[];
+  onMove: (id: string, next: KanbanIssue['status']) => void;
+}
+
+export function IssueDetailDialog({ open, onOpenChange, selectedIssue, onIssueChange, issues, onMove }: IssueDetailDialogProps) {
+  const [newComment, setNewComment] = useState('');
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim() || !selectedIssue) return;
+
+    try {
+      setIsSubmittingComment(true);
+      await issueService.addComment(selectedIssue.id, newComment.trim());
+      toast.success('Đã gửi bình luận thảo luận thành công.');
+      setNewComment('');
+      // Reload issue detail to fetch new comments list
+      const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
+      onIssueChange(updatedDetail);
+    } catch (err) {
+      console.error('Không thể thêm bình luận', err);
+    } finally {
+      setIsSubmittingComment(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-4xl rounded-2xl dark:border-zinc-800 dark:bg-zinc-950 p-0 gap-0 overflow-hidden">
+        {selectedIssue && (
+          <div className="flex flex-col md:flex-row h-[600px]">
+            {/* Left Side: Detail & Discussion */}
+            <div className="flex-1 p-6 overflow-y-auto border-r border-zinc-100 dark:border-zinc-900/60 space-y-5">
+              <div className="flex items-center gap-2">
+                {issueTypeBadge(selectedIssue.issueType)}
+                <span className="font-mono text-xs font-bold text-zinc-400 dark:text-zinc-500">
+                  {selectedIssue.issueKey}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
+                  {selectedIssue.title}
+                </h3>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                  Mô tả công việc
+                </h4>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 bg-zinc-50/80 dark:bg-zinc-900/40 p-4 rounded-xl border border-zinc-100 dark:border-zinc-900/60 leading-relaxed whitespace-pre-wrap">
+                  {selectedIssue.description || 'Không có mô tả chi tiết.'}
+                </div>
+              </div>
+
+              {/* Comments Section */}
+              <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-900/60">
+                <h4 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                  Thảo luận ({selectedIssue.comments?.length || 0})
+                </h4>
+
+                <div className="space-y-3.5 max-h-[220px] overflow-y-auto pr-1">
+                  {selectedIssue.comments && selectedIssue.comments.length > 0 ? (
+                    selectedIssue.comments.map((comment) => (
+                      <div key={comment.id} className="flex gap-2.5 items-start text-xs">
+                        <Avatar className="h-6 w-6 shrink-0 border border-zinc-100 dark:border-zinc-800">
+                          <AvatarImage src={comment.senderAvatar || undefined} />
+                          <AvatarFallback className="text-[10px] bg-zinc-100 font-bold dark:bg-zinc-900">
+                            {comment.senderName.split(' ').pop()?.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 bg-zinc-50 dark:bg-zinc-900/60 p-3 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="font-semibold text-zinc-800 dark:text-zinc-200 text-xxs">
+                              {comment.senderName}
+                            </span>
+                            <span className="text-[10px] text-zinc-400 font-normal">
+                              {new Date(comment.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
+                            </span>
+                          </div>
+                          <p className="text-zinc-600 dark:text-zinc-400 text-xxs leading-relaxed whitespace-pre-wrap">
+                            {comment.content}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xxs text-zinc-400 dark:text-zinc-500 italic">Chưa có bình luận nào.</p>
+                  )}
+                </div>
+
+                {/* Add comment Form */}
+                <form onSubmit={handleCommentSubmit} className="flex gap-2 pt-2">
+                  <Input
+                    placeholder="Viết bình luận thảo luận..."
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    disabled={isSubmittingComment}
+                    className="rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs flex-1"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={isSubmittingComment || !newComment.trim()}
+                    className="rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs px-4 font-semibold"
+                  >
+                    {isSubmittingComment ? 'Gửi...' : 'Gửi'}
+                  </Button>
+                </form>
+              </div>
+            </div>
+
+            {/* Right Side: Attributes */}
+            <div className="w-full md:w-[280px] bg-zinc-50/50 dark:bg-zinc-950/20 p-6 overflow-y-auto space-y-5 text-xs">
+              <div className="space-y-4">
+                {/* Status */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Trạng thái</Label>
+                  <Select
+                    value={selectedIssue.status}
+                    onValueChange={async (val) => {
+                      await onMove(selectedIssue.id, val as KanbanIssue['status']);
+                      const updatedDetail = await issueService.getIssueDetail(selectedIssue.id);
+                      onIssueChange(updatedDetail);
+                    }}
+                  >
+                    <SelectTrigger className="w-full rounded-xl dark:border-zinc-800 dark:bg-zinc-950 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper" className="dark:bg-zinc-950 dark:border-zinc-800 text-xs w-[var(--radix-select-trigger-width)]">
+                      <SelectItem value="TODO">Cần thực hiện</SelectItem>
+                      <SelectItem value="IN_PROGRESS">Đang triển khai</SelectItem>
+                      <SelectItem value="IN_REVIEW">Đang kiểm thử</SelectItem>
+                      <SelectItem value="DONE">Hoàn thành</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Priority */}
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Độ ưu tiên</span>
+                  <div className="flex items-center gap-1.5 py-1">
+                    {priorityBadge(selectedIssue.priority)}
+                  </div>
+                </div>
+
+                {/* Story Points */}
+                {selectedIssue.storyPoints !== undefined && selectedIssue.storyPoints !== null && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Story Points</span>
+                    <span className="inline-flex h-6 px-2.5 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 font-mono text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                      {selectedIssue.storyPoints} Points
+                    </span>
+                  </div>
+                )}
+
+                {/* Assignee */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Người thực hiện</Label>
+                  <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
+                    <Avatar className="h-6.5 w-6.5 border border-zinc-100 dark:border-zinc-800">
+                      <AvatarImage src={selectedIssue.assigneeAvatar || undefined} />
+                      <AvatarFallback className="text-xxxxs font-bold">
+                        {selectedIssue.assigneeName ? selectedIssue.assigneeName.split(' ').pop()?.charAt(0) : '?'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="truncate">
+                      <p className="font-semibold text-zinc-800 dark:text-zinc-200 text-xxs truncate">
+                        {selectedIssue.assigneeName || 'Chưa phân công'}
+                      </p>
+                      <p className="text-[9px] text-zinc-400 truncate">
+                        {selectedIssue.assigneeEmail || '-'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reporter */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Người báo cáo</Label>
+                  <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-900/60">
+                    <Avatar className="h-6.5 w-6.5 border border-zinc-100 dark:border-zinc-800">
+                      <AvatarFallback className="text-xxxxs font-bold">
+                        {selectedIssue.reporterName ? selectedIssue.reporterName.split(' ').pop()?.charAt(0) : '?'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="truncate">
+                      <p className="font-semibold text-zinc-800 dark:text-zinc-200 text-xxs truncate">
+                        {selectedIssue.reporterName || 'Hệ thống'}
+                      </p>
+                      <p className="text-[9px] text-zinc-400 truncate">
+                        {selectedIssue.reporterEmail || '-'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <IssueRelationsPanel key={`rel-${selectedIssue.id}`} issue={selectedIssue} candidates={issues} />
+
+                <IssueLinksPanel key={`links-${selectedIssue.id}`} issueId={selectedIssue.id} />
+
+                {/* Time tracking */}
+                <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
+                  <IssueWorklogPanel
+                    key={selectedIssue.id}
+                    issueId={selectedIssue.id}
+                    estimatedHours={selectedIssue.estimatedHours}
+                  />
+                </div>
+
+                {/* Dates */}
+                <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900/60 space-y-2 text-[10px] text-zinc-400 font-semibold">
+                  <div className="flex justify-between">
+                    <span>Ngày tạo:</span>
+                    <span className="text-zinc-600 dark:text-zinc-300">
+                      {new Date(selectedIssue.createdAt).toLocaleDateString('vi-VN')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Cập nhật:</span>
+                    <span className="text-zinc-600 dark:text-zinc-300">
+                      {new Date(selectedIssue.updatedAt).toLocaleDateString('vi-VN')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <Button
+                  onClick={() => onOpenChange(false)}
+                  variant="outline"
+                  className="w-full rounded-xl text-xs font-semibold"
+                >
+                  Đóng chi tiết
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
