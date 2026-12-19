@@ -16,6 +16,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { projectService, type ProjectDto } from '@/services/project';
 import { worklogService, timesheetApprovalService, type TimesheetDto, type TimesheetSubmissionDto } from '@/services/worklog';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
+import { lazyLabels } from '@/lib/i18n/runtime';
 
 const ISO = 'yyyy-MM-dd';
 const hoursFmt = (h: number) => `${Number(h).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}h`;
@@ -24,10 +26,11 @@ const vnd = (v?: number | null) =>
 
 /** Horizontal bars of hours per day; labels carry the values so color is never the only cue. */
 function DailyHoursBars({ hoursByDate }: { hoursByDate: Record<string, number> }) {
+  const { t } = useI18n();
   const days = Object.entries(hoursByDate);
   const max = Math.max(8, ...days.map(([, h]) => Number(h)));
   return (
-    <div className="space-y-1.5" role="list" aria-label="Số giờ theo ngày">
+    <div className="space-y-1.5" role="list" aria-label={t('timesheet.hoursPerDay')}>
       {days.map(([date, h]) => {
         const d = new Date(`${date}T00:00:00`);
         const weekend = d.getDay() === 0 || d.getDay() === 6;
@@ -52,12 +55,12 @@ function DailyHoursBars({ hoursByDate }: { hoursByDate: Record<string, number> }
   );
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  NONE: 'Chưa nộp',
-  SUBMITTED: 'Đã nộp, chờ duyệt',
-  APPROVED: 'Đã được duyệt',
-  REJECTED: 'Bị từ chối',
-};
+const STATUS_LABEL: Record<string, string> = lazyLabels({
+  NONE: 'label.timesheet.status.NONE',
+  SUBMITTED: 'label.timesheet.status.SUBMITTED',
+  APPROVED: 'label.timesheet.status.APPROVED',
+  REJECTED: 'label.timesheet.status.REJECTED',
+});
 const STATUS_STYLE: Record<string, string> = {
   NONE: 'border-zinc-200 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300',
   SUBMITTED: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200',
@@ -78,6 +81,7 @@ function SubmissionBar({
   submitting: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useI18n();
   if (!submission) return null;
   const status = submission.status;
   const locked = status === 'SUBMITTED' || status === 'APPROVED';
@@ -88,13 +92,13 @@ function SubmissionBar({
         {status === 'REJECTED' && submission.reviewComment && (
           <span className="ml-2">— {submission.reviewedByName}: {submission.reviewComment}</span>
         )}
-        {status === 'APPROVED' && submission.reviewedByName && <span className="ml-2">bởi {submission.reviewedByName}</span>}
-        {locked && <span className="ml-2 text-xs opacity-80">Giờ làm của tuần này đã bị khoá.</span>}
+        {status === 'APPROVED' && submission.reviewedByName && <span className="ml-2">{t('timesheet.reviewedBy', { name: submission.reviewedByName })}</span>}
+        {locked && <span className="ml-2 text-xs opacity-80">{t('timesheet.thisWeekSHours')}</span>}
       </div>
       {!locked && (
         <Button size="sm" disabled={submitting || futureWeek || totalHours === 0} onClick={onSubmit}>
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {status === 'REJECTED' ? 'Nộp lại' : 'Nộp timesheet tuần'}
+          {status === 'REJECTED' ? t('timesheet.resubmit') : t('timesheet.submitWeeklyTimesheet')}
         </Button>
       )}
     </div>
@@ -102,6 +106,7 @@ function SubmissionBar({
 }
 
 function Approvals() {
+  const { t } = useI18n();
   const [items, setItems] = useState<TimesheetSubmissionDto[] | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [comment, setComment] = useState('');
@@ -129,19 +134,19 @@ function Approvals() {
   return (
     <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
       <CardHeader>
-        <CardTitle className="text-sm">Timesheet chờ duyệt</CardTitle>
-        <CardDescription className="text-xs">Nhân sự nộp timesheet theo tuần; bạn không thể tự duyệt timesheet của chính mình.</CardDescription>
+        <CardTitle className="text-sm">{t('timesheet.timesheetsPendingApproval')}</CardTitle>
+        <CardDescription className="text-xs">{t('timesheet.employeesSubmitTimesheetsWeekly')}</CardDescription>
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="text-xs text-zinc-400">Không có timesheet nào đang chờ duyệt.</p>
+          <p className="text-xs text-zinc-400">{t('timesheet.noTimesheetsArePending')}</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nhân sự</TableHead>
-                <TableHead>Tuần</TableHead>
-                <TableHead className="text-right">Tổng giờ</TableHead>
+                <TableHead>{t('role.HR_MANAGER')}</TableHead>
+                <TableHead>{t('timesheet.week')}</TableHead>
+                <TableHead className="text-right">{t('timesheet.totalHours')}</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -155,8 +160,8 @@ function Approvals() {
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-semibold">{hoursFmt(s.totalHours)}</TableCell>
                     <TableCell className="text-right space-x-2">
-                      <Button size="sm" onClick={() => run(() => timesheetApprovalService.approve(s.id!), 'Đã duyệt')}>Duyệt</Button>
-                      <Button size="sm" variant="outline" onClick={() => setRejecting(rejecting === s.id ? null : s.id!)}>Từ chối</Button>
+                      <Button size="sm" onClick={() => run(() => timesheetApprovalService.approve(s.id!), t('status.approved'))}>{t('common.approve')}</Button>
+                      <Button size="sm" variant="outline" onClick={() => setRejecting(rejecting === s.id ? null : s.id!)}>{t('status.rejected')}</Button>
                     </TableCell>
                   </TableRow>
                   {rejecting === s.id && (
@@ -166,18 +171,18 @@ function Approvals() {
                           className="flex gap-2"
                           onSubmit={(e) => {
                             e.preventDefault();
-                            void run(() => timesheetApprovalService.reject(s.id!, comment), 'Đã từ chối');
+                            void run(() => timesheetApprovalService.reject(s.id!, comment), t('timesheet.rejected'));
                           }}
                         >
                           <input
-                            aria-label="Lý do từ chối"
+                            aria-label={t('timesheet.rejectionReason')}
                             className="h-9 flex-1 rounded-md border bg-transparent px-3 text-sm"
-                            placeholder="Lý do từ chối (bắt buộc)"
+                            placeholder={t('timesheet.rejectionReasonRequired')}
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
                             required
                           />
-                          <Button type="submit" size="sm" variant="destructive">Xác nhận từ chối</Button>
+                          <Button type="submit" size="sm" variant="destructive">{t('timesheet.confirmRejection')}</Button>
                         </form>
                       </TableCell>
                     </TableRow>
@@ -193,6 +198,7 @@ function Approvals() {
 }
 
 function MyTimesheet() {
+  const { t } = useI18n();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [data, setData] = useState<TimesheetDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -229,13 +235,13 @@ function MyTimesheet() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label="Tuần trước">
+          <Button variant="outline" size="icon" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label={t('common.previousWeek')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="text-sm font-semibold">
             {format(weekStart, 'dd/MM')} – {format(weekEnd, 'dd/MM/yyyy')}
           </span>
-          <Button variant="outline" size="icon" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label="Tuần sau">
+          <Button variant="outline" size="icon" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label={t('common.nextWeek')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -245,10 +251,10 @@ function MyTimesheet() {
             size="sm"
             onClick={() => worklogService.exportMyTimesheet(format(weekStart, ISO), format(weekEnd, ISO)).catch(() => undefined)}
           >
-            <Download className="h-4 w-4" /> Xuất Excel
+            <Download className="h-4 w-4" /> {t('timesheet.exportExcel')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>
-            Tuần này
+            {t('timesheet.thisWeek')}
           </Button>
         </div>
       </div>
@@ -262,7 +268,7 @@ function MyTimesheet() {
           setSubmitting(true);
           try {
             setSubmission(await timesheetApprovalService.submit(format(weekStart, ISO)));
-            toast.success('Đã nộp timesheet để duyệt');
+            toast.success(t('timesheet.timesheetSubmittedForApproval'));
           } catch {
             /* apiFetch toasts */
           } finally {
@@ -272,15 +278,15 @@ function MyTimesheet() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard title="Tổng giờ tuần" value={data ? hoursFmt(data.totalHours) : '–'} icon={<Clock className="h-4 w-4" />} />
-        <StatCard title="Trung bình / ngày làm việc" value={data ? hoursFmt(workdayAvg) : '–'} icon={<Timer className="h-4 w-4" />} />
-        <StatCard title="Số công việc" value={data ? new Set(data.entries.map((e) => e.issueId)).size : '–'} icon={<Users className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.totalHoursThisWeek')} value={data ? hoursFmt(data.totalHours) : '–'} icon={<Clock className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.averageWorkingDay')} value={data ? hoursFmt(workdayAvg) : '–'} icon={<Timer className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.numberOfTasks')} value={data ? new Set(data.entries.map((e) => e.issueId)).size : '–'} icon={<Users className="h-4 w-4" />} />
       </div>
 
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader>
-          <CardTitle className="text-sm">Giờ làm theo ngày</CardTitle>
-          <CardDescription className="text-xs">Ghi nhận giờ trong màn hình chi tiết issue trên Kanban board.</CardDescription>
+          <CardTitle className="text-sm">{t('timesheet.hoursByDay')}</CardTitle>
+          <CardDescription className="text-xs">{t('timesheet.logHoursInThe')}</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? <Loader2 className="h-5 w-5 animate-spin text-zinc-400" /> : data && <DailyHoursBars hoursByDate={data.hoursByDate} />}
@@ -289,19 +295,19 @@ function MyTimesheet() {
 
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader>
-          <CardTitle className="text-sm">Chi tiết</CardTitle>
+          <CardTitle className="text-sm">{t('timesheet.details')}</CardTitle>
         </CardHeader>
         <CardContent>
           {!data || data.entries.length === 0 ? (
-            <p className="text-xs text-zinc-400">Chưa ghi nhận giờ làm nào trong tuần này.</p>
+            <p className="text-xs text-zinc-400">{t('timesheet.noHoursLoggedThis')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Ngày</TableHead>
-                  <TableHead>Công việc</TableHead>
-                  <TableHead>Mô tả</TableHead>
-                  <TableHead className="text-right">Giờ</TableHead>
+                  <TableHead>{t('timesheet.date')}</TableHead>
+                  <TableHead>{t('timesheet.task')}</TableHead>
+                  <TableHead>{t('common.description')}</TableHead>
+                  <TableHead className="text-right">{t('common.hours')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -328,6 +334,7 @@ function MyTimesheet() {
 }
 
 function ProjectTimesheet() {
+  const { t } = useI18n();
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [projectId, setProjectId] = useState<string>('');
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -375,7 +382,7 @@ function ProjectTimesheet() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <select
-          aria-label="Chọn dự án"
+          aria-label={t('timesheet.selectProject')}
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
           className="h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-zinc-950"
@@ -387,11 +394,11 @@ function ProjectTimesheet() {
           ))}
         </select>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => setMonth((m) => startOfMonth(addDays(m, -1)))} aria-label="Tháng trước">
+          <Button variant="outline" size="icon" onClick={() => setMonth((m) => startOfMonth(addDays(m, -1)))} aria-label={t('timesheet.previousMonth')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="text-sm font-semibold w-24 text-center">{format(month, 'MM/yyyy')}</span>
-          <Button variant="outline" size="icon" onClick={() => setMonth((m) => startOfMonth(addDays(endOfMonth(m), 1)))} aria-label="Tháng sau">
+          <Button variant="outline" size="icon" onClick={() => setMonth((m) => startOfMonth(addDays(endOfMonth(m), 1)))} aria-label={t('timesheet.nextMonth')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -402,33 +409,33 @@ function ProjectTimesheet() {
           disabled={!projectId}
           onClick={() => worklogService.exportProjectTimesheet(projectId, format(month, ISO), format(endOfMonth(month), ISO)).catch(() => undefined)}
         >
-          <Download className="h-4 w-4" /> Xuất Excel
+          <Download className="h-4 w-4" /> {t('timesheet.exportExcel')}
         </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard title="Tổng giờ dự án" value={data ? hoursFmt(data.totalHours) : '–'} icon={<Clock className="h-4 w-4" />} />
-        <StatCard title="Chi phí nhân công (ước tính)" value={data ? vnd(data.totalCost) : '–'} icon={<Coins className="h-4 w-4" />} />
-        <StatCard title="Thành viên đã log giờ" value={data ? data.members.length : '–'} icon={<Users className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.totalProjectHours')} value={data ? hoursFmt(data.totalHours) : '–'} icon={<Clock className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.laborCostEstimated')} value={data ? vnd(data.totalCost) : '–'} icon={<Coins className="h-4 w-4" />} />
+        <StatCard title={t('timesheet.membersWhoLoggedHours')} value={data ? data.members.length : '–'} icon={<Users className="h-4 w-4" />} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
           <CardHeader>
-            <CardTitle className="text-sm">Theo thành viên</CardTitle>
-            <CardDescription className="text-xs">Chi phí = giờ × đơn giá theo cấp bậc (job level).</CardDescription>
+            <CardTitle className="text-sm">{t('timesheet.byMember')}</CardTitle>
+            <CardDescription className="text-xs">{t('timesheet.costHoursRateBy')}</CardDescription>
           </CardHeader>
           <CardContent>
             {!data || data.members.length === 0 ? (
-              <p className="text-xs text-zinc-400">Chưa có dữ liệu trong tháng này.</p>
+              <p className="text-xs text-zinc-400">{t('timesheet.noDataThisMonth')}</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Thành viên</TableHead>
-                    <TableHead className="text-right">Giờ</TableHead>
-                    <TableHead className="text-right">Đơn giá</TableHead>
-                    <TableHead className="text-right">Chi phí</TableHead>
+                    <TableHead>{t('role.member')}</TableHead>
+                    <TableHead className="text-right">{t('common.hours')}</TableHead>
+                    <TableHead className="text-right">{t('timesheet.rate')}</TableHead>
+                    <TableHead className="text-right">{t('common.cost')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -451,11 +458,11 @@ function ProjectTimesheet() {
 
         <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
           <CardHeader>
-            <CardTitle className="text-sm">Công việc tốn nhiều giờ nhất</CardTitle>
+            <CardTitle className="text-sm">{t('timesheet.mostTimeConsumingTasks')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {topIssues.length === 0 ? (
-              <p className="text-xs text-zinc-400">Chưa có dữ liệu.</p>
+              <p className="text-xs text-zinc-400">{t('common.noDataYet')}</p>
             ) : (
               topIssues.map((i) => (
                 <div key={i.key} className="flex items-center justify-between gap-3 text-xs">
@@ -475,6 +482,7 @@ function ProjectTimesheet() {
 }
 
 export default function TimesheetPage() {
+  const { t } = useI18n();
   const { hasPermission } = useAuth();
   const canViewProjects = hasPermission('TIMESHEET_VIEW_ALL');
   const canApprove = hasPermission('TIMESHEET_APPROVE');
@@ -482,17 +490,17 @@ export default function TimesheetPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Timesheet & Chi phí</h1>
+        <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{t('nav.timesheet')}</h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Theo dõi giờ làm theo công việc, tổng hợp theo tuần và chi phí nhân công theo dự án.
+          {t('timesheet.trackHoursByTask')}
         </p>
       </div>
 
       <Tabs defaultValue="me">
         <TabsList>
-          <TabsTrigger value="me">Của tôi</TabsTrigger>
-          {canViewProjects && <TabsTrigger value="project">Theo dự án</TabsTrigger>}
-          {canApprove && <TabsTrigger value="approvals">Chờ duyệt</TabsTrigger>}
+          <TabsTrigger value="me">{t('timesheet.mine')}</TabsTrigger>
+          {canViewProjects && <TabsTrigger value="project">{t('timesheet.byProject')}</TabsTrigger>}
+          {canApprove && <TabsTrigger value="approvals">{t('status.pending')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="me" className="mt-4">
           <MyTimesheet />

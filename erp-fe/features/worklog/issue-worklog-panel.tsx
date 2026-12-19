@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/use-auth';
 import { worklogService, type WorkLogDto } from '@/services/worklog';
+import { useI18n } from '@/lib/i18n';
 
 interface IssueWorklogPanelProps {
   issueId: string;
@@ -23,6 +24,7 @@ interface IssueWorklogPanelProps {
 const formatHours = (h: number) => `${Number(h).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}h`;
 
 export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueWorklogPanelProps) {
+  const { t } = useI18n();
   const { user, hasPermission } = useAuth();
   const canLog = hasPermission('WORKLOG_LOG');
   const canManageAll = hasPermission('WORKLOG_MANAGE_ALL');
@@ -45,7 +47,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
     e.preventDefault();
     const value = Number(hours);
     if (!Number.isFinite(value) || value <= 0 || value > 24) {
-      toast.error('Số giờ phải trong khoảng 0.25 – 24');
+      toast.error(t('timesheet.hoursMustBeBetween'));
       return;
     }
     setSubmitting(true);
@@ -55,7 +57,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
         hours: value,
         description: description.trim() || undefined,
       });
-      toast.success(`Đã ghi nhận ${formatHours(value)}`);
+      toast.success(t('timesheet.logged', { n1: formatHours(value) }));
       setDescription('');
       await refresh();
       onChanged?.();
@@ -69,7 +71,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
   const handleDelete = async (id: string) => {
     try {
       await worklogService.deleteWorkLog(id);
-      toast.success('Đã xóa bản ghi giờ làm');
+      toast.success(t('timesheet.timeEntryDeleted'));
       await refresh();
       onChanged?.();
     } catch {
@@ -81,7 +83,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
-          <Clock className="h-3 w-3" /> Thời gian làm việc
+          <Clock className="h-3 w-3" /> {t('timesheet.workingTime')}
         </span>
         <span className="text-xxs font-semibold text-zinc-600 dark:text-zinc-300">
           {formatHours(totalHours)}
@@ -92,7 +94,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
         <Progress
           value={progress}
           className={totalHours > estimate ? '[&>div]:bg-rose-500' : undefined}
-          aria-label="Tiến độ giờ làm so với ước lượng"
+          aria-label={t('timesheet.loggedHoursVsEstimate')}
         />
       )}
 
@@ -100,7 +102,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
         <form onSubmit={handleSubmit} className="space-y-2 rounded-xl border border-zinc-100 dark:border-zinc-900/60 bg-white dark:bg-zinc-950 p-2.5">
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label htmlFor="wl-date" className="text-[10px] text-zinc-400">Ngày</Label>
+              <Label htmlFor="wl-date" className="text-[10px] text-zinc-400">{t('timesheet.date')}</Label>
               <Input
                 id="wl-date"
                 type="date"
@@ -112,7 +114,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wl-hours" className="text-[10px] text-zinc-400">Số giờ</Label>
+              <Label htmlFor="wl-hours" className="text-[10px] text-zinc-400">{t('timesheet.hours')}</Label>
               <Input
                 id="wl-hours"
                 type="number"
@@ -127,7 +129,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
             </div>
           </div>
           <Input
-            placeholder="Đã làm gì? (tuỳ chọn)"
+            placeholder={t('timesheet.whatDidYouWork')}
             value={description}
             maxLength={500}
             onChange={(e) => setDescription(e.target.value)}
@@ -135,16 +137,16 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
           />
           <Button type="submit" size="sm" disabled={submitting} className="w-full h-8 rounded-lg text-xxs gap-1">
             {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-            Ghi nhận giờ
+            {t('timesheet.logTime')}
           </Button>
         </form>
       )}
 
       <div className="space-y-1.5 max-h-48 overflow-y-auto">
         {loading ? (
-          <p className="text-xxs text-zinc-400">Đang tải...</p>
+          <p className="text-xxs text-zinc-400">{t('common.loading2')}</p>
         ) : logs.length === 0 ? (
-          <p className="text-xxs text-zinc-400">Chưa có giờ làm nào được ghi nhận.</p>
+          <p className="text-xxs text-zinc-400">{t('timesheet.noTimeLoggedYet')}</p>
         ) : (
           logs.map((log) => (
             <div key={log.id} className="flex items-start justify-between gap-2 text-xxs">
@@ -162,7 +164,7 @@ export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueW
                   type="button"
                   onClick={() => handleDelete(log.id)}
                   className="text-zinc-400 hover:text-rose-500 shrink-0"
-                  aria-label="Xóa bản ghi giờ làm"
+                  aria-label={t('timesheet.deleteTimeEntry')}
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
