@@ -11,6 +11,7 @@ import java.util.UUID;
 
 /** A user's weekly timesheet sent for approval. Once SUBMITTED or APPROVED the week's worklogs are locked. */
 @Entity
+@EntityListeners(com.hdung7903.erp.shared.audit.AuditListener.class)
 @Table(name = "timesheet_submissions")
 @Getter
 @Setter

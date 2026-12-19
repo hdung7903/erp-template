@@ -3,16 +3,17 @@
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { Server, Shield, User } from 'lucide-react';
+import { ScrollText, Server, Shield, User } from 'lucide-react';
 import { SystemSettingsTab } from '@/features/settings/system-settings-tab';
 import { RolesSettingsTab } from '@/features/settings/roles-settings-tab';
+import { AuditLogTab } from '@/features/settings/audit-log-tab';
 import { PersonalSettingsTab } from '@/features/settings/personal-settings-tab';
 
 export default function SettingsPage() {
   const { currentRole } = useAuth();
   const isAdmin = currentRole === 'ADMIN';
 
-  const [activeTab, setActiveTab] = useState<'PERSONAL' | 'SYSTEM' | 'ROLES'>(
+  const [activeTab, setActiveTab] = useState<'PERSONAL' | 'SYSTEM' | 'ROLES' | 'AUDIT'>(
     isAdmin ? 'SYSTEM' : 'PERSONAL'
   );
 
@@ -21,6 +22,7 @@ export default function SettingsPage() {
     const tab = new URLSearchParams(window.location.search).get('tab');
     if (tab === 'roles' && isAdmin) setActiveTab('ROLES');
     else if (tab === 'system' && isAdmin) setActiveTab('SYSTEM');
+    else if (tab === 'audit' && isAdmin) setActiveTab('AUDIT');
     else if (tab === 'personal') setActiveTab('PERSONAL');
   }, [isAdmin]);
 
@@ -62,6 +64,18 @@ export default function SettingsPage() {
             <Shield className="h-4 w-4" /> Vai trò & Phân quyền
           </button>
         )}
+        {isAdmin && (
+          <button
+            onClick={() => setActiveTab('AUDIT')}
+            className={`px-4 py-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 ${
+              activeTab === 'AUDIT'
+                ? 'border-zinc-900 text-zinc-900 dark:border-white dark:text-white font-extrabold'
+                : 'border-transparent text-zinc-400 dark:text-zinc-500 hover:text-zinc-600'
+            }`}
+          >
+            <ScrollText className="h-4 w-4" /> Nhật ký hoạt động
+          </button>
+        )}
         <button
           onClick={() => setActiveTab('PERSONAL')}
           className={`px-4 py-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 ${
@@ -76,6 +90,7 @@ export default function SettingsPage() {
 
       {activeTab === 'SYSTEM' && isAdmin && <SystemSettingsTab />}
       {activeTab === 'ROLES' && isAdmin && <RolesSettingsTab />}
+      {activeTab === 'AUDIT' && isAdmin && <AuditLogTab />}
       {activeTab === 'PERSONAL' && <PersonalSettingsTab />}
     </div>
   );

@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(com.hdung7903.erp.shared.audit.AuditListener.class)
 @Table(name = "contract_milestones")
 @Getter
 @Setter
