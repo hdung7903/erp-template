@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { dictionaries, type MessageKey } from './messages';
+import { setRuntimeLocale } from './runtime';
 
 export const LOCALES = ['vi', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -71,6 +72,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       /* storage unavailable: keep in-memory only */
     }
   }, []);
+
+  // Mirror the active locale for non-React callers (`tr`), synchronously so children render consistently.
+  setRuntimeLocale(locale);
 
   const value = useMemo<I18nContextValue>(
     () => ({ locale, setLocale, t: (key, params) => translate(locale, key, params) }),
