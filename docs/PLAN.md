@@ -11,7 +11,7 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
-| 1 | Nối FE ↔ BE thật | ✅ Xong. Nợ chấp nhận: các trang cũ có state sửa tại chỗ chưa chuyển sang `useQuery`/type sinh tự động (rủi ro hồi quy cao, không ảnh hưởng demo) |
+| 1 | Nối FE ↔ BE thật | ✅ Xong: mọi trang dùng TanStack Query và type sinh từ OpenAPI (#76, #79) |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
 | 3 | Nghiệp vụ công ty phần mềm | ✅ Xong (gồm đa tiền tệ + tỷ giá) |
 | 4 | Realtime nâng cao | ✅ |
@@ -99,14 +99,18 @@ Bộ lọc khớp theo đường dẫn đã giải mã và chuẩn hoá, kèm gu
 - [ ] Trên Coolify đặt `APP_DEMO_ENABLED=true`, `APP_DEMO_LOCKDOWN=true`, `APP_DEMO_RESET_DATA=true`, `APP_JWT_SECRET` cố định (checklist đầy đủ ở `docs/ops/coolify.md`).
 - [ ] Bật backup Postgres theo hướng dẫn trong `docs/ops/coolify.md` (scheduled backup hoặc profile `backup`).
 - [ ] **Đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`** — mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public.
-- [ ] Kiểm tra bản build đầu tiên trên Coolify sau khi backend lên JDK 25.
+- [ ] Kiểm tra bản build đầu tiên trên Coolify sau khi backend lên JDK 25 và sau khi `forward-headers-strategy=none` (cookie Secure, redirect, Swagger UI).
 
-### Nợ kỹ thuật đã chấp nhận
-- Trang cũ chưa dùng `useQuery`/type sinh tự động (Phase 1).
+### Nợ kỹ thuật đã xử lý (đợt cuối)
+- **Trang cũ → TanStack Query + type sinh tự động**: nhóm dự án/board/issue/ticket (#76, `lib/query-keys.ts`) và nhóm nhân sự/billing/timesheet/settings (#79). Board giữ optimistic move, refetch 30s và khi focus. Còn vài chỗ cố ý để nguyên: tìm người theo kỹ năng (tìm khi bấm), tab role (dữ liệu nằm trong auth context), một số request type viết tay do OpenAPI trùng tên DTO. Hai helper `Require` và `Ensure` trong `types/api.ts` làm cùng việc, có thể gộp.
+- **Coverage**: FE 47,9% lines trên phạm vi `lib/hooks/services/store/components/features` (343 test, ngưỡng sàn ép trong CI, #78); BE 62,9% lines, sàn JaCoCo 62% (#77).
+- **Rate limit / IP client**: `ClientIpResolver` là nơi duy nhất tin `X-Forwarded-For`, cấu hình `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS` (mặc định 1 = sau Traefik; 0 = bỏ qua header). `server.forward-headers-strategy` đổi từ `native` sang `none` (#77): Spring không còn đọc `X-Forwarded-Proto/Host`; cờ cookie Secure đi theo `APP_AUTH_COOKIE_SECURE`, nên cần xem lại nếu có redirect/URL tuyệt đối trên bản deploy (Swagger UI có thể hiện host nội bộ).
+- **Giám sát**: profile compose `monitoring` (Prometheus + Grafana, dashboard dựng sẵn, `ops/monitoring/`, `docs/ops/monitoring.md`, #80). Mặc định tắt. Khi bật cổng quản trị riêng (`MANAGEMENT_SERVER_PORT`) thì `/actuator/health` rời cổng chính, health check của Coolify phải trỏ sang cổng đó hoặc để monitoring tắt.
+
+### Nợ kỹ thuật còn lại (chấp nhận)
 - Spring Modulith không dùng (ADR-0010).
-- Chưa có Grafana (Prometheus bật được bằng biến môi trường, chỉ ADMIN đọc).
-- FE coverage ≈ 0,4% (chưa đặt ngưỡng); BE ≥ 45% line coverage được CI ép.
-- Rate limit dựa trên phần tử cuối của `X-Forwarded-For`: đúng sau Traefik.
+- Chưa có badge coverage trên README (cần dịch vụ ngoài).
+- Dialog và tab trong `features/` cùng các component layout chưa có unit test (nằm ngoài 48% FE coverage).
 
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
 
