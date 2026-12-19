@@ -62,7 +62,7 @@
 
 ### Phase 3 — đặc thù công ty phần mềm
 - [x] **Resource planning**: phân bổ % nhân sự theo dự án, heatmap utilization theo tuần, tự trừ ngày nghỉ phép đã duyệt (trang `/resources`). Tìm người theo kỹ năng + năng lực còn trống (`/resources/people`).
-- [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Còn: xuất hoá đơn PDF, nhiều tiền tệ.
+- [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Hoá đơn PDF theo milestone (`GET /billing/milestones/{id}/invoice.pdf`, font DejaVu nhúng để có tiếng Việt) đã xong. Còn: nhiều tiền tệ — cần bảng tỷ giá vì chi phí nhân công tính bằng VND, nếu không lợi nhuận gộp sẽ cộng lẫn đơn vị.
 - [x] Duyệt timesheet theo tuần: nộp (SUBMITTED) → PM duyệt/từ chối kèm lý do; tuần đã nộp hoặc duyệt bị khoá, bị từ chối thì sửa và nộp lại; không tự duyệt của chính mình.
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
 - [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
@@ -103,7 +103,7 @@
 ### Tính năng nghiệp vụ đáng thêm
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
 - [ ] Comment + @mention trong issue, đính kèm file.
-- [ ] Xuất hoá đơn PDF, xuất Excel timesheet.
+- [~] Hoá đơn PDF đã xong; còn xuất Excel timesheet.
 - [ ] Postgres full-text search cho issue.
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
 - [ ] Responsive mobile cho board/dashboard (dark mode đã có).

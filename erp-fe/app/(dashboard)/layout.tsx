@@ -23,9 +23,14 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading, requirePasswordChange, hasPermission } = useAuth();
+  const { user, loading, requirePasswordChange, hasPermission, permissionsReady, myPermissionsStatus, loadMyPermissions } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+
+  // Load the server-side permission set once per session (non-admins cannot read the role matrix)
+  useEffect(() => {
+    if (user && myPermissionsStatus === 'idle') void loadMyPermissions();
+  }, [user, myPermissionsStatus, loadMyPermissions]);
 
   // 1. Authentication guard
   useEffect(() => {
@@ -44,7 +49,7 @@ export default function DashboardLayout({
     }
   }, [pathname, user, loading, requirePasswordChange, hasPermission, router]);
 
-  if (loading) {
+  if (loading || (user && !permissionsReady)) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-zinc-50 dark:bg-black">
         <div className="flex flex-col items-center gap-4">

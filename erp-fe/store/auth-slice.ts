@@ -31,6 +31,9 @@ export interface AuthState {
   roles: Role[];
   permissionsList: Permission[];
   permissions: Record<string, string[]>;
+  /** Permission codes of the signed-in user as reported by the server (source of truth for gating). */
+  myPermissions: string[] | null;
+  myPermissionsStatus: 'idle' | 'loading' | 'done' | 'failed';
   accessToken: string | null;
   requirePasswordChange: boolean;
   error: string | null;
@@ -114,10 +117,24 @@ const initialState: AuthState = {
   roles: initialRoles,
   permissionsList: initialPermissions,
   permissions: initialPermissionsMap,
+  myPermissions: null,
+  myPermissionsStatus: 'idle',
   accessToken: null,
   requirePasswordChange: false,
   error: null,
 };
+
+// Async thunk: the signed-in user's real permission codes (non-admins cannot read the role matrix)
+export const fetchMyPermissionsThunk = createAsyncThunk(
+  'auth/fetchMyPermissions',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await apiFetch<string[]>('/api/v1/auth/me/permissions', { method: 'GET', showErrorToast: false });
+    } catch (error) {
+      return rejectWithValue(error instanceof ApiError ? error.message : 'Không thể tải quyền của người dùng.');
+    }
+  }
+);
 
 // Async thunk: Fetch Roles from API
 export const fetchRolesThunk = createAsyncThunk(
@@ -271,6 +288,8 @@ const authSlice = createSlice({
     },
 
     logout: (state) => {
+      state.myPermissions = null;
+      state.myPermissionsStatus = 'idle';
       state.user = null;
       state.currentRole = null;
       state.accessToken = null;
@@ -504,6 +523,8 @@ const authSlice = createSlice({
         const response = action.payload;
         state.accessToken = response.accessToken;
         state.currentRole = response.role;
+        state.myPermissions = null;
+        state.myPermissionsStatus = 'idle';
         state.requirePasswordChange = response.requirePasswordChange;
         
         // Build user from login response
@@ -539,6 +560,16 @@ const authSlice = createSlice({
       .addCase(loginThunk.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+      })
+      .addCase(fetchMyPermissionsThunk.pending, (state) => {
+        state.myPermissionsStatus = 'loading';
+      })
+      .addCase(fetchMyPermissionsThunk.fulfilled, (state, action) => {
+        state.myPermissions = action.payload;
+        state.myPermissionsStatus = 'done';
+      })
+      .addCase(fetchMyPermissionsThunk.rejected, (state) => {
+        state.myPermissionsStatus = 'failed';
       })
       // fetchRolesThunk
       .addCase(fetchRolesThunk.fulfilled, (state, action) => {
