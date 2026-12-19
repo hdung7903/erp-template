@@ -6,10 +6,16 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** Revenue vs labour cost for one project (VND). */
+/** Revenue vs labour cost for one project, converted to VND. */
 @Data
 @Builder
 public class ProfitabilityDto {
+    /** Reporting currency of every monetary field (always VND). */
+    private String currency;
+    /** True when a contract currency had no exchange rate; revenue/margin fields are then null. */
+    private boolean rateMissing;
+    /** Human-readable explanation of which currency/date lacks a rate, null when complete. */
+    private String rateWarning;
     private UUID projectId;
     private String projectKey;
     private String projectName;
