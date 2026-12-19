@@ -47,6 +47,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(body);
     }
 
+    // ─── Demo lockdown (app.demo.lockdown) ─────────────────────────────────────
+    @ExceptionHandler(com.hdung7903.erp.shared.demo.DemoLockdown.LockedException.class)
+    public ResponseEntity<ApiErrorResponse> handleDemoLockdown(com.hdung7903.erp.shared.demo.DemoLockdown.LockedException ex) {
+        ApiErrorResponse body = ApiErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.FORBIDDEN.value())
+                .error("Forbidden")
+                .message(ex.getMessage())
+                .build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
     // ─── Business logic errors (e.g. duplicate email) ─────────────────────────
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {

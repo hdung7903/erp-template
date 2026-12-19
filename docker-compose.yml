@@ -51,6 +51,7 @@ services:
       APP_LOGIN_URL: ${APP_LOGIN_URL:-http://localhost:3000}
       APP_DEMO_ENABLED: ${APP_DEMO_ENABLED:-false}
       APP_DEMO_RESET_DATA: ${APP_DEMO_RESET_DATA:-false}
+      APP_DEMO_LOCKDOWN: ${APP_DEMO_LOCKDOWN:-true}
       APP_COMMIT: ${SOURCE_COMMIT:-unknown}
       # Structured JSON logs (ecs | logstash); set empty for plain text
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOGGING_STRUCTURED_FORMAT_CONSOLE-ecs}

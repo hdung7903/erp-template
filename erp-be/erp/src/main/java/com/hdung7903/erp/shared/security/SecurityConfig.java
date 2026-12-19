@@ -30,6 +30,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthRateLimitFilter authRateLimitFilter;
+    private final com.hdung7903.erp.shared.demo.DemoLockdownFilter demoLockdownFilter;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -94,6 +95,7 @@ public class SecurityConfig {
                     .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()
             );
+        http.addFilterBefore(demoLockdownFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

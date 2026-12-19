@@ -44,8 +44,15 @@ public class TicketService {
     private final EmployeeService employeeService;
     private final com.hdung7903.erp.modules.notification.service.NotificationService notificationService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     @Transactional
     public TicketDto createTicket(CreateTicketRequest request, User creator) {
+        if (demoLockdown && "ACCOUNT_REQUEST".equals(request.getCategory())) {
+            // Account tickets auto-provision (CREATE) or lock (LOCK) real accounts on approval
+            throw new com.hdung7903.erp.shared.demo.DemoLockdown.LockedException();
+        }
         if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
             throw new IllegalArgumentException("Tiêu đề yêu cầu không được để trống.");
         }

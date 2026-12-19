@@ -38,6 +38,9 @@ public class MailService {
      * Builds a mail sender from the runtime `smtp_*` system settings when configured;
      * otherwise falls back to the Spring-configured default sender (application.properties).
      */
+    @Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     private JavaMailSender resolveMailSender() {
         String host = systemConfigService.getConfigValue("smtp_host");
         if (host == null || host.isBlank()) {
@@ -78,6 +81,9 @@ public class MailService {
 
     @Async
     public void sendOtpEmail(String to, String userName, String otp, int validMinutes) {
+        if (demoLockdown) {
+            return;
+        }
         try {
             Context context = new Context();
             context.setVariable("userName", userName);
@@ -118,6 +124,9 @@ public class MailService {
     @Async
     public void sendWelcomeEmail(String to, String fullName, String department,
                                   String roleLevel, String joinDate, String temporaryPassword) {
+        if (demoLockdown) {
+            return;
+        }
         try {
             Context context = new Context();
             context.setVariable("fullName", fullName);

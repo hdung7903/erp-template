@@ -118,6 +118,8 @@ cd erp-fe && npm install && npm run dev
 
 Đặt `APP_DEMO_ENABLED=true` để tự nạp dữ liệu demo (2 dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release); seeder idempotent. Webhook GitHub cần `GITHUB_WEBHOOK_SECRET`. Biến môi trường được liệt kê trong [`.env.example`](.env.example). Không commit `.env` hay bất kỳ secret nào.
 
+**Chế độ khóa demo (`APP_DEMO_LOCKDOWN`)**: khi `true` (mặc định trong `docker-compose.yml`, mặc định `false` trong code), chỉ các tài khoản demo được seed mới đăng nhập được; mọi đường tạo tài khoản/khôi phục mật khẩu/đổi mật khẩu, onboarding nhân sự, ticket ACCOUNT_REQUEST, gửi email và WebSocket (`/api/v1/ws/**`) đều bị chặn (403). Cờ `app.demoLockdown` hiển thị ở `/api/v1/actuator/info`. Xem [ADR-0009](docs/adr/0009-demo-lockdown.md). Đặt `APP_DEMO_LOCKDOWN=false` cho môi trường thật.
+
 ## Testing
 
 ```bash

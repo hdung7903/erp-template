@@ -36,8 +36,16 @@ public class AuthService {
     private final MailService mailService;
     private final SystemConfigService systemConfigService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.demo.lockdown:false}")
+    private boolean demoLockdown;
+
     @Transactional
-    public LoginResponse authenticateUser(LoginRequest loginRequest) {        User user = userRepository.findByEmail(loginRequest.getEmail())
+    public LoginResponse authenticateUser(LoginRequest loginRequest) {
+        if (demoLockdown && !com.hdung7903.erp.shared.demo.DemoLockdown.isDemoAccount(loginRequest.getEmail())) {
+            // Same generic error as a wrong password so lockdown does not reveal which accounts exist
+            throw new org.springframework.security.authentication.BadCredentialsException("Tài khoản hoặc mật khẩu không chính xác");
+        }
+        User user = userRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Tài khoản hoặc mật khẩu không chính xác"));
 
         if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
