@@ -2,6 +2,9 @@ package com.hdung7903.erp.modules.integration.controller;
 
 import com.hdung7903.erp.modules.integration.dto.IssueLinkDto;
 import com.hdung7903.erp.modules.integration.service.GitHubWebhookService;
+import com.hdung7903.erp.modules.project.service.ProjectAccessService;
+import com.hdung7903.erp.shared.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,7 @@ import java.util.UUID;
 public class GitHubWebhookController {
 
     private final GitHubWebhookService webhookService;
+    private final ProjectAccessService access;
 
     /** Public endpoint: authenticity is established by the HMAC signature, not by a JWT. */
     @PostMapping("/integrations/github/webhook")
@@ -37,7 +41,9 @@ public class GitHubWebhookController {
     }
 
     @GetMapping("/issues/{issueId}/links")
-    public List<IssueLinkDto> links(@PathVariable UUID issueId) {
+    public List<IssueLinkDto> links(@PathVariable UUID issueId,
+                                 @AuthenticationPrincipal CustomUserDetails principal) {
+        access.assertCanAccess(webhookService.projectIdOfIssue(issueId), principal);
         return webhookService.linksFor(issueId);
     }
 }
