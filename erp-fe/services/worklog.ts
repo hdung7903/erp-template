@@ -1,6 +1,6 @@
 'use client';
 
-import { apiFetch } from '@/lib/api-client';
+import { apiDownload, apiFetch } from '@/lib/api-client';
 
 export interface WorkLogDto {
   id: string;
@@ -57,6 +57,12 @@ export const worklogService = {
 
   getMyTimesheet: (from: string, to: string) =>
     apiFetch<TimesheetDto>('/api/v1/timesheets/me', { method: 'GET', params: { from, to } }),
+
+  exportMyTimesheet: (from: string, to: string) =>
+    apiDownload(`/api/v1/timesheets/me/export.xlsx?from=${from}&to=${to}`, `timesheet-${from}_${to}.xlsx`),
+
+  exportProjectTimesheet: (projectId: string, from: string, to: string) =>
+    apiDownload(`/api/v1/projects/${projectId}/timesheet/export.xlsx?from=${from}&to=${to}`, `timesheet-project-${from}_${to}.xlsx`),
 
   getProjectTimesheet: (projectId: string, from: string, to: string) =>
     apiFetch<TimesheetDto>(`/api/v1/projects/${projectId}/timesheet`, {

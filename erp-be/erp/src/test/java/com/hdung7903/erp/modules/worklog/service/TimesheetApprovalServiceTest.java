@@ -2,6 +2,7 @@ package com.hdung7903.erp.modules.worklog.service;
 
 import com.hdung7903.erp.modules.notification.service.NotificationService;
 import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.modules.user.repository.UserRepository;
 import com.hdung7903.erp.modules.worklog.dto.TimesheetSubmissionDto;
 import com.hdung7903.erp.modules.worklog.entity.TimesheetSubmission;
 import com.hdung7903.erp.modules.worklog.entity.WorkLog;
@@ -35,6 +36,7 @@ class TimesheetApprovalServiceTest {
     @Mock TimesheetSubmissionRepository submissionRepository;
     @Mock WorkLogRepository workLogRepository;
     @Mock NotificationService notificationService;
+    @Mock UserRepository userRepository;
     @InjectMocks TimesheetApprovalService service;
 
     User dev;
@@ -61,10 +63,18 @@ class TimesheetApprovalServiceTest {
     void submitStoresTotalAndAcceptsAnyDayOfWeek() {
         hours(32);
         when(submissionRepository.findByUserIdAndWeekStart(dev.getId(), MONDAY)).thenReturn(Optional.empty());
-        when(submissionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(submissionRepository.save(any())).thenAnswer(i -> {
+            TimesheetSubmission saved = i.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        when(userRepository.findByRole_NameIn(any())).thenReturn(List.of(pm, dev));
 
         TimesheetSubmissionDto dto = service.submit(dev, TODAY, TODAY);
 
+        // approvers hear about it; the submitter does not notify themselves
+        verify(notificationService).createNotification(eq(pm), eq("Timesheet chờ duyệt"), anyString(), eq("TIMESHEET"), any());
+        verify(notificationService, never()).createNotification(eq(dev), eq("Timesheet chờ duyệt"), anyString(), anyString(), any());
         assertEquals("SUBMITTED", dto.getStatus());
         assertEquals(0, BigDecimal.valueOf(32).compareTo(dto.getTotalHours()));
         assertEquals(MONDAY, dto.getWeekStart());

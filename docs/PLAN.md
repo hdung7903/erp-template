@@ -11,7 +11,7 @@
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
 | 1 | Nối FE ↔ BE thật | 🟡 Xong; còn tách page lớn, migrate trang cũ sang `useQuery`/type sinh tự động |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
-| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn đa tiền tệ (cần tỷ giá), xuất Excel |
+| 3 | Nghiệp vụ công ty phần mềm | 🟡 Xong; còn đa tiền tệ (cần tỷ giá) |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
 | 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy + demo seeder; còn ảnh/GIF, SMTP |
@@ -81,32 +81,32 @@
 ## 3b. Đề xuất cải thiện (Phase 7)
 
 ### Ấn tượng cho người xem demo (ưu tiên cao)
-- [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
+- [~] README dạng landing: hero, link demo, bảng tài khoản đăng nhập nhanh, sơ đồ kiến trúc (Mermaid), badge CI, mục ảnh chụp — đã xong. Còn: GIF 30s và ảnh thật (chưa chụp, xem `docs/screenshots/README.md`), badge coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
-- [ ] Trang `/status` hoặc footer hiển thị version/commit SHA đang chạy.
-- [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
+- [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
+- [x] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
-- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo board, log giờ, duyệt timesheet.
-- [~] Báo cáo coverage JaCoCo (BE ≈ 47%) + Vitest (FE ≈ 0,4%) đã chạy trong CI; chưa đặt ngưỡng tối thiểu vì FE quá thấp.
+- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog. Còn: kéo thả board (hiện test chuyển cột bằng nút). Đã có: board, log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
+- [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
 - [ ] Testcontainers cho integration test chạy được ở máy local.
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (chưa chạy thử trên GitHub Actions).
 
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
 - [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
-- [ ] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
+- [x] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
 - [ ] Backup Postgres tự động trên Coolify.
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
 ### Tính năng nghiệp vụ đáng thêm
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
 - [ ] Comment + @mention trong issue, đính kèm file.
-- [~] Hoá đơn PDF đã xong; còn xuất Excel timesheet.
-- [ ] Postgres full-text search cho issue.
+- [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
+- [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
-- [ ] Responsive mobile cho board/dashboard (dark mode đã có).
+- [x] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.

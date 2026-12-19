@@ -20,7 +20,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {/* Brand new premium shadcn sidebar-07 collapsible sidebar */}
       <AppSidebar />
       
-      <SidebarInset className="flex flex-col h-screen overflow-hidden bg-zinc-50/40 dark:bg-zinc-950/20">
+      <SidebarInset className="flex flex-col h-screen min-w-0 overflow-hidden bg-zinc-50/40 dark:bg-zinc-950/20">
         {/* Custom header containing Breadcrumbs, Notifications popover, and Role Mode indicator */}
         <AppHeader />
         <DemoBanner />
@@ -31,7 +31,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             {children}
           </main>
         ) : (
-          <main className="flex-1 overflow-y-auto p-8">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-8">
             <div className="mx-auto max-w-7xl space-y-8 animate-fade-in duration-300">
               {children}
             </div>

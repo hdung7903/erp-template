@@ -58,5 +58,27 @@ class DemoActivityJobTest {
         assertEquals(1, moved);
         assertEquals("IN_PROGRESS", issueRepository.findById(issue.getId()).orElseThrow().getStatus());
         assertEquals(true, workLogRepository.count() > logsBefore);
+        var history = em.createNativeQuery("SELECT count(*) FROM issue_status_history WHERE issue_id = :id")
+                .setParameter("id", issue.getId()).getSingleResult();
+        assertEquals(true, ((Number) history).longValue() >= 1);
+    }
+
+    @Test
+    void backfillIsIdempotentAndBounded() {
+        var dev = userRepository.findByEmail("dev@hdung7903.id.vn").orElseThrow();
+        LocalDate today = LocalDate.now();
+        Project p = projectRepository.save(Project.builder().name("Backfill test").projectKey("BF" + (System.nanoTime() % 100000))
+                .status("ACTIVE").methodology("SCRUM").startDate(today.minusWeeks(1)).endDate(today.plusWeeks(1)).build());
+        memberRepository.save(ProjectMember.builder().project(p).user(dev).projectRole("DEVELOPER").build());
+        Issue issue = issueRepository.save(Issue.builder().project(p).issueKey(p.getProjectKey() + "-1")
+                .title("t").issueType("TASK").status("TODO").reporter(dev).assignee(dev).build());
+        em.flush();
+
+        int first = job.backfillRecentDays(java.util.List.of(issue), new Random(2));
+        em.flush();
+        int second = job.backfillRecentDays(java.util.List.of(issue), new Random(3));
+
+        assertEquals(true, first <= 3);
+        assertEquals(0, second);
     }
 }

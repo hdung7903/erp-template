@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { addDays, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Clock, Coins, Loader2, Timer, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Coins, Download, Loader2, Timer, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -239,9 +239,18 @@ function MyTimesheet() {
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>
-          Tuần này
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => worklogService.exportMyTimesheet(format(weekStart, ISO), format(weekEnd, ISO)).catch(() => undefined)}
+          >
+            <Download className="h-4 w-4" /> Xuất Excel
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>
+            Tuần này
+          </Button>
+        </div>
       </div>
 
       <SubmissionBar
@@ -387,6 +396,14 @@ function ProjectTimesheet() {
           </Button>
         </div>
         {loading && <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!projectId}
+          onClick={() => worklogService.exportProjectTimesheet(projectId, format(month, ISO), format(endOfMonth(month), ISO)).catch(() => undefined)}
+        >
+          <Download className="h-4 w-4" /> Xuất Excel
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

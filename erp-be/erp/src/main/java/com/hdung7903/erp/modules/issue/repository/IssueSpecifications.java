@@ -10,13 +10,31 @@ public final class IssueSpecifications {
 
     private IssueSpecifications() {}
 
+    /**
+     * Free-text filter. Words are matched as prefixes through the Postgres full-text index
+     * (issue_fts_match, 'simple' config); input without any word character (e.g. "%") falls back
+     * to a literal substring match.
+     */
     public static Specification<Issue> text(String q) {
         if (q == null || q.isBlank()) return null;
-        String like = "%" + escape(q.trim().toLowerCase()) + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("issueKey")), like, '\\'),
-                cb.like(cb.lower(root.get("title")), like, '\\'),
-                cb.like(cb.lower(cb.coalesce(root.<String>get("description"), "")), like, '\\'));
+        String tsQuery = toTsQuery(q);
+        if (tsQuery == null) {
+            String like = "%" + escape(q.trim().toLowerCase()) + "%";
+            return (root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("issueKey")), like, '\\'),
+                    cb.like(cb.lower(root.get("title")), like, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.<String>get("description"), "")), like, '\\'));
+        }
+        return (root, query, cb) -> cb.isTrue(cb.function("issue_fts_match", Boolean.class,
+                root.get("issueKey"), root.get("title"), root.get("description"), cb.literal(tsQuery)));
+    }
+
+    /** Builds an AND-ed prefix tsquery from letter/digit runs only (safe against tsquery syntax); null if none. */
+    static String toTsQuery(String q) {
+        java.util.List<String> terms = new java.util.ArrayList<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\p{L}\\p{N}]+").matcher(q);
+        while (m.find()) terms.add(m.group().toLowerCase() + ":*");
+        return terms.isEmpty() ? null : String.join(" & ", terms);
     }
 
     public static Specification<Issue> project(UUID projectId) {

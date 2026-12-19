@@ -114,7 +114,11 @@ export const AppHeader: React.FC = () => {
       case 'ISSUE':
         return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
       case 'TICKET':
+      case 'MILESTONE_DUE':
+      case 'CONTRACT_EXPIRY':
         return <Bell className="h-4 w-4 text-amber-500" />;
+      case 'TIMESHEET':
+        return <CheckCircle2 className="h-4 w-4 text-indigo-500" />;
       case 'CHAT':
       default:
         return <MessageSquareDiff className="h-4 w-4 text-purple-500" />;
@@ -169,6 +173,7 @@ export const AppHeader: React.FC = () => {
       else if (seg === 'reports') label = 'Báo cáo luồng';
       else if (seg === 'issues') label = 'Tìm kiếm issue';
       else if (seg === 'audit-logs') label = 'Nhật ký thay đổi';
+      else if (seg === 'notifications') label = 'Thông báo';
       else if (seg === 'resources') label = 'Kế hoạch nguồn lực';
       else if (seg === 'billing') label = 'Khách hàng & Doanh thu';
       else if (seg === 'timesheet') label = 'Timesheet & Chi phí';
@@ -220,12 +225,12 @@ export const AppHeader: React.FC = () => {
   };
 
   return (
-    <header className="flex h-16 w-full items-center justify-between border-b border-zinc-200 bg-white px-8 dark:border-zinc-800 dark:bg-zinc-950">
+    <header className="flex h-16 w-full items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4 md:px-8 dark:border-zinc-800 dark:bg-zinc-950">
       {/* Left side: Breadcrumbs */}
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="-ml-1 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50" />
         <Separator orientation="vertical" className="mr-2 h-4 bg-zinc-200 dark:bg-zinc-800" />
-        <Breadcrumb>
+        <Breadcrumb className="min-w-0 overflow-hidden">
           <BreadcrumbList>
             {getBreadcrumbs().map((crumb, idx) => {
               const isLast = idx === getBreadcrumbs().length - 1;
@@ -253,7 +258,7 @@ export const AppHeader: React.FC = () => {
       </div>
 
       {/* Right side: Search, Role Status, Notifications, Profile */}
-      <div className="flex items-center gap-6">
+      <div className="flex shrink-0 items-center gap-3 md:gap-6">
         {/* Search */}
         <div className="relative w-64 hidden md:block">
           <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
