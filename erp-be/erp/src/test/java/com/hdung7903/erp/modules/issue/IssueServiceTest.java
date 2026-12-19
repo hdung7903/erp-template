@@ -255,4 +255,35 @@ public class IssueServiceTest {
         assertThrows(IllegalArgumentException.class, () -> issueService.updateIssueStatus(
                 issue.getId(), UpdateIssueStatusRequest.builder().status("NONSENSE").build(), user));
     }
+
+    @Autowired
+    private com.hdung7903.erp.modules.project.repository.SprintRepository sprintRepository;
+
+    @Test
+    public void createIssueRejectsSprintFromAnotherProject() {
+        User user = anyUser();
+        ProjectDto a = newProject(user, "SPA");
+        ProjectDto b = newProject(user, "SPB");
+        IssueDto inA = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(a.getId()).title("A").issueType("TASK").build(), user);
+        java.util.UUID sprintOfA = inA.getSprintId();
+        assertNotNull(sprintOfA);
+
+        assertThrows(IllegalArgumentException.class, () -> issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(b.getId()).sprintId(sprintOfA).title("B").issueType("TASK").build(), user));
+    }
+
+    @Test
+    public void createIssueRejectsCompletedSprint() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "SPC");
+        IssueDto first = issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(p.getId()).title("One").issueType("TASK").build(), user);
+        var sprint = sprintRepository.findById(first.getSprintId()).orElseThrow();
+        sprint.setStatus("COMPLETED");
+        sprintRepository.saveAndFlush(sprint);
+
+        assertThrows(IllegalStateException.class, () -> issueService.createIssue(CreateIssueRequest.builder()
+                .projectId(p.getId()).sprintId(sprint.getId()).title("Two").issueType("TASK").build(), user));
+    }
 }

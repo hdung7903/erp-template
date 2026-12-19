@@ -25,7 +25,7 @@ const formatHours = (h: number) => `${Number(h).toLocaleString('vi-VN', { maximu
 export function IssueWorklogPanel({ issueId, estimatedHours, onChanged }: IssueWorklogPanelProps) {
   const { user, hasPermission } = useAuth();
   const canLog = hasPermission('WORKLOG_LOG');
-  const canManageAll = hasPermission('TIMESHEET_VIEW_ALL');
+  const canManageAll = hasPermission('WORKLOG_MANAGE_ALL');
 
   const [submitting, setSubmitting] = useState(false);
   const [hours, setHours] = useState('1');

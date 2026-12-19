@@ -137,6 +137,13 @@ class WorkLogServiceTest {
     }
 
     @Test
+    void projectIdOfWorkLog_resolvesThroughIssue() {
+        WorkLog log = WorkLog.builder().id(UUID.randomUUID()).user(dev).issue(issue).workDate(LocalDate.now()).hours(BigDecimal.ONE).build();
+        when(workLogRepository.findById(log.getId())).thenReturn(Optional.of(log));
+        assertThat(service.projectIdOfWorkLog(log.getId())).isEqualTo(project.getId());
+    }
+
+    @Test
     void projectTimesheet_aggregatesHoursAndCost() {
         LocalDate from = LocalDate.of(2026, 12, 14);
         LocalDate to = LocalDate.of(2026, 12, 18);

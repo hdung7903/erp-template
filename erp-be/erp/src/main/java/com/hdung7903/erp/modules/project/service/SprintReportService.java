@@ -58,6 +58,13 @@ public class SprintReportService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
+    public UUID projectIdOfSprint(UUID sprintId) {
+        return sprintRepository.findById(sprintId)
+                .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."))
+                .getProject().getId();
+    }
+
     /**
      * Burndown chart for a sprint.
      * Ideal line decreases linearly from total points (start) to 0 (end).
