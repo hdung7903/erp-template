@@ -84,7 +84,7 @@
 - [~] README dạng landing: hero, link demo, bảng tài khoản đăng nhập nhanh, sơ đồ kiến trúc (Mermaid), badge CI, mục ảnh chụp — đã xong. Còn: GIF 30s và ảnh thật (chưa chụp, xem `docs/screenshots/README.md`), badge coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
 - [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
-- [ ] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
+- [x] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
