@@ -118,6 +118,15 @@ cd erp-fe && npm install && npm run dev
 
 Đặt `APP_DEMO_ENABLED=true` để tự nạp dữ liệu demo (2 dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release); seeder idempotent. Webhook GitHub cần `GITHUB_WEBHOOK_SECRET`. Biến môi trường được liệt kê trong [`.env.example`](.env.example). Không commit `.env` hay bất kỳ secret nào.
 
+## Vận hành: sao lưu PostgreSQL
+
+```bash
+docker compose --profile backup up -d db-backup   # pg_dump mỗi ngày, giữ 7 bản mới nhất (volume db_backups)
+./ops/backup/test-backup.sh                       # kiểm thử dump + retention + restore trên container tạm
+```
+
+Hướng dẫn restore và cấu hình tương đương trên Coolify: [docs/ops/coolify.md](docs/ops/coolify.md).
+
 ## Testing
 
 ```bash
