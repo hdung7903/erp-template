@@ -21,6 +21,7 @@ public class IssueController {
     private final IssueService issueService;
     private final com.hdung7903.erp.shared.websocket.RealtimeBroadcaster realtime;
     private final com.hdung7903.erp.modules.project.service.ProjectAccessService access;
+    private final com.hdung7903.erp.modules.issue.service.IssueAttachmentService attachments;
 
     @PostMapping
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ISSUE_CREATE')")
@@ -147,5 +148,46 @@ public class IssueController {
         String content = body.get("content");
         IssueCommentDto comment = issueService.addComment(id, content, userDetails.getUser());
         return ResponseEntity.ok(comment);
+    }
+
+    @GetMapping("/{id}/attachments")
+    public ResponseEntity<List<IssueAttachmentDto>> listAttachments(@PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        access.assertCanAccess(issueService.projectIdOf(id), userDetails);
+        return ResponseEntity.ok(attachments.list(id));
+    }
+
+    @PostMapping(path = "/{id}/attachments", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<IssueAttachmentDto> uploadAttachment(@PathVariable UUID id,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        UUID projectId = issueService.projectIdOf(id);
+        access.assertCanAccess(projectId, userDetails);
+        IssueAttachmentDto dto = attachments.upload(id, file, userDetails.getUser());
+        realtime.issueChanged(projectId, id, "UPDATED");
+        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+    }
+
+    @GetMapping("/attachments/{attachmentId}")
+    public ResponseEntity<org.springframework.core.io.Resource> downloadAttachment(@PathVariable UUID attachmentId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        access.assertCanAccess(attachments.projectIdOf(attachmentId), userDetails);
+        IssueAttachmentDto meta = attachments.get(attachmentId);
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+                .header("X-Content-Type-Options", "nosniff")
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment()
+                                .filename(meta.getFileName(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .body(attachments.load(attachmentId));
+    }
+
+    @DeleteMapping("/attachments/{attachmentId}")
+    public ResponseEntity<Void> deleteAttachment(@PathVariable UUID attachmentId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        access.assertCanAccess(attachments.projectIdOf(attachmentId), userDetails);
+        boolean canEditProject = access.hasGlobalAccess(userDetails);
+        attachments.delete(attachmentId, userDetails.getUser(), canEditProject);
+        return ResponseEntity.noContent().build();
     }
 }

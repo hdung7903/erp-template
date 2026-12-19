@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/issues/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAttachments"];
+        put?: never;
+        post: operations["uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/github/webhook": {
         parameters: {
             query?: never;
@@ -1316,6 +1332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/issues/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadAttachment"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hrm/timekeeping/history": {
         parameters: {
             query?: never;
@@ -1873,6 +1905,7 @@ export interface components {
             content?: string;
             /** Format: date-time */
             createdAt?: string;
+            mentions?: components["schemas"]["IssueMentionDto"][];
         };
         IssueDto: {
             /** Format: uuid */
@@ -1914,6 +1947,12 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             comments?: components["schemas"]["IssueCommentDto"][];
+        };
+        IssueMentionDto: {
+            /** Format: uuid */
+            userId?: string;
+            handle?: string;
+            fullName?: string;
         };
         UpdateIssueStatusRequest: {
             status?: string;
@@ -2222,6 +2261,21 @@ export interface components {
             issueKey?: string;
             title?: string;
             status?: string;
+        };
+        IssueAttachmentDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            issueId?: string;
+            fileName?: string;
+            contentType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: uuid */
+            uploaderId?: string;
+            uploaderName?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         PunchTimeRequest: {
             gpsCoordinates?: string;
@@ -3925,6 +3979,57 @@ export interface operations {
             };
         };
     };
+    listAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IssueAttachmentDto"][];
+                };
+            };
+        };
+    };
+    uploadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IssueAttachmentDto"];
+                };
+            };
+        };
+    };
     webhook: {
         parameters: {
             query?: never;
@@ -5276,6 +5381,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["IssueDto"][];
                 };
+            };
+        };
+    };
+    downloadAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    deleteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
