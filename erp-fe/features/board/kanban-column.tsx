@@ -32,6 +32,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
 
   return (
     <div 
+      data-testid={`kanban-column-${colStatus}`}
       className={`flex flex-col h-[650px] w-[85vw] max-w-sm shrink-0 snap-center md:w-full md:max-w-none md:shrink rounded-2xl bg-zinc-100/50 p-4 dark:bg-zinc-900/30 dark:border dark:border-zinc-800/40 transition-all duration-200 ${
         dragOverColumn === colStatus 
           ? 'border-2 border-dashed border-sky-500/80 bg-sky-50/10 dark:bg-sky-950/10 scale-[1.01]' 
@@ -72,6 +73,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
             }`}
             onClick={() => onOpen(issue.id)}
             draggable={true}
+            data-testid="kanban-card"
             onDragStart={(e) => {
               onDragChange(issue.id);
               e.dataTransfer.setData('text/plain', issue.id);
