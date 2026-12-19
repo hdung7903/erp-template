@@ -1,3 +1,5 @@
+import { lazyLabels } from '@/lib/i18n/runtime';
+
 /** Where a notification should take the user, by its type. */
 export function notificationHref(type: string | undefined): string | null {
   switch (type?.toUpperCase()) {
@@ -19,13 +21,15 @@ export function notificationHref(type: string | undefined): string | null {
   }
 }
 
-export const NOTIFICATION_TYPE_LABEL: Record<string, string> = {
-  ISSUE: 'Công việc',
-  KANBAN: 'Công việc',
-  TIMESHEET: 'Timesheet',
-  MILESTONE_DUE: 'Thanh toán',
-  CONTRACT_EXPIRY: 'Hợp đồng',
-  LEAVE: 'Nghỉ phép',
-  TICKET: 'Yêu cầu hỗ trợ',
-  CHAT: 'Trò chuyện',
-};
+export const NOTIFICATION_TYPE_LABEL: Record<string, string> = lazyLabels(
+  {
+    ISSUE: 'label.notification.work',
+    KANBAN: 'label.notification.work',
+    MILESTONE_DUE: 'label.notification.payment',
+    CONTRACT_EXPIRY: 'label.notification.contract',
+    LEAVE: 'label.notification.leave',
+    TICKET: 'label.notification.ticket',
+    CHAT: 'label.notification.chat',
+  },
+  { TIMESHEET: 'Timesheet' },
+);

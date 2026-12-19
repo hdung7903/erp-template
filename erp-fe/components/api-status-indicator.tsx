@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { useI18n } from '@/lib/i18n';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export function ApiStatusIndicator() {
+  const { t } = useI18n();
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
@@ -28,16 +30,16 @@ export function ApiStatusIndicator() {
       const newStatus = response?.ok || false;
       
       if (isOnline === false && newStatus === true) {
-        toast.success('Kết nối API', {
-          description: 'Đã kết nối thành công đến máy chủ',
+        toast.success(t('common.apiConnection'), {
+          description: t('common.successfullyConnectedToThe'),
         });
       } else if (isOnline === true && newStatus === false) {
-        toast.error('Mất kết nối API', {
-          description: 'Không thể kết nối đến máy chủ',
+        toast.error(t('common.apiConnectionLost'), {
+          description: t('common.cannotConnectToThe'),
         });
       } else if (isOnline === null && newStatus === false) {
-        toast.error('Backend không khả dụng', {
-          description: `Không thể kết nối đến ${API_BASE_URL}. Vui lòng khởi động backend.`,
+        toast.error(t('common.backendUnavailable'), {
+          description: t('common.cannotConnectToPlease', { API_BASE_URL }),
           duration: 10000,
         });
       }
@@ -73,8 +75,8 @@ export function ApiStatusIndicator() {
       <div className="bg-rose-600 text-white rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 border border-rose-700">
         <WifiOff className="h-5 w-5 animate-pulse" />
         <div className="text-sm">
-          <p className="font-semibold">Backend không khả dụng</p>
-          <p className="text-xs text-rose-100">Vui lòng khởi động server</p>
+          <p className="font-semibold">{t('common.backendUnavailable')}</p>
+          <p className="text-xs text-rose-100">{t('common.pleaseStartTheServer')}</p>
         </div>
       </div>
     </div>

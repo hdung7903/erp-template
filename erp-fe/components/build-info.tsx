@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
 import type { InfoResponse } from '@/lib/build-info';
+import { useI18n } from '@/lib/i18n';
 
 
 /** Shows which commit is running, so a reviewer can match the live demo to the repo. */
 export function BuildInfo() {
+  const { t } = useI18n();
   const { data } = useQuery({
     queryKey: ['build-info'],
     queryFn: () => apiFetch<InfoResponse>('/api/v1/actuator/info', { method: 'GET', showErrorToast: false }),
@@ -25,12 +27,12 @@ export function BuildInfo() {
       target="_blank"
       rel="noreferrer"
       className="text-center font-mono text-[10px] text-zinc-500 hover:text-zinc-300"
-      title="Phiên bản đang chạy"
+      title={t('common.runningVersion')}
     >
-      {version ? `v${version} · ` : ''}bản dựng {short}
+      {version ? `v${version} · ` : ''}{t('common.build', { short })}
     </a>
     <Link href="/status" className="font-mono text-[10px] text-zinc-500 hover:text-zinc-300">
-      trạng thái
+      {t('common.status2')}
     </Link>
     </div>
   );

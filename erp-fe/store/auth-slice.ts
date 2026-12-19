@@ -5,6 +5,7 @@ import { User, Role, Permission } from '@/types/user';
 import { apiFetch, ApiError } from '@/lib/api-client';
 import { rolePermissionService } from '@/services/role-permission';
 import { toast } from 'sonner';
+import { tr } from '@/lib/i18n/runtime';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export type MockRoleName = 'ADMIN' | 'HR_MANAGER' | 'PROJECT_MANAGER' | 'DEVELOPER';
@@ -131,7 +132,7 @@ export const fetchMyPermissionsThunk = createAsyncThunk(
     try {
       return await apiFetch<string[]>('/api/v1/auth/me/permissions', { method: 'GET', showErrorToast: false });
     } catch (error) {
-      return rejectWithValue(error instanceof ApiError ? error.message : 'Không thể tải quyền của người dùng.');
+      return rejectWithValue(error instanceof ApiError ? error.message : tr('auth.couldNotLoadUser'));
     }
   }
 );
@@ -143,7 +144,7 @@ export const fetchRolesThunk = createAsyncThunk(
     try {
       return await rolePermissionService.getRoles();
     } catch (error) {
-      const msg = error instanceof ApiError ? error.message : 'Không thể tải danh sách vai trò';
+      const msg = error instanceof ApiError ? error.message : tr('auth.couldNotLoadThe');
       return rejectWithValue(msg);
     }
   }
@@ -156,7 +157,7 @@ export const fetchPermissionsThunk = createAsyncThunk(
     try {
       return await rolePermissionService.getPermissions();
     } catch (error) {
-      const msg = error instanceof ApiError ? error.message : 'Không thể tải danh sách quyền hạn';
+      const msg = error instanceof ApiError ? error.message : tr('auth.couldNotLoadThe2');
       return rejectWithValue(msg);
     }
   }
@@ -169,7 +170,7 @@ export const fetchMatrixThunk = createAsyncThunk(
     try {
       return await rolePermissionService.getMatrix();
     } catch (error) {
-      const msg = error instanceof ApiError ? error.message : 'Không thể tải ma trận phân quyền';
+      const msg = error instanceof ApiError ? error.message : tr('auth.couldNotLoadThe3');
       return rejectWithValue(msg);
     }
   }
@@ -193,14 +194,14 @@ export const loginThunk = createAsyncThunk(
         localStorage.setItem('erp_mock_role', response.role);
       }
 
-      toast.success('Đăng nhập thành công', {
-        description: `Chào mừng ${response.fullName} quay trở lại!`,
+      toast.success(tr('auth.signedInSuccessfully'), {
+        description: tr('auth.welcomeBack', { fullName: response.fullName }),
       });
 
       return response;
     } catch (error) {
-      const errorMessage = error instanceof ApiError ? error.message : 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
-      toast.error('Đăng nhập thất bại', {
+      const errorMessage = error instanceof ApiError ? error.message : tr('auth.signInFailedPlease');
+      toast.error(tr('auth.signInFailed'), {
         description: errorMessage,
       });
       return rejectWithValue(errorMessage);
@@ -310,7 +311,7 @@ const authSlice = createSlice({
         localStorage.removeItem('erp_user_session');
         localStorage.removeItem('erp_require_pwd_change');
       }
-      toast.success('Đăng xuất thành công');
+      toast.success(tr('auth.signedOutSuccessfully'));
     },
 
     clearRequirePasswordChange: (state) => {
@@ -332,7 +333,7 @@ const authSlice = createSlice({
       if (state.user) {
         state.user = { ...state.user, presence: state.presence };
       }
-      toast.info(`Chuyển sang vai trò: ${roleName}`);
+      toast.info(tr('auth.switchedToRole', { roleName }));
     },
 
     updateUserPresence: (state, action: PayloadAction<'online' | 'offline' | 'away' | 'busy'>) => {
@@ -374,7 +375,7 @@ const authSlice = createSlice({
         localStorage.setItem('erp_available_roles', JSON.stringify(state.roles));
         localStorage.setItem('erp_custom_permissions', JSON.stringify(state.permissions));
       }
-      toast.success(`Đã thêm vai trò ${formattedName}`);
+      toast.success(tr('auth.roleAdded', { formattedName }));
     },
 
     updateRole: (state, action: PayloadAction<{ id: string; name: string; description: string }>) => {
@@ -408,7 +409,7 @@ const authSlice = createSlice({
         localStorage.setItem('erp_available_roles', JSON.stringify(state.roles));
         localStorage.setItem('erp_custom_permissions', JSON.stringify(state.permissions));
       }
-      toast.success(`Đã cập nhật vai trò ${formattedName}`);
+      toast.success(tr('auth.roleUpdated', { formattedName }));
     },
 
     deleteRole: (state, action: PayloadAction<string>) => {
@@ -416,7 +417,7 @@ const authSlice = createSlice({
       const roleToDelete = state.roles.find(r => r.id === id);
       if (!roleToDelete) return;
       if (['ADMIN', 'HR_MANAGER', 'PROJECT_MANAGER', 'DEVELOPER'].includes(roleToDelete.name)) {
-        toast.error('Không thể xóa vai trò mặc định của hệ thống');
+        toast.error(tr('auth.cannotDeleteADefault'));
         return;
       }
 
@@ -436,7 +437,7 @@ const authSlice = createSlice({
         localStorage.setItem('erp_available_roles', JSON.stringify(state.roles));
         localStorage.setItem('erp_custom_permissions', JSON.stringify(state.permissions));
       }
-      toast.success(`Đã xóa vai trò ${name}`);
+      toast.success(tr('auth.roleDeleted', { name }));
     },
 
     addPermission: (state, action: PayloadAction<{ name: string; code: string; description: string; category: string }>) => {
@@ -450,7 +451,7 @@ const authSlice = createSlice({
         name: name.trim(),
         code: formattedCode,
         description: description.trim(),
-        category: category.trim() || 'Hệ thống',
+        category: category.trim() || tr('common.system'),
         createdAt: new Date().toISOString(),
       };
 
@@ -459,7 +460,7 @@ const authSlice = createSlice({
       if (typeof window !== 'undefined') {
         localStorage.setItem('erp_available_permissions', JSON.stringify(state.permissionsList));
       }
-      toast.success(`Đã thêm quyền ${formattedCode}`);
+      toast.success(tr('auth.permissionAdded', { formattedCode }));
     },
 
     updatePermission: (state, action: PayloadAction<{ id: string; name: string; code: string; description: string; category: string }>) => {
@@ -476,7 +477,7 @@ const authSlice = createSlice({
         name: name.trim(),
         code: formattedCode,
         description: description.trim(),
-        category: category.trim() || 'Hệ thống',
+        category: category.trim() || tr('common.system'),
       };
 
       if (oldCode !== formattedCode) {
@@ -491,7 +492,7 @@ const authSlice = createSlice({
         localStorage.setItem('erp_available_permissions', JSON.stringify(state.permissionsList));
         localStorage.setItem('erp_custom_permissions', JSON.stringify(state.permissions));
       }
-      toast.success(`Đã cập nhật quyền ${formattedCode}`);
+      toast.success(tr('auth.permissionUpdated', { formattedCode }));
     },
 
     deletePermission: (state, action: PayloadAction<string>) => {
@@ -510,7 +511,7 @@ const authSlice = createSlice({
         localStorage.setItem('erp_available_permissions', JSON.stringify(state.permissionsList));
         localStorage.setItem('erp_custom_permissions', JSON.stringify(state.permissions));
       }
-      toast.success(`Đã xóa quyền ${code}`);
+      toast.success(tr('auth.permissionDeleted', { code }));
     },
   },
   extraReducers: (builder) => {
@@ -546,7 +547,7 @@ const authSlice = createSlice({
             createdAt: new Date().toISOString()
           },
           department: { id: 'd-gen', name: 'Phòng ban Chung', code: 'GEN', createdAt: '' },
-          level: { id: 'l-gen', name: 'Nhân viên', code: 'STAFF', createdAt: '' }
+          level: { id: 'l-gen', name: tr('demo.hr.employees'), code: 'STAFF', createdAt: '' }
         };
 
         // Persist real user to localStorage so initializeAuth can restore it on reload

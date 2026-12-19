@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tr } from '@/lib/i18n/runtime';
 
 // ==========================================
 // REUSABLE STANDALONE REGEX CONSTANTS
@@ -30,26 +31,26 @@ export const PHONE_REGEX = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/;
  */
 export const fullNameSchema = z
   .string()
-  .min(1, 'Họ và tên không được để trống')
-  .max(100, 'Họ và tên không được vượt quá 100 ký tự')
-  .regex(FULL_NAME_REGEX, 'Họ và tên chỉ chứa chữ cái, khoảng trắng và dấu nháy đơn');
+  .min(1, { error: () => tr('validation.fullNameRequired') })
+  .max(100, { error: () => tr('validation.fullNameMax') })
+  .regex(FULL_NAME_REGEX, { error: () => tr('validation.fullNameChars') });
 
 /**
  * Zod schema for Email validation.
  */
 export const emailSchema = z
   .string()
-  .min(1, 'Email không được để trống')
-  .email('Email không đúng định dạng')
-  .regex(EMAIL_REGEX, 'Email không đúng định dạng');
+  .min(1, { error: () => tr('validation.emailRequired') })
+  .email({ error: () => tr('validation.emailInvalid') })
+  .regex(EMAIL_REGEX, { error: () => tr('validation.emailInvalid') });
 
 /**
  * Zod schema for Required Phone Number validation.
  */
 export const phoneSchema = z
   .string()
-  .min(1, 'Số điện thoại không được để trống')
-  .regex(PHONE_REGEX, 'Số điện thoại không đúng định dạng (VD: 0987654321 hoặc +84987654321)');
+  .min(1, { error: () => tr('validation.phoneRequired') })
+  .regex(PHONE_REGEX, { error: () => tr('validation.phoneInvalid') });
 
 /**
  * Zod schema for Optional Phone Number.
@@ -57,7 +58,7 @@ export const phoneSchema = z
  * - Non-empty string → must match Vietnamese phone format
  */
 export const optionalPhoneSchema = z
-  .union([z.literal(''), z.string().regex(PHONE_REGEX, 'Số điện thoại không đúng định dạng (VD: 0987654321 hoặc +84987654321)')])
+  .union([z.literal(''), z.string().regex(PHONE_REGEX, { error: () => tr('validation.phoneInvalid') })])
   .optional()
   .nullable()
   .transform((val) => val ?? '');
@@ -68,7 +69,7 @@ export const optionalPhoneSchema = z
  * - Non-empty → must be exactly 12 digits
  */
 export const optionalCccdSchema = z
-  .union([z.literal(''), z.string().regex(/^[0-9]{12}$/, 'Số CCCD phải gồm đúng 12 chữ số')])
+  .union([z.literal(''), z.string().regex(/^[0-9]{12}$/, { error: () => tr('validation.cccd12') })])
   .optional()
   .nullable()
   .transform((val) => val ?? '');
