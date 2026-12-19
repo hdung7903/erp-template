@@ -44,6 +44,12 @@ public interface WorkLogRepository extends JpaRepository<WorkLog, UUID> {
     @Query("SELECT COALESCE(SUM(w.hours), 0) FROM WorkLog w WHERE w.issue.project.id = :projectId")
     BigDecimal sumHoursByProject(@Param("projectId") UUID projectId);
 
+    /** Hours of a project per work date, used to convert T&M revenue at each day's exchange rate. */
+    @Query("""
+            SELECT w.workDate, SUM(w.hours) FROM WorkLog w
+            WHERE w.issue.project.id = :projectId GROUP BY w.workDate""")
+    List<Object[]> sumHoursByProjectGroupByDate(@Param("projectId") UUID projectId);
+
     /** Labour cost: hours x hourly rate of the author's job level. */
     @Query("""
             SELECT COALESCE(SUM(w.hours * COALESCE(l.hourlyRate, 0)), 0)

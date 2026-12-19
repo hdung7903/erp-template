@@ -25,6 +25,14 @@ class IssueSpecificationsTest {
     }
 
     @Test
+    void onlyWordQueriesAreRanked() {
+        org.junit.jupiter.api.Assertions.assertTrue(IssueSpecifications.isRanked("login"));
+        org.junit.jupiter.api.Assertions.assertFalse(IssueSpecifications.isRanked("%"));
+        org.junit.jupiter.api.Assertions.assertFalse(IssueSpecifications.isRanked("  "));
+        org.junit.jupiter.api.Assertions.assertFalse(IssueSpecifications.isRanked(null));
+    }
+
+    @Test
     void keepsUnicodeVietnameseLetters() {
         assertEquals("đăng:* & nhập:* & lỗi:*", IssueSpecifications.toTsQuery("Đăng nhập, LỖI!"));
     }

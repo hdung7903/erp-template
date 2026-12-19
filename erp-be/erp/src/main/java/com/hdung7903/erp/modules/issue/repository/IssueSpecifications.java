@@ -25,8 +25,22 @@ public final class IssueSpecifications {
                     cb.like(cb.lower(root.get("title")), like, '\\'),
                     cb.like(cb.lower(cb.coalesce(root.<String>get("description"), "")), like, '\\'));
         }
-        return (root, query, cb) -> cb.isTrue(cb.function("issue_fts_match", Boolean.class,
-                root.get("issueKey"), root.get("title"), root.get("description"), cb.literal(tsQuery)));
+        return (root, query, cb) -> {
+            // rank best matches first; skipped for the count query (aggregate) which cannot be ordered
+            if (query != null && !Long.class.equals(query.getResultType()) && !long.class.equals(query.getResultType())) {
+                query.orderBy(
+                        cb.desc(cb.function("issue_fts_rank", Float.class, root.get("issueKey"), root.get("title"),
+                                root.get("description"), cb.literal(tsQuery))),
+                        cb.desc(root.get("createdAt")));
+            }
+            return cb.isTrue(cb.function("issue_fts_match", Boolean.class,
+                    root.get("issueKey"), root.get("title"), root.get("description"), cb.literal(tsQuery)));
+        };
+    }
+
+    /** True when {@code q} runs through the full-text index, so results are ordered by relevance. */
+    public static boolean isRanked(String q) {
+        return q != null && !q.isBlank() && toTsQuery(q) != null;
     }
 
     /** Builds an AND-ed prefix tsquery from letter/digit runs only (safe against tsquery syntax); null if none. */

@@ -41,6 +41,8 @@ class WorkLogServiceTest {
     @Mock private ProjectMemberRepository projectMemberRepository;
     @Mock com.hdung7903.erp.modules.worklog.repository.TimesheetSubmissionRepository submissionRepository;
 
+    @Mock com.hdung7903.erp.shared.audit.AuditLogService auditLogService;
+
     @InjectMocks private WorkLogService service;
 
     private Project project;
@@ -134,6 +136,30 @@ class WorkLogServiceTest {
         service.deleteWorkLog(log.getId(), pm, true);
         verify(workLogRepository).delete(log);
         assertThat(issue.getActualHours()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void deleteWorkLog_writesAuditLogWithActorOwnerHoursIssueAndDate() {
+        pm.setEmail("pm@x.io");
+        dev.setEmail("dev@x.io");
+        LocalDate date = LocalDate.of(2026, 3, 4);
+        WorkLog log = WorkLog.builder().id(UUID.randomUUID()).user(dev).issue(issue).workDate(date).hours(new BigDecimal("2.50")).build();
+        when(workLogRepository.findById(log.getId())).thenReturn(Optional.of(log));
+        when(workLogRepository.sumHoursByIssueId(issue.getId())).thenReturn(BigDecimal.ZERO);
+
+        service.deleteWorkLog(log.getId(), pm, true);
+
+        org.mockito.ArgumentCaptor<String> details = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(auditLogService).saveLog(eq(pm.getId()), eq("pm@x.io"), eq("DELETE_WORKLOG"), eq("WorkLog"), eq(log.getId()), details.capture());
+        assertThat(details.getValue()).contains("pm@x.io", "dev@x.io", "2.5", "HDW-1", "2026-03-04");
+    }
+
+    @Test
+    void deleteWorkLog_denied_writesNoAuditLog() {
+        WorkLog log = WorkLog.builder().id(UUID.randomUUID()).user(dev).issue(issue).workDate(LocalDate.now()).hours(BigDecimal.ONE).build();
+        when(workLogRepository.findById(log.getId())).thenReturn(Optional.of(log));
+        assertThatThrownBy(() -> service.deleteWorkLog(log.getId(), pm, false)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(auditLogService);
     }
 
     @Test

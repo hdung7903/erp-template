@@ -74,10 +74,7 @@
 
 ### Hạn chế còn lại
 - **JDK 25**: backend đã nâng từ JDK 17 lên 25 (LTS) vì OpenPDF 4.0.1 biên dịch ở class file version 69; đã chuyển package `com.lowagie.text` → `org.openpdf.text`. Cần JDK 25 ở máy dev, Dockerfile và CI.
-- **Tỷ giá T&M**: doanh thu T&M quy đổi theo tỷ giá hôm nay, chưa theo ngày ghi giờ (ghi trong ADR-0007).
 - **Rate limit** lấy phần tử cuối của `X-Forwarded-For`: đúng khi đứng sau Traefik; nếu chạy backend không qua proxy, client giả được IP.
-- Xoá worklog chưa ghi audit log.
-- Kết quả full-text search sắp theo ngày tạo, chưa xếp hạng theo độ khớp.
 
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
 
