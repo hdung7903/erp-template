@@ -2,6 +2,8 @@
 
 > Mục tiêu: biến ERP template thành **hệ thống quản lý dự án cho công ty phần mềm** chạy thật end-to-end, dùng làm demo portfolio fullstack (Spring Boot + Next.js).
 >
+> **Trạng thái dự án: đã chốt cho vai trò portfolio.** Site công khai chạy ở chế độ *demo lockdown* (xem 2c): chỉ đăng nhập nhanh bằng tài khoản demo, không tạo tài khoản, không gửi email, không realtime. Các mục còn mở bên dưới là thao tác vận hành ngoài repo hoặc nợ kỹ thuật đã chấp nhận.
+>
 > Cập nhật: 2026-12-19
 
 ## 1. Trạng thái tổng quan
@@ -9,14 +11,14 @@
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Ổn định & bảo mật nền tảng, CI, Docker | ✅ Xong |
-| 1 | Nối FE ↔ BE thật | 🟡 Xong, page lớn đã tách; còn migrate trang cũ sang `useQuery`/type sinh tự động |
+| 1 | Nối FE ↔ BE thật | ✅ Xong. Nợ chấp nhận: các trang cũ có state sửa tại chỗ chưa chuyển sang `useQuery`/type sinh tự động (rủi ro hồi quy cao, không ảnh hưởng demo) |
 | 2 | Lõi quản lý dự án (Sprint, Issue, thành viên) | ✅ |
 | 3 | Nghiệp vụ công ty phần mềm | ✅ Xong (gồm đa tiền tệ + tỷ giá) |
 | 4 | Realtime nâng cao | ✅ |
 | 5 | Báo cáo & Dashboard theo vai trò | ✅ |
-| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | 🟡 Đã deploy, demo seeder, `/status`, README landing; còn ảnh/GIF, SMTP |
-| 7 | Cải thiện chất lượng demo (mục 3b) | 🟡 Phần lớn xong; còn GIF, backup, i18n (các trang còn lại) |
-| — | Review bảo mật & phân quyền (mục 2b) | ✅ 9 lỗi tìm được đã sửa (#41–#49) |
+| 6 | Hoàn thiện portfolio (deploy, demo mode, ảnh) | ✅ Deploy, demo seeder, lockdown, `/status`, README landing có ảnh + GIF. SMTP không cần (demo không gửi email) |
+| 7 | Cải thiện chất lượng demo (mục 3b) | ✅ Xong phần trong repo (i18n đầy đủ, backup có script, ảnh/GIF). Còn thao tác Coolify (xem 2c) |
+| — | Review bảo mật & phân quyền (mục 2b, 2c) | ✅ 13 lỗi tìm được qua 2 đợt review đã sửa (#41–#49, #69–#72) |
 
 ## 2. Đã thực hiện
 
@@ -76,7 +78,39 @@
 - **JDK 25**: backend đã nâng từ JDK 17 lên 25 (LTS) vì OpenPDF 4.0.1 biên dịch ở class file version 69; đã chuyển package `com.lowagie.text` → `org.openpdf.text`. Cần JDK 25 ở máy dev, Dockerfile và CI.
 - **Rate limit** lấy phần tử cuối của `X-Forwarded-For`: đúng khi đứng sau Traefik; nếu chạy backend không qua proxy, client giả được IP.
 
+## 2c. Chế độ demo lockdown và chốt dự án (2026-12-19)
+
+Site công khai chỉ để người xem hồ sơ xem thử, không dùng cho mục đích thật. Cờ `APP_DEMO_LOCKDOWN` (mặc định `true` trong `docker-compose.yml`, `false` trong code; ADR-0009) giữ nguyên toàn bộ code, chỉ ẩn/chặn:
+
+| Hạng mục | Khi lockdown bật |
+|---|---|
+| Đăng nhập | Chỉ 8 tài khoản demo được seed; login, refresh token đều kiểm tra. FE chỉ hiện nút đăng nhập nhanh theo vai trò |
+| Tạo/đổi tài khoản | Chặn đăng ký, quên/đặt lại/đổi mật khẩu, OTP, `POST /hrm/employees`, ticket `ACCOUNT_REQUEST` |
+| Bảo vệ tài khoản demo | Chặn đổi trạng thái nhân viên demo, sửa role/permission, ghi `system_config` (#67, #73) |
+| Email/SMTP | `MailService` và `NotificationEmailService` không gửi gì; ẩn thẻ SMTP và công tắc email |
+| Realtime | WebSocket bị từ chối (`/ws/**`); FE ẩn chat, không mở socket; board refetch mỗi 30s và khi focus |
+| Upload ticket | Chặn `/tickets/upload`; file phục vụ dạng attachment + `nosniff` |
+
+Bộ lọc khớp theo đường dẫn đã giải mã và chuẩn hoá, kèm guard ở tầng service, có test với `%2D`, `//`, chữ hoa, WebSocket mã hoá (#69).
+
+Đã hoàn thành đợt này: i18n vi/en đầy đủ (#68), backup Postgres tự động (profile `backup`, `ops/backup/`, #64), ADR-0010 không dùng Spring Modulith (ArchUnit đã đủ), Testcontainers + JDK 25 + OpenPDF 4.0.1 (#55), ảnh chụp, GIF và script chụp lại (#74), audit xoá worklog, xếp hạng search, tỷ giá T&M theo ngày (#56).
+
+### Việc chủ dự án cần làm ngoài repo
+- [ ] Trên Coolify đặt `APP_DEMO_ENABLED=true`, `APP_DEMO_LOCKDOWN=true`, `APP_DEMO_RESET_DATA=true`, `APP_JWT_SECRET` cố định (checklist đầy đủ ở `docs/ops/coolify.md`).
+- [ ] Bật backup Postgres theo hướng dẫn trong `docs/ops/coolify.md` (scheduled backup hoặc profile `backup`).
+- [ ] **Đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`** — mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public.
+- [ ] Kiểm tra bản build đầu tiên trên Coolify sau khi backend lên JDK 25.
+
+### Nợ kỹ thuật đã chấp nhận
+- Trang cũ chưa dùng `useQuery`/type sinh tự động (Phase 1).
+- Spring Modulith không dùng (ADR-0010).
+- Chưa có Grafana (Prometheus bật được bằng biến môi trường, chỉ ADMIN đọc).
+- FE coverage ≈ 0,4% (chưa đặt ngưỡng); BE ≥ 45% line coverage được CI ép.
+- Rate limit dựa trên phần tử cuối của `X-Forwarded-For`: đúng sau Traefik.
+
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
+
+> Mục 3 và 3b bên dưới là danh sách lịch sử của các đợt làm trước; trạng thái hiện tại xem bảng ở mục 1 và mục 2c.
 
 ### Phase 1 — nợ kỹ thuật FE
 - [x] **TanStack Query** (`QueryProvider`, `useLoader`) cho các trang mới/đơn giản (issues, releases, backlog, heatmap, worklog). Các trang cũ có state sửa tại chỗ (board kéo thả, chat, form) dùng `useAsyncEffect`. Rule `set-state-in-effect` và `no-explicit-any` đã nâng lên **error**, lint 0 cảnh báo. Chưa migrate hết các trang cũ sang `useQuery`.
@@ -104,31 +138,31 @@
 - [x] Dashboard theo vai trò: "Việc của tôi" (mọi người), "Sức khoẻ giao hàng" (PM/Admin: sprint chậm tiến độ, quá tải, công nợ); Cumulative Flow + cycle/lead time + throughput tại `/projects/{key}/reports` (từ bảng `issue_status_history`).
 
 ### Phase 6 — portfolio
-- [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). Còn thiếu: biến SMTP để gửi OTP/email.
-- [~] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái) — đã xong. Nút đăng nhập nhanh theo vai trò đã có ở trang login; job `DemoResetJob` đặt lại mật khẩu/trạng thái 4 tài khoản demo mỗi đêm (dữ liệu nghiệp vụ giữ nguyên).
-- [~] Sơ đồ kiến trúc, ERD và 8 ADR trong `docs/` — đã xong. Còn: ảnh chụp/GIF (checklist ở `docs/screenshots/README.md`, cần chụp từ trình duyệt).
-- [~] ArchUnit kiểm soát phân tầng (`ArchitectureTest`) — đã xong. Testcontainers đã xong. Còn: Spring Modulith.
+- [x] Deploy Coolify: https://erp.hdung7903.id.vn (FE) + https://erp-api.hdung7903.id.vn (API). SMTP không cần khi chạy lockdown.
+- [x] Demo mode: seeder idempotent bật bằng `APP_DEMO_ENABLED` (dự án, sprint, issue, giờ làm, phân bổ, hợp đồng, release, lịch sử trạng thái), nút đăng nhập nhanh theo vai trò, job `DemoResetJob` đặt lại mật khẩu/trạng thái các tài khoản demo mỗi đêm, `DemoActivityJob` sinh hoạt động hằng ngày, và chế độ lockdown (mục 2c).
+- [x] Sơ đồ kiến trúc, ERD và 10 ADR trong `docs/`; ảnh chụp và GIF trong `docs/screenshots/` (chụp lại bằng `erp-fe/scripts/capture-screenshots.ts`).
+- [x] ArchUnit kiểm soát phân tầng (`ArchitectureTest`), Testcontainers (đã xong); Spring Modulith không dùng (ADR-0010).
 
 ## 3b. Đề xuất cải thiện (Phase 7)
 
 ### Ấn tượng cho người xem demo (ưu tiên cao)
-- [~] README dạng landing: hero, link demo, bảng tài khoản đăng nhập nhanh, sơ đồ kiến trúc (Mermaid), badge CI, mục ảnh chụp — đã xong. Còn: GIF 30s và ảnh thật (chưa chụp, xem `docs/screenshots/README.md`), badge coverage.
+- [x] README dạng landing: hero, GIF demo, link demo, bảng tài khoản đăng nhập nhanh, sơ đồ kiến trúc (Mermaid), badge CI, thư viện ảnh chụp. Chưa có badge coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
 - [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
 - [x] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
 ### Chất lượng & kiểm thử
-- [~] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog, kéo thả thẻ giữa các cột board (`board-dnd.spec.ts`, HTML5 DnD thật, tự tạo + xoá issue, kiểm tra trạng thái sau reload), trang `/status` (`status.spec.ts`). Đã có: board (chuyển cột bằng nút), log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
+- [x] E2E Playwright (`erp-fe/e2e`, job `e2e` trong CI): đăng nhập, sai mật khẩu, banner demo, chặn quyền HR, tạo/xoá issue backlog, kéo thả thẻ giữa các cột board (`board-dnd.spec.ts`, HTML5 DnD thật, tự tạo + xoá issue, kiểm tra trạng thái sau reload), trang `/status` (`status.spec.ts`). Đã có: board (chuyển cột bằng nút), log giờ → nộp → duyệt → xuất Excel (`timesheet.spec.ts`, chạy tuần tự, cần DB seed mới vì tuần đã duyệt bị khoá).
 - [~] Báo cáo coverage JaCoCo + Vitest chạy trong CI. BE: line coverage đo được ≈ 48%, `mvnw verify` fail nếu < 45% (JaCoCo `check` trong `pom.xml`, nâng dần). FE (≈ 0,4%): cố ý chưa đặt ngưỡng vì quá thấp, đặt bây giờ sẽ vô nghĩa hoặc làm CI đỏ; đặt sau khi có thêm test.
 - [x] Testcontainers cho integration test chạy được ở máy local (`TestcontainersInitializer`; CI cũng dùng).
 - [x] Job `api-contract` trong CI fail nếu `types/api.generated.ts` lệch OpenAPI (đã chạy xanh trên GitHub Actions từ PR #34).
 
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
-- [x] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet, màn xem Admin `/audit-logs` (#23). Còn: chưa audit thao tác xoá worklog.
+- [x] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet, màn xem Admin `/audit-logs` (#23). Thao tác xoá worklog cũng được audit (#56).
 - [x] Observability: JSON log (ECS) + correlation id `X-Request-Id` (#34). Prometheus bật bằng `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE`, chỉ ADMIN đọc được. Chưa có Grafana.
-- [ ] Backup Postgres tự động trên Coolify.
+- [x] Backup Postgres tự động: service `db-backup` (profile `backup`, pg_dump hằng ngày, giữ 7 bản), script restore và test trong `ops/backup/`; hướng dẫn Coolify ở `docs/ops/coolify.md`. Việc bật trên Coolify là thao tác của chủ dự án (mục 2c).
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
 ### Tính năng nghiệp vụ đáng thêm
@@ -136,7 +170,7 @@
 - [x] Comment trong issue, @mention (gõ `@handle` = phần trước `@` của email; chỉ thành viên dự án, thông báo cho người được nhắc) và đính kèm file vào issue (tối đa 10MB, danh sách đuôi file cho phép, lưu `uploads/issues/`, kiểm tra thành viên dự án; migration V26).
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
 - [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
-- [x] i18n Việt/Anh: provider nhẹ `erp-fe/lib/i18n` (từ điển vi/en có kiểu, lưu localStorage + cookie `erp_locale`, mặc định vi, cập nhật `<html lang>`), nút chuyển ngôn ngữ ở header, trang đăng nhập và `/status`. Đã dịch: đăng nhập, sidebar, header (breadcrumb, thông báo), demo banner, dashboard, `/status`. Chưa dịch: các trang còn lại (issue detail, settings, HRM, ...) và dữ liệu từ backend.
+- [x] i18n Việt/Anh: provider nhẹ `erp-fe/lib/i18n` (từ điển vi/en có kiểu, tách theo module trong `lib/i18n/modules/`, lưu localStorage + cookie `erp_locale`, mặc định vi, cập nhật `<html lang>`), nút chuyển ngôn ngữ ở header, trang đăng nhập và `/status`. Đã dịch toàn bộ màn hình FE (#57, #68). Giữ tiếng Việt có chủ đích: dữ liệu lưu (nội dung ticket sinh tự động, role/permission seed), `<title>` tĩnh, thông báo do backend trả về; định dạng ngày vẫn `vi-VN`.
 - [x] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành
