@@ -165,7 +165,7 @@ Bộ lọc khớp theo đường dẫn đã giải mã và chuẩn hoá, kèm gu
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
 - [x] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet, màn xem Admin `/audit-logs` (#23). Thao tác xoá worklog cũng được audit (#56).
-- [x] Observability: JSON log (ECS) + correlation id `X-Request-Id` (#34). Prometheus bật bằng `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE`, chỉ ADMIN đọc được. Chưa có Grafana.
+- [x] Observability: JSON log (ECS) + correlation id `X-Request-Id` (#34). Prometheus bật bằng `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE`, chỉ ADMIN đọc được. Grafana có qua profile `monitoring` (#80).
 - [x] Backup Postgres tự động: service `db-backup` (profile `backup`, pg_dump hằng ngày, giữ 7 bản), script restore và test trong `ops/backup/`; hướng dẫn Coolify ở `docs/ops/coolify.md`. Việc bật trên Coolify là thao tác của chủ dự án (mục 2c).
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
