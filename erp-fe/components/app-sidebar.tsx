@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
+import { useI18n } from "@/lib/i18n"
 import { NavUser } from "@/components/nav-user"
 import { BuildInfo } from "@/components/build-info"
 import { TeamSwitcher } from "@/components/team-switcher"
@@ -44,19 +45,16 @@ import {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const pathname = usePathname()
 
-  const ROLE_LABEL: Record<string, string> = {
-    ADMIN: "Quản trị viên",
-    HR_MANAGER: "Nhân sự",
-    PROJECT_MANAGER: "Quản lý dự án",
-    DEVELOPER: "Lập trình viên",
-  }
   const teams = [
     {
       name: "HDWorkspace",
       logo: <Briefcase className="h-4.5 w-4.5 text-indigo-500" />,
-      plan: ROLE_LABEL[user?.role?.name ?? ""] ?? "Thành viên",
+      plan: (["ADMIN", "HR_MANAGER", "PROJECT_MANAGER", "DEVELOPER"] as const).includes(user?.role?.name as never)
+        ? t(`role.${user?.role?.name as "ADMIN"}`)
+        : t("role.member"),
     },
   ]
 
@@ -76,22 +74,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const sidebarGroups: SidebarGroupData[] = [
     {
-      label: "Quản trị hệ thống",
+      label: t("nav.group.admin"),
       items: [
         {
-          title: "Tổng quan hệ thống",
+          title: t("nav.overview"),
           url: "/dashboard",
           icon: <LayoutDashboard className="h-4 w-4" />,
           allowedPermissions: ["ADMIN_DASHBOARD"],
         },
         {
-          title: "Vai trò & Phân quyền",
+          title: t("nav.roles"),
           url: "/settings?tab=roles",
           icon: <Shield className="h-4 w-4" />,
           allowedRoles: ["ADMIN"],
         },
         {
-          title: "Nhật ký thay đổi",
+          title: t("nav.auditLogs"),
           url: "/audit-logs",
           icon: <History className="h-4 w-4" />,
           allowedPermissions: ["ADMIN_DASHBOARD"],
@@ -99,59 +97,59 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       ]
     },
     {
-      label: "Quản lý nhân sự",
+      label: t("nav.group.hr"),
       items: [
         {
-          title: "Hồ sơ Nhân viên",
+          title: t("nav.employees"),
           url: "/hrm/employees",
           icon: <Users className="h-4 w-4" />,
           allowedPermissions: ["USER_VIEW"],
         },
         {
-          title: "Hợp đồng & Lương",
+          title: t("nav.contracts"),
           url: "/hrm/contracts",
           icon: <FileText className="h-4 w-4" />,
           allowedPermissions: ["CONTRACT_VIEW"],
         },
         {
-          title: "Đơn xin Nghỉ phép",
+          title: t("nav.leaves"),
           url: "/hrm/leaves",
           icon: <CalendarCheck className="h-4 w-4" />,
         },
         {
-          title: "Bảng chấm công",
+          title: t("nav.timekeeping"),
           url: "/hrm/timekeeping",
           icon: <Clock className="h-4 w-4" />,
         },
       ]
     },
     {
-      label: "Quản lý dự án",
+      label: t("nav.group.projects"),
       items: [
         {
-          title: "Danh sách Dự án",
+          title: t("nav.projects"),
           url: "/projects",
           icon: <FolderKanban className="h-4 w-4" />,
         },
         {
-          title: "Timesheet & Chi phí",
+          title: t("nav.timesheet"),
           url: "/timesheet",
           icon: <Timer className="h-4 w-4" />,
           allowedPermissions: ["WORKLOG_LOG"],
         },
         {
-          title: "Tìm kiếm issue",
+          title: t("nav.issues"),
           url: "/issues",
           icon: <Search className="h-4 w-4" />,
         },
         {
-          title: "Kế hoạch nguồn lực",
+          title: t("nav.resources"),
           url: "/resources",
           icon: <Gauge className="h-4 w-4" />,
           allowedPermissions: ["RESOURCE_VIEW"],
         },
         {
-          title: "Khách hàng & Doanh thu",
+          title: t("nav.billing"),
           url: "/billing",
           icon: <Receipt className="h-4 w-4" />,
           allowedPermissions: ["BILLING_VIEW"],
@@ -159,25 +157,25 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       ]
     },
     {
-      label: "Tiện ích",
+      label: t("nav.group.utilities"),
       items: [
         {
-          title: "Lịch biểu & Phòng họp",
+          title: t("nav.calendar"),
           url: "/calendar",
           icon: <Calendar className="h-4 w-4" />,
         },
         {
-          title: "Hỗ trợ & Yêu cầu",
+          title: t("nav.tickets"),
           url: "/tickets",
           icon: <Ticket className="h-4 w-4" />,
         },
       ]
     },
     {
-      label: "Công tác",
+      label: t("nav.group.work"),
       items: [
         {
-          title: "Chat nội bộ trực tuyến",
+          title: t("nav.chat"),
           url: "/chat",
           icon: <MessageSquare className="h-4 w-4" />,
           allowedPermissions: ["CHAT_WRITE"],
