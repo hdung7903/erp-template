@@ -15,6 +15,7 @@
 ## Bổ sung: đa tiền tệ
 - Mỗi hợp đồng có `currency` (mặc định VND); số tiền hợp đồng và milestone tính theo tiền tệ đó. Chi phí nhân công luôn là VND. Tiền tệ báo cáo là VND.
 - Bảng `exchange_rates(currency, rate_date, rate_to_vnd)`: 1 đơn vị ngoại tệ = `rate_to_vnd` VND, duy nhất theo (currency, rate_date). Xem/ghi bằng quyền `BILLING_VIEW`/`BILLING_MANAGE`.
-- Quy đổi dùng tỷ giá gần nhất có `rate_date <=` ngày liên quan: hạn của milestone (không có hạn thì hôm nay); T&M và giá trị hợp đồng dùng hôm nay.
+- Quy đổi dùng tỷ giá gần nhất có `rate_date <=` ngày liên quan: hạn của milestone (không có hạn thì hôm nay); giá trị hợp đồng dùng hôm nay; doanh thu T&M quy đổi theo từng ngày ghi giờ (giờ mỗi ngày × đơn giá × tỷ giá gần nhất `<=` ngày đó).
 - Thiếu tỷ giá thì không cộng lẫn đơn vị: dự án đó trả `rateMissing = true`, `rateWarning` nêu tiền tệ/ngày thiếu, còn doanh thu, lợi nhuận và biên là null; giao diện loại dự án khỏi tổng và hiện cảnh báo.
-- Chưa làm: chi phí nhân công theo tiền tệ khác VND, tỷ giá theo ngày ghi giờ T&M (hiện dùng tỷ giá hôm nay cho toàn bộ giờ).
+- Thiếu tỷ giá ở bất kỳ ngày ghi giờ nào thì dự án bị đánh dấu `rateMissing` và cảnh báo nêu ngày thiếu.
+- Chưa làm: chi phí nhân công theo tiền tệ khác VND.

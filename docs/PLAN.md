@@ -74,10 +74,7 @@
 
 ### Hạn chế còn lại
 - **OpenPDF 4.x** (Dependabot #30, đã đóng): bản này cần Java mới hơn 17 và đổi package `com.lowagie.text` → `org.openpdf.text`. Làm cùng lúc khi nâng JDK.
-- **Tỷ giá T&M**: doanh thu T&M quy đổi theo tỷ giá hôm nay, chưa theo ngày ghi giờ (ghi trong ADR-0007).
 - **Rate limit** lấy phần tử cuối của `X-Forwarded-For`: đúng khi đứng sau Traefik; nếu chạy backend không qua proxy, client giả được IP.
-- Xoá worklog chưa ghi audit log.
-- Kết quả full-text search sắp theo ngày tạo, chưa xếp hạng theo độ khớp.
 
 ## 3. Việc tiếp theo (ưu tiên giảm dần)
 
