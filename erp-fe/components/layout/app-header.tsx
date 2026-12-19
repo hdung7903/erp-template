@@ -114,7 +114,11 @@ export const AppHeader: React.FC = () => {
       case 'ISSUE':
         return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
       case 'TICKET':
+      case 'MILESTONE_DUE':
+      case 'CONTRACT_EXPIRY':
         return <Bell className="h-4 w-4 text-amber-500" />;
+      case 'TIMESHEET':
+        return <CheckCircle2 className="h-4 w-4 text-indigo-500" />;
       case 'CHAT':
       default:
         return <MessageSquareDiff className="h-4 w-4 text-purple-500" />;
@@ -169,6 +173,7 @@ export const AppHeader: React.FC = () => {
       else if (seg === 'reports') label = 'Báo cáo luồng';
       else if (seg === 'issues') label = 'Tìm kiếm issue';
       else if (seg === 'audit-logs') label = 'Nhật ký thay đổi';
+      else if (seg === 'notifications') label = 'Thông báo';
       else if (seg === 'resources') label = 'Kế hoạch nguồn lực';
       else if (seg === 'billing') label = 'Khách hàng & Doanh thu';
       else if (seg === 'timesheet') label = 'Timesheet & Chi phí';
