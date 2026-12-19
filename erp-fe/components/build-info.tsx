@@ -1,11 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { apiFetch } from '@/lib/api-client';
+import type { InfoResponse } from '@/lib/build-info';
 
-interface InfoResponse {
-  app?: { name?: string; commit?: string };
-}
 
 /** Shows which commit is running, so a reviewer can match the live demo to the repo. */
 export function BuildInfo() {
@@ -18,15 +17,21 @@ export function BuildInfo() {
   const commit = data?.app?.commit;
   if (!commit || commit === 'unknown') return null;
   const short = commit.slice(0, 7);
+  const version = data?.build?.version;
   return (
+    <div className="flex items-center justify-center gap-2 px-2 pb-1 group-data-[collapsible=icon]:hidden">
     <a
       href={`https://github.com/hdung7903/erp-template/commit/${commit}`}
       target="_blank"
       rel="noreferrer"
-      className="px-2 pb-1 text-center font-mono text-[10px] text-zinc-500 hover:text-zinc-300 group-data-[collapsible=icon]:hidden"
+      className="text-center font-mono text-[10px] text-zinc-500 hover:text-zinc-300"
       title="Phiên bản đang chạy"
     >
-      bản dựng {short}
+      {version ? `v${version} · ` : ''}bản dựng {short}
     </a>
+    <Link href="/status" className="font-mono text-[10px] text-zinc-500 hover:text-zinc-300">
+      trạng thái
+    </Link>
+    </div>
   );
 }

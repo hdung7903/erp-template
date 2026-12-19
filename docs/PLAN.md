@@ -83,7 +83,7 @@
 ### Ấn tượng cho người xem demo (ưu tiên cao)
 - [ ] README dạng landing: GIF 30s, link demo, nút đăng nhập nhanh, sơ đồ kiến trúc, badge CI/coverage.
 - [x] Banner "Demo mode" + tour gợi ý theo vai trò (`components/layout/demo-banner.tsx`).
-- [ ] Trang `/status` hoặc footer hiển thị version/commit SHA đang chạy.
+- [x] Trang `/status` (công khai) + footer sidebar hiển thị version/commit SHA đang chạy (actuator `/info`, `APP_COMMIT`, build-info).
 - [x] Dữ liệu demo "sống": job sinh hoạt động nhẹ mỗi ngày (issue chuyển trạng thái, log giờ) để dashboard không đứng yên.
 - [x] Reset dữ liệu nghiệp vụ hằng đêm: bật `APP_DEMO_RESET_DATA=true` (xoá dự án/ticket/billing rồi seed lại). **Chưa bật trên Coolify.**
 
@@ -96,7 +96,7 @@
 ### Bảo mật & vận hành
 - [x] Rate limit endpoint auth/OTP theo IP (`AuthRateLimitFilter`, in-memory, 10 req/60s; cấu hình `app.rate-limit.auth.*`).
 - [ ] Audit log (ai sửa gì, khi nào) cho issue/hợp đồng/timesheet — có màn xem cho Admin.
-- [ ] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
+- [x] Observability: Micrometer + Prometheus/Grafana hoặc ít nhất structured JSON log + correlation id.
 - [ ] Backup Postgres tự động trên Coolify.
 - [x] Security headers (CSP, HSTS, X-Frame-Options…) trong `next.config.ts`.
 
@@ -104,9 +104,9 @@
 - [ ] Thông báo in-app + email (được giao issue, timesheet bị từ chối, milestone tới hạn).
 - [ ] Comment + @mention trong issue, đính kèm file.
 - [x] Hoá đơn PDF và xuất Excel timesheet (`GET /timesheets/me/export.xlsx`, `GET /projects/{id}/timesheet/export.xlsx`; 3 sheet: tổng hợp, chi tiết, theo ngày; cột chi phí chỉ có khi người xem được phép).
-- [ ] Postgres full-text search cho issue.
+- [x] Postgres full-text search cho issue (V23, GIN index `simple`, prefix match).
 - [ ] i18n Việt/Anh (người xem portfolio có thể là nhà tuyển dụng nước ngoài).
-- [ ] Responsive mobile cho board/dashboard (dark mode đã có).
+- [x] Responsive mobile cho board/dashboard (dark mode đã có).
 
 ## 4. Lưu ý vận hành
 - **Mật khẩu SMTP cũ vẫn nằm trong lịch sử git của repo public** — phải đổi mật khẩu hộp thư `no-reply@hdung7903.id.vn`. Viết lại lịch sử (`git filter-repo` + force push) là tùy chọn, không thay thế việc đổi mật khẩu.

@@ -112,6 +112,31 @@ public class IssueServiceTest {
     }
 
     @Test
+    public void fullTextSearchMatchesPrefixesVietnameseAndDescriptionWithIndex() {
+        User user = anyUser();
+        ProjectDto p = newProject(user, "FTS");
+        issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Sửa lỗi đăng nhập").description("Người dùng không thể vào hệ thống").issueType("BUG").build(), user);
+        issueService.createIssue(CreateIssueRequest.builder().projectId(p.getId())
+                .title("Export report").description("Generate quarterly PDF").issueType("TASK").build(), user);
+        em.flush();
+        em.clear();
+
+        assertEquals(1L, issueService.searchIssues("đăng nhập", p.getId(), null, null, null, null, null, 0, 20).get("totalElements"));
+        assertEquals(1L, issueService.searchIssues("hệ thống", p.getId(), null, null, null, null, null, 0, 20).get("totalElements"));
+        assertEquals(1L, issueService.searchIssues("quart", p.getId(), null, null, null, null, null, 0, 20).get("totalElements"));
+        assertEquals(0L, issueService.searchIssues("đăng report", p.getId(), null, null, null, null, null, 0, 20).get("totalElements"));
+        // tsquery syntax characters must not break the query
+        assertEquals(0L, issueService.searchIssues("a & | ! ( ' :*", p.getId(), null, null, null, null, null, 0, 20).get("totalElements"));
+        // project visibility still applies
+        assertEquals(0L, issueService.searchIssues("report", null, null, null, null, null, java.util.List.of(), 0, 20).get("totalElements"));
+
+        Number idx = (Number) em.createNativeQuery(
+                "select count(*) from pg_indexes where indexname = 'idx_issues_fts'").getSingleResult();
+        assertEquals(1, idx.intValue());
+    }
+
+    @Test
     public void rankingMovesIssuesAndSubtasksAreValidated() {
         User user = anyUser();
         ProjectDto p = newProject(user, "RNK");
