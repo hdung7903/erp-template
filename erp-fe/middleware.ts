@@ -13,6 +13,12 @@ const PROTECTED_PREFIXES = [
   '/tickets',
   '/settings',
   '/profile',
+  '/issues',
+  '/billing',
+  '/resources',
+  '/notifications',
+  '/timesheet',
+  '/audit-logs',
 ];
 
 /**
@@ -63,6 +69,12 @@ export const config = {
     '/tickets/:path*',
     '/settings/:path*',
     '/profile/:path*',
+    '/issues/:path*',
+    '/billing/:path*',
+    '/resources/:path*',
+    '/notifications/:path*',
+    '/timesheet/:path*',
+    '/audit-logs/:path*',
     '/auth/:path*',
   ],
 };
