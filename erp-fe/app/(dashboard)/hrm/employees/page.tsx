@@ -3,22 +3,10 @@
 import { getErrorMessage } from '@/lib/errors';
 import { useAsyncEffect } from '@/hooks/use-async-effect';
 import React, { useState } from 'react';
-import { useAuth } from '@/hooks/use-auth';
-import { z } from 'zod';
-import { fullNameSchema, emailSchema, optionalPhoneSchema, optionalCccdSchema } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -28,21 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { CustomPagination } from '@/components/ui/custom-pagination';
-import { 
-  Search, 
-  Plus, 
-  Mail, 
-  Phone, 
-  Building, 
-  Briefcase, 
-  Calendar, 
-  Shield, 
-  CreditCard, 
-  Sparkles,
-  UserCheck,
-  Award,
-  ShieldAlert
-} from 'lucide-react';
+import { Search, Mail, Phone, Building, Briefcase } from 'lucide-react';
 import { toast } from 'sonner';
 import { employeeService, EmployeeDto } from '@/services/hrm';
 import { DEPARTMENTS, LEVELS } from '@/features/employees/constants';
@@ -51,7 +25,6 @@ import { EmployeeDetailDialog } from '@/features/employees/employee-detail-dialo
 import { ToggleStatusDialog } from '@/features/employees/toggle-status-dialog';
 
 export default function EmployeesPage() {
-  const { currentRole, hasPermission } = useAuth();
   
   // Filter States
   const [search, setSearch] = useState('');
@@ -63,8 +36,7 @@ export default function EmployeesPage() {
   const [itemsPerPage, setItemsPerPage] = useState(10); // Default to 10 for enterprise standard
 
   // Dialog States
-  const [open, setOpen] = useState(false);
-  const [selectedEmp, setSelectedEmp] = useState<EmployeeDto | null>(null);
+    const [selectedEmp, setSelectedEmp] = useState<EmployeeDto | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
