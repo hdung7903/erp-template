@@ -9,6 +9,7 @@ import com.hdung7903.erp.modules.billing.repository.ClientContractRepository;
 import com.hdung7903.erp.modules.billing.repository.ClientRepository;
 import com.hdung7903.erp.modules.billing.repository.ContractMilestoneRepository;
 import com.hdung7903.erp.modules.billing.service.BillingService;
+import com.hdung7903.erp.modules.billing.service.ExchangeRateService;
 import com.hdung7903.erp.modules.project.entity.Project;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
 import com.hdung7903.erp.modules.worklog.repository.WorkLogRepository;
@@ -20,12 +21,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +39,7 @@ class BillingServiceTest {
     @Mock ContractMilestoneRepository milestoneRepository;
     @Mock ProjectRepository projectRepository;
     @Mock WorkLogRepository workLogRepository;
+    @Mock ExchangeRateService exchangeRateService;
     @InjectMocks BillingService service;
 
     Client client;
@@ -118,5 +122,46 @@ class BillingServiceTest {
         when(clientRepository.existsById(id)).thenReturn(true);
         when(contractRepository.existsByClientId(id)).thenReturn(true);
         assertThrows(IllegalStateException.class, () -> service.deleteClient(id));
+    }
+
+    @Test
+    void foreignCurrencyContractIsConvertedWithRateOnMilestoneDueDate() {
+        ClientContract c = contract("FIXED_PRICE", BigDecimal.valueOf(10_000), null);
+        c.setCurrency("USD");
+        LocalDate due = LocalDate.of(2026, 3, 1);
+        when(contractRepository.search(null, null)).thenReturn(List.of(c));
+        when(milestoneRepository.findByContractIdOrderByDueDateAsc(c.getId())).thenReturn(List.of(
+                ContractMilestone.builder().amount(BigDecimal.valueOf(1_000)).status("PAID").dueDate(due).build()));
+        when(exchangeRateService.rateOnOrBefore("USD", due)).thenReturn(Optional.of(BigDecimal.valueOf(25_000)));
+        when(exchangeRateService.rateOnOrBefore(eq("USD"), eq(LocalDate.now()))).thenReturn(Optional.of(BigDecimal.valueOf(26_000)));
+        when(workLogRepository.sumHoursByProject(project.getId())).thenReturn(BigDecimal.TEN);
+        when(workLogRepository.sumCostByProject(project.getId())).thenReturn(BigDecimal.valueOf(5_000_000));
+
+        ProfitabilityDto p = service.profitability().get(0);
+
+        assertFalse(p.isRateMissing());
+        assertEquals("VND", p.getCurrency());
+        assertEquals(0, BigDecimal.valueOf(25_000_000).compareTo(p.getRevenue()));
+        assertEquals(0, BigDecimal.valueOf(20_000_000).compareTo(p.getMargin()));
+        assertEquals(0, BigDecimal.valueOf(260_000_000).compareTo(p.getContractValue()));
+    }
+
+    @Test
+    void missingRateFlagsProjectInsteadOfSummingMixedUnits() {
+        ClientContract c = contract("TIME_MATERIALS", null, BigDecimal.valueOf(50));
+        c.setCurrency("EUR");
+        when(contractRepository.search(null, null)).thenReturn(List.of(c));
+        when(exchangeRateService.rateOnOrBefore(eq("EUR"), any())).thenReturn(Optional.empty());
+        when(workLogRepository.sumHoursByProject(project.getId())).thenReturn(BigDecimal.TEN);
+        when(workLogRepository.sumCostByProject(project.getId())).thenReturn(BigDecimal.valueOf(5_000_000));
+
+        ProfitabilityDto p = service.profitability().get(0);
+
+        assertTrue(p.isRateMissing());
+        assertTrue(p.getRateWarning().contains("EUR"));
+        assertNull(p.getRevenue());
+        assertNull(p.getMargin());
+        assertNull(p.getMarginPercent());
+        assertEquals(0, BigDecimal.valueOf(5_000_000).compareTo(p.getCost()));
     }
 }

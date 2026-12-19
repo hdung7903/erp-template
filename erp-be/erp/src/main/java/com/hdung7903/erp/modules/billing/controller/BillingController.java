@@ -2,6 +2,7 @@ package com.hdung7903.erp.modules.billing.controller;
 
 import com.hdung7903.erp.modules.billing.dto.*;
 import com.hdung7903.erp.modules.billing.service.BillingService;
+import com.hdung7903.erp.modules.billing.service.ExchangeRateService;
 import com.hdung7903.erp.modules.billing.service.InvoicePdfService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,7 @@ public class BillingController {
 
     private final BillingService billingService;
     private final InvoicePdfService invoicePdfService;
+    private final ExchangeRateService exchangeRateService;
 
     @GetMapping("/clients")
     @PreAuthorize("hasAuthority('BILLING_VIEW')")
@@ -104,5 +106,30 @@ public class BillingController {
     @PreAuthorize("hasAuthority('BILLING_VIEW')")
     public List<ProfitabilityDto> profitability() {
         return billingService.profitability();
+    }
+
+    @GetMapping("/exchange-rates")
+    @PreAuthorize("hasAuthority('BILLING_VIEW')")
+    public List<ExchangeRateDto> exchangeRates() {
+        return exchangeRateService.list();
+    }
+
+    @PostMapping("/exchange-rates")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public ResponseEntity<ExchangeRateDto> createExchangeRate(@Valid @RequestBody ExchangeRateRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(exchangeRateService.create(request));
+    }
+
+    @PutMapping("/exchange-rates/{id}")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public ExchangeRateDto updateExchangeRate(@PathVariable UUID id, @Valid @RequestBody ExchangeRateRequest request) {
+        return exchangeRateService.update(id, request);
+    }
+
+    @DeleteMapping("/exchange-rates/{id}")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public ResponseEntity<Void> deleteExchangeRate(@PathVariable UUID id) {
+        exchangeRateService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -36,6 +36,7 @@ export interface ContractDto {
   startDate?: string;
   endDate?: string;
   status: string;
+  currency?: string;
   milestones: MilestoneDto[];
 }
 
@@ -46,22 +47,37 @@ export interface CreateContractRequest {
   contractType: 'FIXED_PRICE' | 'TIME_MATERIALS';
   fixedValue?: number;
   hourlyRate?: number;
+  currency?: string;
   startDate?: string;
   endDate?: string;
 }
 
+export interface ExchangeRateDto {
+  id: string;
+  currency: string;
+  rateDate: string;
+  /** VND per 1 unit of currency. */
+  rateToVnd: number;
+}
+
+export type ExchangeRateRequest = Omit<ExchangeRateDto, 'id'>;
+
 export interface ProfitabilityDto {
+  /** Reporting currency (VND). */
+  currency: string;
+  rateMissing: boolean;
+  rateWarning?: string | null;
   projectId: string;
   projectKey: string;
   projectName: string;
   clientName: string;
   contractType: string;
-  contractValue: number;
-  revenue: number;
-  outstanding: number;
+  contractValue?: number | null;
+  revenue?: number | null;
+  outstanding?: number | null;
   hours: number;
   cost: number;
-  margin: number;
+  margin?: number | null;
   marginPercent?: number | null;
 }
 
@@ -83,6 +99,11 @@ export const billingService = {
     apiFetch<void>(`${B}/milestones/${id}/status`, { method: 'PATCH', params: { status } }),
   downloadInvoice: (id: string) => apiDownload(`${B}/milestones/${id}/invoice.pdf`, 'invoice.pdf'),
   deleteMilestone: (id: string) => apiFetch<void>(`${B}/milestones/${id}`, { method: 'DELETE' }),
+
+  getExchangeRates: () => apiFetch<ExchangeRateDto[]>(`${B}/exchange-rates`, { method: 'GET' }),
+  createExchangeRate: (r: ExchangeRateRequest) =>
+    apiFetch<ExchangeRateDto>(`${B}/exchange-rates`, { method: 'POST', body: JSON.stringify(r) }),
+  deleteExchangeRate: (id: string) => apiFetch<void>(`${B}/exchange-rates/${id}`, { method: 'DELETE' }),
 
   getProfitability: () => apiFetch<ProfitabilityDto[]>(`${B}/profitability`, { method: 'GET' }),
 };

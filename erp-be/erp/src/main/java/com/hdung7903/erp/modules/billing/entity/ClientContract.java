@@ -39,6 +39,9 @@ public class ClientContract {
     private BigDecimal fixedValue;
     @Column(name = "hourly_rate")
     private BigDecimal hourlyRate;
+    @Column(nullable = false, length = 3)
+    @Builder.Default
+    private String currency = "VND";
     @Column(name = "start_date")
     private LocalDate startDate;
     @Column(name = "end_date")

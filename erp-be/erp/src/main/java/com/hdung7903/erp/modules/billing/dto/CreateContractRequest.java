@@ -15,6 +15,7 @@ public class CreateContractRequest {
     @NotBlank @Pattern(regexp = "FIXED_PRICE|TIME_MATERIALS") private String contractType;
     @PositiveOrZero private BigDecimal fixedValue;
     @PositiveOrZero private BigDecimal hourlyRate;
+    @Pattern(regexp = "[A-Za-z]{3}") private String currency;
     private LocalDate startDate;
     private LocalDate endDate;
 }

@@ -3,7 +3,7 @@
 import { AccessDenied } from '@/components/shared/access-denied';
 import React, { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { Download, Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Download, Loader2, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -12,17 +12,22 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { summarizeProfitability } from '@/lib/billing-report';
 import { useAuth } from '@/hooks/use-auth';
 import { projectService, type ProjectDto } from '@/services/project';
 import {
   billingService,
   type ClientDto,
   type ContractDto,
+  type ExchangeRateDto,
   type ProfitabilityDto,
 } from '@/services/billing';
 
 const vnd = (v?: number | null) =>
   v == null ? '—' : Number(v).toLocaleString('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+const money = (v: number | null | undefined, cur = 'VND') =>
+  v == null ? '—' : cur === 'VND' ? vnd(v) : `${Number(v).toLocaleString('vi-VN')} ${cur}`;
+const CURRENCIES = ['VND', 'USD', 'EUR', 'JPY', 'SGD'];
 const dmy = (d?: string) => (d ? format(new Date(`${d}T00:00:00`), 'dd/MM/yyyy') : '—');
 const selectCls = 'h-9 rounded-md border bg-transparent px-2 text-sm';
 const TYPE_LABEL: Record<string, string> = { FIXED_PRICE: 'Trọn gói', TIME_MATERIALS: 'T&M' };
@@ -35,12 +40,20 @@ function Profitability({ version }: { version: number }) {
   }, [version]);
 
   if (!rows) return <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>;
-  const totals = rows.reduce(
-    (a, r) => ({ revenue: a.revenue + r.revenue, cost: a.cost + r.cost, margin: a.margin + r.margin }),
-    { revenue: 0, cost: 0, margin: 0 },
-  );
+  const totals = summarizeProfitability(rows);
   return (
     <div className="space-y-4">
+      {totals.excluded.length > 0 && (
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            Thiếu tỷ giá — {totals.excluded.length} dự án chưa được tính vào tổng:
+            <ul className="list-disc pl-5">
+              {totals.excluded.map((r) => <li key={r.projectId}>{r.projectKey}: {r.rateWarning}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-3">
         <Card><CardHeader><CardDescription>Doanh thu ghi nhận</CardDescription><CardTitle>{vnd(totals.revenue)}</CardTitle></CardHeader></Card>
         <Card><CardHeader><CardDescription>Chi phí nhân công</CardDescription><CardTitle>{vnd(totals.cost)}</CardTitle></CardHeader></Card>
@@ -51,7 +64,7 @@ function Profitability({ version }: { version: number }) {
         <CardHeader>
           <CardTitle>Lợi nhuận theo dự án</CardTitle>
           <CardDescription>
-            Trọn gói: doanh thu = milestone đã xuất hoá đơn/thanh toán. T&amp;M: doanh thu = số giờ × đơn giá.
+            Mọi số tiền quy đổi sang VND theo tỷ giá gần nhất trước hoặc đúng ngày hạn milestone (T&M: hôm nay). Trọn gói: doanh thu = milestone đã xuất hoá đơn/thanh toán. T&amp;M: doanh thu = số giờ × đơn giá.
             Chi phí = số giờ × đơn giá nội bộ theo cấp bậc.
           </CardDescription>
         </CardHeader>
@@ -60,7 +73,7 @@ function Profitability({ version }: { version: number }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Dự án</TableHead><TableHead>Khách hàng</TableHead><TableHead>Loại</TableHead>
-                <TableHead className="text-right">Giờ</TableHead><TableHead className="text-right">Doanh thu</TableHead>
+                <TableHead className="text-right">Giờ</TableHead><TableHead className="text-right">Doanh thu (VND)</TableHead>
                 <TableHead className="text-right">Chi phí</TableHead><TableHead className="text-right">Lợi nhuận</TableHead>
                 <TableHead className="text-right">Biên</TableHead><TableHead className="text-right">Chờ thu</TableHead>
               </TableRow>
@@ -70,14 +83,15 @@ function Profitability({ version }: { version: number }) {
                 <TableRow><TableCell colSpan={9} className="text-center text-zinc-500">Chưa có hợp đồng nào.</TableCell></TableRow>
               )}
               {rows.map((r) => {
-                const loss = r.margin < 0;
+                const loss = (r.margin ?? 0) < 0;
+                const missing = r.rateMissing;
                 return (
                   <TableRow key={r.projectId}>
                     <TableCell className="font-medium">{r.projectKey}<div className="text-xs text-zinc-500">{r.projectName}</div></TableCell>
                     <TableCell>{r.clientName}</TableCell>
                     <TableCell>{r.contractType.split('+').map((t) => TYPE_LABEL[t] ?? t).join(' + ')}</TableCell>
                     <TableCell className="text-right font-mono">{Number(r.hours).toLocaleString('vi-VN')}h</TableCell>
-                    <TableCell className="text-right font-mono">{vnd(r.revenue)}</TableCell>
+                    <TableCell className="text-right font-mono">{missing ? <span title={r.rateWarning ?? ''} className="text-amber-600">Thiếu tỷ giá</span> : vnd(r.revenue)}</TableCell>
                     <TableCell className="text-right font-mono">{vnd(r.cost)}</TableCell>
                     <TableCell className={`text-right font-mono font-semibold ${loss ? 'text-red-600' : 'text-emerald-600'}`}>
                       <span className="inline-flex items-center gap-1">
@@ -86,10 +100,82 @@ function Profitability({ version }: { version: number }) {
                       </span>
                     </TableCell>
                     <TableCell className="text-right font-mono">{r.marginPercent == null ? '—' : `${r.marginPercent}%`}</TableCell>
-                    <TableCell className="text-right font-mono">{r.outstanding > 0 ? vnd(r.outstanding) : '—'}</TableCell>
+                    <TableCell className="text-right font-mono">{(r.outstanding ?? 0) > 0 ? vnd(r.outstanding) : '—'}</TableCell>
                   </TableRow>
                 );
               })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Rates({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
+  const [rates, setRates] = useState<ExchangeRateDto[]>([]);
+  const [form, setForm] = useState({ currency: 'USD', rateDate: format(new Date(), 'yyyy-MM-dd'), rate: '' });
+  const load = useCallback(() => { billingService.getExchangeRates().then(setRates).catch(() => setRates([])); }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await billingService.createExchangeRate({ currency: form.currency, rateDate: form.rateDate, rateToVnd: Number(form.rate) });
+      setForm({ ...form, rate: '' });
+      toast.success('Đã thêm tỷ giá');
+      load();
+      onChanged();
+    } catch { /* apiFetch toasts */ }
+  };
+  const remove = async (id: string) => {
+    try { await billingService.deleteExchangeRate(id); load(); onChanged(); } catch { /* toasted */ }
+  };
+
+  return (
+    <div className="space-y-4">
+      {canManage && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Thêm tỷ giá</CardTitle>
+            <CardDescription>1 đơn vị ngoại tệ = bao nhiêu VND, áp dụng từ ngày hiệu lực.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={submit} className="grid gap-3 md:grid-cols-4 items-end">
+              <div className="grid gap-1.5"><Label htmlFor="r-cur">Tiền tệ</Label>
+                <select id="r-cur" className={selectCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                  {CURRENCIES.filter((c) => c !== 'VND').map((c) => <option key={c} value={c}>{c}</option>)}
+                </select></div>
+              <div className="grid gap-1.5"><Label htmlFor="r-date">Ngày hiệu lực</Label>
+                <Input id="r-date" type="date" required value={form.rateDate} onChange={(e) => setForm({ ...form, rateDate: e.target.value })} /></div>
+              <div className="grid gap-1.5"><Label htmlFor="r-rate">VND / 1 đơn vị</Label>
+                <Input id="r-rate" type="number" min={0} step="any" required value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></div>
+              <Button type="submit"><Plus className="h-4 w-4" /> Thêm</Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardContent className="pt-6">
+          <Table>
+            <TableHeader><TableRow>
+              <TableHead>Tiền tệ</TableHead><TableHead>Ngày hiệu lực</TableHead>
+              <TableHead className="text-right">VND / 1 đơn vị</TableHead>{canManage && <TableHead className="w-10" />}
+            </TableRow></TableHeader>
+            <TableBody>
+              {rates.length === 0 && (
+                <TableRow><TableCell colSpan={4} className="text-center text-zinc-500">Chưa có tỷ giá nào.</TableCell></TableRow>
+              )}
+              {rates.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">{r.currency}</TableCell>
+                  <TableCell>{dmy(r.rateDate)}</TableCell>
+                  <TableCell className="text-right font-mono">{Number(r.rateToVnd).toLocaleString('vi-VN')}</TableCell>
+                  {canManage && (
+                    <TableCell><Button variant="ghost" size="icon" onClick={() => remove(r.id)} aria-label="Xoá tỷ giá"><Trash2 className="h-4 w-4" /></Button></TableCell>
+                  )}
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </CardContent>
@@ -180,7 +266,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
   const [contracts, setContracts] = useState<ContractDto[]>([]);
   const [clients, setClients] = useState<ClientDto[]>([]);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
-  const [form, setForm] = useState({ clientId: '', projectId: '', name: '', type: 'FIXED_PRICE', value: '' });
+  const [form, setForm] = useState({ clientId: '', projectId: '', name: '', type: 'FIXED_PRICE', value: '', currency: 'VND' });
   const [ms, setMs] = useState<Record<string, { name: string; amount: string }>>({});
 
   const load = useCallback(() => { billingService.getContracts().then(setContracts).catch(() => setContracts([])); }, []);
@@ -199,7 +285,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
     const fixed = form.type === 'FIXED_PRICE';
     guard(() => billingService.createContract({
       clientId: form.clientId, projectId: form.projectId, name: form.name, contractType: form.type as 'FIXED_PRICE' | 'TIME_MATERIALS',
-      fixedValue: fixed ? Number(form.value) : undefined, hourlyRate: fixed ? undefined : Number(form.value),
+      currency: form.currency, fixedValue: fixed ? Number(form.value) : undefined, hourlyRate: fixed ? undefined : Number(form.value),
     }));
   };
 
@@ -209,7 +295,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
         <Card>
           <CardHeader><CardTitle>Thêm hợp đồng</CardTitle></CardHeader>
           <CardContent>
-            <form onSubmit={create} className="grid gap-3 md:grid-cols-6 items-end">
+            <form onSubmit={create} className="grid gap-3 md:grid-cols-7 items-end">
               <div className="grid gap-1.5"><Label htmlFor="k-client">Khách hàng</Label>
                 <select id="k-client" className={selectCls} value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}>
                   <option value="">—</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -224,8 +310,12 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                 <select id="k-type" className={selectCls} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
                   <option value="FIXED_PRICE">Trọn gói</option><option value="TIME_MATERIALS">T&amp;M</option>
                 </select></div>
-              <div className="grid gap-1.5"><Label htmlFor="k-value">{form.type === 'FIXED_PRICE' ? 'Giá trị (VND)' : 'Đơn giá/giờ (VND)'}</Label>
+              <div className="grid gap-1.5"><Label htmlFor="k-value">{form.type === 'FIXED_PRICE' ? 'Giá trị' : 'Đơn giá/giờ'}</Label>
                 <Input id="k-value" type="number" min={0} required value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>
+              <div className="grid gap-1.5"><Label htmlFor="k-cur">Tiền tệ</Label>
+                <select id="k-cur" className={selectCls} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                  {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select></div>
               <Button type="submit"><Plus className="h-4 w-4" /> Thêm</Button>
             </form>
           </CardContent>
@@ -240,7 +330,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                 <CardTitle className="text-base">{c.name}</CardTitle>
                 <CardDescription>
                   {c.clientName} · {c.projectKey} · {TYPE_LABEL[c.contractType]} ·{' '}
-                  {c.contractType === 'FIXED_PRICE' ? vnd(c.fixedValue) : `${vnd(c.hourlyRate)}/giờ`}
+                  {c.contractType === 'FIXED_PRICE' ? money(c.fixedValue, c.currency) : `${money(c.hourlyRate, c.currency)}/giờ`}
                 </CardDescription>
               </div>
               {canManage && (
@@ -260,7 +350,7 @@ function Contracts({ canManage, onChanged }: { canManage: boolean; onChanged: ()
                     {c.milestones.map((m) => (
                       <TableRow key={m.id}>
                         <TableCell>{m.name}</TableCell><TableCell>{dmy(m.dueDate)}</TableCell>
-                        <TableCell className="text-right font-mono">{vnd(m.amount)}</TableCell>
+                        <TableCell className="text-right font-mono">{money(m.amount, c.currency)}</TableCell>
                         <TableCell>
                           {canManage ? (
                             <select aria-label={`Trạng thái ${m.name}`} className={selectCls} value={m.status}
@@ -325,10 +415,12 @@ export default function BillingPage() {
           <TabsTrigger value="profit">Lợi nhuận</TabsTrigger>
           <TabsTrigger value="contracts">Hợp đồng</TabsTrigger>
           <TabsTrigger value="clients">Khách hàng</TabsTrigger>
+          <TabsTrigger value="rates">Tỷ giá</TabsTrigger>
         </TabsList>
         <TabsContent value="profit" className="mt-4"><Profitability version={version} /></TabsContent>
         <TabsContent value="contracts" className="mt-4"><Contracts canManage={canManage} onChanged={bump} /></TabsContent>
         <TabsContent value="clients" className="mt-4"><Clients canManage={canManage} onChanged={bump} /></TabsContent>
+        <TabsContent value="rates" className="mt-4"><Rates canManage={canManage} onChanged={bump} /></TabsContent>
       </Tabs>
     </div>
   );

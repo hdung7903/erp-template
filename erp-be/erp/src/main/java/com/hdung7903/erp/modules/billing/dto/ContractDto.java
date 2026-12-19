@@ -23,6 +23,8 @@ public class ContractDto {
     private LocalDate startDate;
     private LocalDate endDate;
     private String status;
+    /** ISO currency of fixedValue, hourlyRate and milestone amounts. */
+    private String currency;
     private List<MilestoneDto> milestones;
 
     @Data

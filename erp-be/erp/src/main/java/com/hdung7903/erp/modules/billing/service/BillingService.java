@@ -4,6 +4,7 @@ import com.hdung7903.erp.modules.billing.dto.*;
 import com.hdung7903.erp.modules.billing.entity.Client;
 import com.hdung7903.erp.modules.billing.entity.ClientContract;
 import com.hdung7903.erp.modules.billing.entity.ContractMilestone;
+import com.hdung7903.erp.modules.billing.entity.ExchangeRate;
 import com.hdung7903.erp.modules.billing.repository.ClientContractRepository;
 import com.hdung7903.erp.modules.billing.repository.ClientRepository;
 import com.hdung7903.erp.modules.billing.repository.ContractMilestoneRepository;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.*;
 
 @Service
@@ -29,6 +31,7 @@ public class BillingService {
     private final ContractMilestoneRepository milestoneRepository;
     private final ProjectRepository projectRepository;
     private final WorkLogRepository workLogRepository;
+    private final ExchangeRateService exchangeRateService;
 
     // ---- Clients ----
 
@@ -89,6 +92,7 @@ public class BillingService {
         }
         ClientContract saved = contractRepository.save(ClientContract.builder()
                 .client(client).project(project).name(req.getName()).contractType(req.getContractType())
+                .currency(req.getCurrency() == null || req.getCurrency().isBlank() ? "VND" : req.getCurrency().trim().toUpperCase())
                 .fixedValue(fixed ? req.getFixedValue() : null).hourlyRate(fixed ? null : req.getHourlyRate())
                 .startDate(req.getStartDate()).endDate(req.getEndDate()).build());
         return toDto(saved);
@@ -152,31 +156,59 @@ public class BillingService {
             BigDecimal revenue = BigDecimal.ZERO, outstanding = BigDecimal.ZERO, value = BigDecimal.ZERO;
             Set<String> types = new LinkedHashSet<>();
             Set<String> clients = new LinkedHashSet<>();
+            Set<String> missing = new LinkedHashSet<>();
+            LocalDate today = LocalDate.now();
             for (ClientContract c : contracts) {
                 types.add(c.getContractType());
                 clients.add(c.getClient().getName());
+                String cur = c.getCurrency() == null ? "VND" : c.getCurrency().trim();
                 if (ClientContract.FIXED_PRICE.equals(c.getContractType())) {
-                    value = value.add(nz(c.getFixedValue()));
+                    value = value.add(convert(nz(c.getFixedValue()), cur, today, missing));
                     for (ContractMilestone m : milestoneRepository.findByContractIdOrderByDueDateAsc(c.getId())) {
                         if ("PLANNED".equals(m.getStatus())) continue;
-                        revenue = revenue.add(m.getAmount());
-                        if ("INVOICED".equals(m.getStatus())) outstanding = outstanding.add(m.getAmount());
+                        BigDecimal vnd = convert(m.getAmount(), cur, m.getDueDate() != null ? m.getDueDate() : today, missing);
+                        revenue = revenue.add(vnd);
+                        if ("INVOICED".equals(m.getStatus())) outstanding = outstanding.add(vnd);
                     }
                 } else {
-                    revenue = revenue.add(hours.multiply(nz(c.getHourlyRate())));
+                    revenue = revenue.add(convert(hours.multiply(nz(c.getHourlyRate())), cur, today, missing));
                 }
             }
-            revenue = revenue.setScale(0, RoundingMode.HALF_UP);
-            BigDecimal margin = revenue.subtract(cost);
-            BigDecimal pct = revenue.signum() == 0 ? null
-                    : margin.multiply(BigDecimal.valueOf(100)).divide(revenue, 1, RoundingMode.HALF_UP);
+            boolean rateMissing = !missing.isEmpty();
+            String warning = rateMissing ? "Thiếu tỷ giá quy đổi sang VND: " + String.join(", ", missing)
+                    + ". Thêm tỷ giá ở tab Tỷ giá để tính doanh thu và lợi nhuận." : null;
+            BigDecimal margin = null, pct = null;
+            if (rateMissing) {
+                revenue = null;
+                outstanding = null;
+                value = null;
+            } else {
+                revenue = revenue.setScale(0, RoundingMode.HALF_UP);
+                outstanding = outstanding.setScale(0, RoundingMode.HALF_UP);
+                value = value.setScale(0, RoundingMode.HALF_UP);
+                margin = revenue.subtract(cost);
+                pct = revenue.signum() == 0 ? null
+                        : margin.multiply(BigDecimal.valueOf(100)).divide(revenue, 1, RoundingMode.HALF_UP);
+            }
             result.add(ProfitabilityDto.builder().projectId(p.getId()).projectKey(p.getProjectKey())
                     .projectName(p.getName()).clientName(String.join(", ", clients))
                     .contractType(String.join("+", types)).contractValue(value).revenue(revenue)
-                    .outstanding(outstanding).hours(hours).cost(cost).margin(margin).marginPercent(pct).build());
+                    .outstanding(outstanding).hours(hours).cost(cost).margin(margin).marginPercent(pct)
+                    .currency("VND").rateMissing(rateMissing).rateWarning(warning).build());
         }
         result.sort(Comparator.comparing(ProfitabilityDto::getProjectKey));
         return result;
+    }
+
+    /** Converts to VND at the latest rate on/before {@code date}; records the currency in {@code missing} when none exists. */
+    private BigDecimal convert(BigDecimal amount, String currency, LocalDate date, Set<String> missing) {
+        if (ExchangeRate.REPORTING_CURRENCY.equals(currency)) return amount;
+        return exchangeRateService.rateOnOrBefore(currency, date)
+                .map(amount::multiply)
+                .orElseGet(() -> {
+                    missing.add(currency + " (≤ " + date + ")");
+                    return BigDecimal.ZERO;
+                });
     }
 
     // ---- mapping ----
@@ -203,7 +235,7 @@ public class BillingService {
     private ContractDto toDto(ClientContract c) {
         return ContractDto.builder().id(c.getId()).clientId(c.getClient().getId()).clientName(c.getClient().getName())
                 .projectId(c.getProject().getId()).projectKey(c.getProject().getProjectKey()).name(c.getName())
-                .contractType(c.getContractType()).fixedValue(c.getFixedValue()).hourlyRate(c.getHourlyRate())
+                .contractType(c.getContractType()).currency(c.getCurrency()).fixedValue(c.getFixedValue()).hourlyRate(c.getHourlyRate())
                 .startDate(c.getStartDate()).endDate(c.getEndDate()).status(c.getStatus())
                 .milestones(milestoneRepository.findByContractIdOrderByDueDateAsc(c.getId()).stream()
                         .map(m -> ContractDto.MilestoneDto.builder().id(m.getId()).name(m.getName())
