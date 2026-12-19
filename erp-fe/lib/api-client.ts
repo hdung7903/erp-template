@@ -45,6 +45,13 @@ export async function apiDownload(endpoint: string, fallbackName: string): Promi
   URL.revokeObjectURL(url);
 }
 
+/** True for application/json and vendor types such as application/vnd.spring-boot.actuator.v3+json. */
+export function isJsonContentType(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+  return mime === 'application/json' || mime.endsWith('+json');
+}
+
 export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
   const { params, headers, showErrorToast = true, ...restOptions } = options;
 
@@ -187,7 +194,7 @@ export async function apiFetch<T>(endpoint: string, options: ApiOptions = {}): P
 
     // 6. Return response payload (handle empty or text responses)
     const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
+    if (isJsonContentType(contentType)) {
       return response.json() as Promise<T>;
     }
     
