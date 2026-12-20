@@ -69,4 +69,44 @@ class SeedAccountsMigrationTest {
         assertThat(authService.authenticateUser(login("admin@hdung7903.id.vn", DemoDataSeeder.DEMO_PASSWORD))
                 .getAccessToken()).isNotBlank();
     }
+
+    private void runV30() throws Exception {
+        jdbc.execute(StreamUtils.copyToString(
+                new ClassPathResource("db/migration/V30__Disable_Seed_Accounts_By_Identity.sql").getInputStream(),
+                StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void v30DisablesSeedAccountsEvenWhenHashWasReEncoded() throws Exception {
+        // DemoResetJob re-encodes the demo password with a fresh salt: V29's exact-hash match misses it
+        String reEncoded = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+                .encode(DemoDataSeeder.DEMO_PASSWORD);
+        jdbc.update("UPDATE users SET status='ACTIVE', password_hash=? WHERE id::text LIKE 'd_a8fb21-%'", reEncoded);
+        runV29Only();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM users WHERE id::text LIKE 'd_a8fb21-%' AND status='ACTIVE'", Integer.class))
+                .isEqualTo(4);
+        runV30();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM users WHERE id::text LIKE 'd_a8fb21-%' AND status='INACTIVE' AND password_hash='!DISABLED'",
+                Integer.class)).isEqualTo(4);
+        assertThrows(RuntimeException.class,
+                () -> authService.authenticateUser(login("admin@hdung7903.id.vn", DemoDataSeeder.DEMO_PASSWORD)));
+    }
+
+    @Test
+    void demoSeederReactivatesAccountsDisabledByV30() throws Exception {
+        runV30();
+        assertThrows(RuntimeException.class,
+                () -> authService.authenticateUser(login("hr@hdung7903.id.vn", DemoDataSeeder.DEMO_PASSWORD)));
+        seeder.run(null);
+        assertThat(authService.authenticateUser(login("hr@hdung7903.id.vn", DemoDataSeeder.DEMO_PASSWORD))
+                .getAccessToken()).isNotBlank();
+    }
+
+    private void runV29Only() throws Exception {
+        jdbc.execute(StreamUtils.copyToString(
+                new ClassPathResource("db/migration/V29__Disable_Public_Seed_Accounts.sql").getInputStream(),
+                StandardCharsets.UTF_8));
+    }
 }

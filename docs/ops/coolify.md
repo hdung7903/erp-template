@@ -60,6 +60,7 @@ Coolify manages the database itself, so use its built-in scheduled backups inste
 | `APP_CORS_ALLOWED_ORIGINS` (`APP_CORS`) | the public frontend origin, e.g. `https://app.example.com` | no trailing slash, no wildcard |
 | `APP_LOGIN_URL` | same frontend origin | |
 | `NEXT_PUBLIC_API_URL` | public API origin | build arg, set before build |
+| `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` | set on first non-demo deploy, then remove | creates the first ADMIN only when no ACTIVE admin exists; password change forced at first login; password is never logged. Needed because migrations V29/V30 disable the seeded `*@hdung7903.id.vn` accounts (also those whose password was changed or re-encoded) unless `APP_DEMO_ENABLED=true` |
 | `APP_DEMO_ENABLED` | `true` for the portfolio demo, else `false` | seeds demo data and accounts |
 | `APP_DEMO_RESET_DATA` | `true` only on the public demo | periodically resets data; never on real data |
 | `APP_DEMO_LOCKDOWN` | `true` on the public demo | restricts destructive actions; read by the backend (`app.demo.lockdown`, see ADR-0009) |

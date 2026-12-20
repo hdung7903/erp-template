@@ -135,7 +135,14 @@ public class LeaveService {
         }
 
         String current = request.getStatus();
-        boolean isPm = approver.getRole() != null && "PROJECT_MANAGER".equalsIgnoreCase(approver.getRole().getName());
+        // Decide the approval tier by permission, not role name: LEAVE_APPROVE = final (HR) tier;
+        // a role holding only LEAVE_APPROVE_PRELIMINARY (any name) is limited to the preliminary tier.
+        Set<String> perms = permissionCodes(approver);
+        boolean isHr = perms.contains("LEAVE_APPROVE");
+        if (!isHr && !perms.contains("LEAVE_APPROVE_PRELIMINARY")) {
+            throw new org.springframework.security.access.AccessDeniedException("Bạn không có quyền duyệt đơn nghỉ phép");
+        }
+        boolean isPm = !isHr;
         String step = isPm ? "PM_PRELIMINARY" : "HR_REVIEW";
         String nextStatus;
 
@@ -294,23 +301,31 @@ public class LeaveService {
                 .divide(new BigDecimal("480.0"), 2, RoundingMode.HALF_UP);
     }
 
+    private static Set<String> permissionCodes(User u) {
+        if (u.getRole() == null || u.getRole().getPermissions() == null) return Set.of();
+        return u.getRole().getPermissions().stream()
+                .map(com.hdung7903.erp.modules.user.entity.Permission::getCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Creates the first balance of a year. Concurrent first requests would collide on uq_user_year, so the
+     * insert is idempotent (ON CONFLICT DO NOTHING, which also waits for an in-flight winner) and the row is
+     * then re-read under lock. A DataIntegrityViolationException is tolerated the same way.
+     */
     private LeaveBalance createDefaultBalanceForYear(User user, int year) {
         // Base allowed leave is 12 days
         int seniorityYears = Math.max(0, year - user.getJoinDate().getYear());
         int seniorityDays = seniorityYears / 5;
         BigDecimal totalAllowed = new BigDecimal("12.0").add(new BigDecimal(seniorityDays));
-
-        LeaveBalance balance = LeaveBalance.builder()
-                .user(user)
-                .year(year)
-                .totalAllowed(totalAllowed)
-                .used(BigDecimal.ZERO)
-                .remaining(totalAllowed)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-
-        return leaveBalanceRepository.save(balance);
+        try {
+            leaveBalanceRepository.insertIfAbsent(UUID.randomUUID(), user.getId(), year, totalAllowed);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            log.debug("Leave balance for user {} year {} created concurrently, re-reading", user.getId(), year);
+        }
+        return leaveBalanceRepository.findByUserIdAndYear(user.getId(), year)
+                .orElseThrow(() -> new IllegalStateException("Không thể khởi tạo số dư phép năm " + year));
     }
 
     private LeaveBalanceDto mapToLeaveBalanceDto(LeaveBalance balance) {

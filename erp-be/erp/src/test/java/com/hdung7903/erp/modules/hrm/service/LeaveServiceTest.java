@@ -52,14 +52,20 @@ class LeaveServiceTest {
     @BeforeEach
     void setUp() {
         user = User.builder().id(UUID.randomUUID()).fullName("An").joinDate(LocalDate.of(2020, 1, 1)).build();
-        hr = User.builder().id(UUID.randomUUID()).fullName("Hr").role(Role.builder().name("HR_MANAGER").build()).build();
-        pm = User.builder().id(UUID.randomUUID()).fullName("Pm").role(Role.builder().name("PROJECT_MANAGER").build()).build();
+        hr = User.builder().id(UUID.randomUUID()).fullName("Hr").role(roleWith("HR_MANAGER", "LEAVE_APPROVE")).build();
+        pm = User.builder().id(UUID.randomUUID()).fullName("Pm").role(roleWith("PROJECT_MANAGER", "LEAVE_APPROVE_PRELIMINARY")).build();
         for (User u : List.of(user, hr, pm)) when(userRepository.findById(u.getId())).thenReturn(Optional.of(u));
         when(systemConfigService.getWorkingHours()).thenReturn(new SystemConfigService.WorkingHoursConfig(
                 LocalTime.of(8, 30), LocalTime.of(17, 30), LocalTime.of(12, 0), LocalTime.of(13, 0)));
         when(leaveBalanceRepository.save(any(LeaveBalance.class))).thenAnswer(i -> i.getArgument(0));
         when(leaveRequestRepository.sumOpenAnnualDays(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
+    }
+
+    private static Role roleWith(String name, String... codes) {
+        java.util.Set<com.hdung7903.erp.modules.user.entity.Permission> perms = new java.util.HashSet<>();
+        for (String c : codes) perms.add(com.hdung7903.erp.modules.user.entity.Permission.builder().code(c).build());
+        return Role.builder().name(name).permissions(perms).build();
     }
 
     private SubmitLeaveRequest submit(String type, LocalDateTime s, LocalDateTime e) {
@@ -71,9 +77,62 @@ class LeaveServiceTest {
         return LeaveBalance.builder().user(user).year(2026).totalAllowed(t).used(u).remaining(t.subtract(u)).build();
     }
 
+    /** First lookup misses; after insertIfAbsent the row is visible with the inserted allowance. */
+    private void stubInsertThenRead(BigDecimal total) {
+        when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026))
+                .thenReturn(Optional.empty(), Optional.of(balance(total.toPlainString(), "0")));
+    }
+
+    @Test
+    void concurrentFirstBalanceCreationRereadsInsteadOfFailing() {
+        when(leaveBalanceRepository.insertIfAbsent(any(), eq(user.getId()), eq(2026), any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uq_user_year"));
+        stubInsertThenRead(new BigDecimal("12.0"));
+        LeaveBalanceDto dto = service.getMyBalance(user.getId(), 2026);
+        assertEquals(0, new BigDecimal("12.0").compareTo(dto.getTotalAllowed()));
+    }
+
+    @Test
+    void customRoleWithOnlyPreliminaryAuthorityIsTreatedAsPm() {
+        User custom = User.builder().id(UUID.randomUUID()).fullName("Lead")
+                .role(roleWith("TEAM_LEAD", "LEAVE_APPROVE_PRELIMINARY")).build();
+        when(userRepository.findById(custom.getId())).thenReturn(Optional.of(custom));
+        LeaveRequest req = pending();
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
+        assertEquals("APPROVED_BY_PM", service.approveRequest(req.getId(), custom.getId(), "APPROVE", new LeaveApprovalRequest()).getStatus());
+        // cannot give final approval nor cancel an already APPROVED request
+        LeaveRequest done = pending();
+        done.setStatus("APPROVED");
+        when(leaveRequestRepository.findByIdForUpdate(done.getId())).thenReturn(Optional.of(done));
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(done.getId(), custom.getId(), "REJECT", new LeaveApprovalRequest()));
+        assertEquals("APPROVED", done.getStatus());
+    }
+
+    @Test
+    void customRoleWithLeaveApproveIsTreatedAsHrRegardlessOfName() {
+        User custom = User.builder().id(UUID.randomUUID()).fullName("Boss")
+                .role(roleWith("PROJECT_MANAGER", "LEAVE_APPROVE")).build();
+        when(userRepository.findById(custom.getId())).thenReturn(Optional.of(custom));
+        LeaveRequest req = pending();
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
+        when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(balance("12", "0")));
+        assertEquals("APPROVED", service.approveRequest(req.getId(), custom.getId(), "APPROVE", new LeaveApprovalRequest()).getStatus());
+    }
+
+    @Test
+    void userWithoutAnyLeaveAuthorityCannotApprove() {
+        User nobody = User.builder().id(UUID.randomUUID()).fullName("Nobody").role(roleWith("DEVELOPER")).build();
+        when(userRepository.findById(nobody.getId())).thenReturn(Optional.of(nobody));
+        LeaveRequest req = pending();
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> service.approveRequest(req.getId(), nobody.getId(), "APPROVE", new LeaveApprovalRequest()));
+    }
+
     @Test
     void defaultBalanceGrantsTwelveDaysPlusOnePerFiveYearsSeniority() {
         when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.empty());
+        stubInsertThenRead(new BigDecimal("13.0"));
         LeaveBalanceDto dto = service.getMyBalance(user.getId(), 2026);
         assertEquals(0, new BigDecimal("13.0").compareTo(dto.getTotalAllowed()));
         assertEquals(0, dto.getRemaining().compareTo(dto.getTotalAllowed()));

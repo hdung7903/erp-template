@@ -1,6 +1,8 @@
 package com.hdung7903.erp.shared.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -17,9 +19,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClientIpResolver {
 
+    private static final Logger log = LoggerFactory.getLogger(ClientIpResolver.class);
     static final String XFF = "X-Forwarded-For";
 
     private final int trustedProxyHops;
+    private final java.util.concurrent.atomic.AtomicBoolean warnedIgnoredXff = new java.util.concurrent.atomic.AtomicBoolean();
 
     public ClientIpResolver(@Value("${app.rate-limit.trusted-proxy-hops:0}") int trustedProxyHops) {
         this.trustedProxyHops = Math.max(0, trustedProxyHops);
@@ -35,6 +39,11 @@ public class ClientIpResolver {
                     if (!candidate.isEmpty() && candidate.length() <= 45) return candidate;
                 }
             }
+        }
+        else if (request.getHeader(XFF) != null && warnedIgnoredXff.compareAndSet(false, true)) {
+            log.warn("X-Forwarded-For header received but app.rate-limit.trusted-proxy-hops=0, so it is ignored and the "
+                    + "socket address is used for rate limiting. If the backend sits behind a reverse proxy, set "
+                    + "APP_RATE_LIMIT_TRUSTED_PROXY_HOPS to the number of trusted proxies (this warning is logged once).");
         }
         return request.getRemoteAddr();
     }

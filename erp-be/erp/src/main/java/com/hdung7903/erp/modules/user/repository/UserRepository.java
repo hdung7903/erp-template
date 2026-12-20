@@ -11,5 +11,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
     Optional<User> findByEmail(String email);
     long countByStatus(String status);
+    boolean existsByRole_NameAndStatus(String roleName, String status);
+
     java.util.List<User> findByRole_NameIn(java.util.Collection<String> roleNames);
 }
