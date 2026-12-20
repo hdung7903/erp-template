@@ -88,6 +88,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        ensureBaseAccounts();
         if (projectRepository.count() > 0) {
             seedAllocations(LocalDate.now());
             seedBilling(LocalDate.now());
@@ -333,6 +334,40 @@ public class DemoDataSeeder implements ApplicationRunner {
     private void allocate(User u, Project p, int pct, LocalDate from, LocalDate to, String role) {
         allocationRepository.save(Allocation.builder().user(u).project(p).percent(pct)
                 .startDate(from).endDate(to).role(role).build());
+    }
+
+    /**
+     * Migration V29 disables the publicly-known seeded accounts; in demo mode they are (re)activated
+     * here with the demo password, or created if missing.
+     */
+    private void ensureBaseAccounts() {
+        String[][] base = {
+            {"admin@hdung7903.id.vn", "Nguyễn Giám Đốc", "d1a8fb21-127e-4b4d-bb8e-0fde6b3a2a21", "00000000-0000-0000-0000-000000000001", "11111111-1111-1111-1111-111111111111", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+            {"hr@hdung7903.id.vn", "Lê Nhân Sự", "d2a8fb21-127e-4b4d-bb8e-0fde6b3a2a22", "00000000-0000-0000-0000-000000000002", "33333333-3333-3333-3333-333333333333", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+            {"pm@hdung7903.id.vn", "Phạm Quản Trị", "d3a8fb21-127e-4b4d-bb8e-0fde6b3a2a23", "00000000-0000-0000-0000-000000000003", "22222222-2222-2222-2222-222222222222", "cccccccc-cccc-cccc-cccc-cccccccccccc"},
+            {"dev@hdung7903.id.vn", "Nguyễn Lập Trình", "d4a8fb21-127e-4b4d-bb8e-0fde6b3a2a24", "00000000-0000-0000-0000-000000000004", "22222222-2222-2222-2222-222222222222", "dddddddd-dddd-dddd-dddd-dddddddddddd"}};
+        for (String[] b : base) {
+            User existing = userRepository.findByEmail(b[0]).orElse(null);
+            if (existing != null) {
+                if ("!DISABLED".equals(existing.getPasswordHash())) {
+                    existing.setPasswordHash(passwordEncoder.encode(DEMO_PASSWORD));
+                    existing.setStatus("ACTIVE");
+                    existing.setRequirePasswordChange(false);
+                    userRepository.save(existing);
+                }
+                continue;
+            }
+            var role = roleRepository.findById(UUID.fromString(b[3])).orElse(null);
+            if (role == null) continue;
+            userRepository.save(User.builder()
+                    .email(b[0]).fullName(b[1])
+                    .passwordHash(passwordEncoder.encode(DEMO_PASSWORD))
+                    .role(role)
+                    .department(departmentRepository.findById(UUID.fromString(b[4])).orElse(null))
+                    .level(jobLevelRepository.findById(UUID.fromString(b[5])).orElse(null))
+                    .joinDate(LocalDate.now().minusYears(2))
+                    .requirePasswordChange(false).build());
+        }
     }
 
     private User ensureUser(String email, String name, Department dept, JobLevel level) {

@@ -15,6 +15,7 @@
 Hệ thống quản lý dự án cho **công ty phần mềm**: Agile/Scrum (Sprint, Kanban realtime, Burndown/Velocity/CFD), **timesheet và chi phí nhân công**, **kế hoạch nguồn lực**, **khách hàng, hợp đồng và lợi nhuận dự án**, release notes tự sinh, liên kết commit/PR GitHub, nhân sự, chat thời gian thực. Backend Spring Boot + frontend Next.js, chạy toàn bộ bằng Docker Compose.
 
 > Dự án portfolio, dữ liệu trên bản demo là dữ liệu mẫu (có thể được đặt lại định kỳ).
+> Các tài khoản bên dưới chỉ tồn tại ở chế độ demo (`APP_DEMO_ENABLED=true`). Khi triển khai thật, migration V29 vô hiệu hóa chúng; tạo tài khoản quản trị riêng với mật khẩu mạnh.
 
 ## Dùng thử nhanh
 
