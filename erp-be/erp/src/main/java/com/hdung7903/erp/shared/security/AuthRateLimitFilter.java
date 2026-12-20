@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -24,7 +25,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     static final Set<String> LIMITED_PATHS = Set.of(
             "/api/v1/auth/login", "/api/v1/auth/forgot-password",
-            "/api/v1/auth/verify-otp", "/api/v1/auth/reset-password");
+            "/api/v1/auth/verify-otp", "/api/v1/auth/reset-password",
+            "/api/v1/auth/refresh-token");
+
+    /** Decoded, normalized path (same view the servlet mapping uses), so {@code /auth/logi%6e} cannot dodge the limit. */
+    private static String path(HttpServletRequest request) {
+        return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+    }
 
     private final int maxRequests;
     private final long windowMillis;
@@ -41,14 +48,14 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !LIMITED_PATHS.contains(request.getRequestURI());
+        return !"POST".equals(request.getMethod()) || !LIMITED_PATHS.contains(path(request));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         long now = System.currentTimeMillis();
-        long retryAfterMs = tryAcquire(request.getRequestURI() + '|' + clientIpResolver.resolve(request), now);
+        long retryAfterMs = tryAcquire(path(request) + '|' + clientIpResolver.resolve(request), now);
         if (retryAfterMs > 0) {
             response.setStatus(429);
             response.setHeader("Retry-After", String.valueOf((retryAfterMs + 999) / 1000));
