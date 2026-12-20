@@ -20,6 +20,15 @@ class ClientIpResolverTest {
     }
 
     @Test
+    void defaultPropertyIsZeroSoForgedHeaderIsIgnored() throws Exception {
+        java.util.Properties props = new java.util.Properties();
+        try (var in = getClass().getResourceAsStream("/application.properties")) { props.load(in); }
+        String v = props.getProperty("app.rate-limit.trusted-proxy-hops");
+        assertEquals("${APP_RATE_LIMIT_TRUSTED_PROXY_HOPS:0}", v);
+        assertEquals("10.0.0.9", new ClientIpResolver(0).resolve(req("6.6.6.6, 2.2.2.2")));
+    }
+
+    @Test
     void negativeHopsTreatedAsZero() {
         assertEquals("10.0.0.9", new ClientIpResolver(-3).resolve(req("1.1.1.1")));
     }

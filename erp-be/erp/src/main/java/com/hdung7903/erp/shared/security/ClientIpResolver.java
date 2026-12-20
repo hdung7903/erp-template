@@ -21,7 +21,7 @@ public class ClientIpResolver {
 
     private final int trustedProxyHops;
 
-    public ClientIpResolver(@Value("${app.rate-limit.trusted-proxy-hops:1}") int trustedProxyHops) {
+    public ClientIpResolver(@Value("${app.rate-limit.trusted-proxy-hops:0}") int trustedProxyHops) {
         this.trustedProxyHops = Math.max(0, trustedProxyHops);
     }
 

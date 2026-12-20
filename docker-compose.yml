@@ -76,6 +76,8 @@ services:
       APP_DEMO_ENABLED: ${APP_DEMO_ENABLED:-false}
       APP_DEMO_RESET_DATA: ${APP_DEMO_RESET_DATA:-false}
       APP_DEMO_LOCKDOWN: ${APP_DEMO_LOCKDOWN:-true}
+      # Backend sits behind Traefik/Coolify (one trusted proxy); the code default is 0 (ignore X-Forwarded-For)
+      APP_RATE_LIMIT_TRUSTED_PROXY_HOPS: ${APP_RATE_LIMIT_TRUSTED_PROXY_HOPS:-1}
       APP_COMMIT: ${SOURCE_COMMIT:-unknown}
       # Structured JSON logs (ecs | logstash); set empty for plain text
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOGGING_STRUCTURED_FORMAT_CONSOLE-ecs}
