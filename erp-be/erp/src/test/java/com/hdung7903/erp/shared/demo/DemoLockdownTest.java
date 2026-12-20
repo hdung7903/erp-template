@@ -78,7 +78,8 @@ class DemoLockdownTest {
         for (String uri : new String[]{
                 "/api/v1/auth/change%2Dpassword", "/api/v1/auth/change-password/",
                 "/api/v1/auth/CHANGE-password", "/api/v1/auth/first%2Dtime-change",
-                "/api/v1/tickets/upload", "/api/v1/tickets/%75pload"}) {
+                "/api/v1/tickets/upload", "/api/v1/tickets/%75pload",
+                "/api/v1/issues/" + java.util.UUID.randomUUID() + "/attachments"}) {
             mvc.perform(post(java.net.URI.create(uri)).contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("DEMO_LOCKDOWN"));
@@ -101,6 +102,15 @@ class DemoLockdownTest {
         assertThrows(locked, () -> authService.forgotPassword(new com.hdung7903.erp.modules.auth.dto.ForgotPasswordRequest()));
         assertThrows(locked, () -> authService.verifyOtp(new com.hdung7903.erp.modules.auth.dto.VerifyOtpRequest()));
         assertThrows(locked, () -> authService.resetPassword(new com.hdung7903.erp.modules.auth.dto.ResetPasswordRequest()));
+    }
+
+    @Autowired com.hdung7903.erp.modules.user.service.RolePermissionService rolePermissionService;
+
+    @Test
+    void roleAndPermissionCreationAreLocked() {
+        var locked = com.hdung7903.erp.shared.demo.DemoLockdown.LockedException.class;
+        assertThrows(locked, () -> rolePermissionService.createRole(new com.hdung7903.erp.modules.user.dto.CreateRoleRequest()));
+        assertThrows(locked, () -> rolePermissionService.createPermission(new com.hdung7903.erp.modules.user.dto.CreatePermissionRequest()));
     }
 
     @Autowired com.hdung7903.erp.modules.setting.service.SystemConfigService systemConfigService;

@@ -29,6 +29,7 @@ public class DemoLockdownFilter extends OncePerRequestFilter {
             "/auth/reset-password", "/auth/change-password", "/auth/first-time-change",
             "/auth/change-email");
     private static final String TICKET_UPLOAD = API + "/tickets/upload";
+    private static final Pattern ISSUE_ATTACHMENT_UPLOAD = Pattern.compile("^" + API + "/issues/[^/]+/attachments$");
     private static final Pattern WEBSOCKET = Pattern.compile("^" + API + "/ws(/.*)?$");
 
     @Value("${app.demo.lockdown:false}")
@@ -66,7 +67,7 @@ public class DemoLockdownFilter extends OncePerRequestFilter {
         if (!"POST".equals(method) && !"PUT".equals(method) && !"PATCH".equals(method)) {
             return false;
         }
-        if (path.equals(TICKET_UPLOAD)) {
+        if (path.equals(TICKET_UPLOAD) || ("POST".equals(method) && ISSUE_ATTACHMENT_UPLOAD.matcher(path).matches())) {
             return true;
         }
         if (path.equals(API + "/hrm/employees")) {
