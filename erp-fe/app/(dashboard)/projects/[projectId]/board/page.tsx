@@ -164,11 +164,18 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
           issues: previous.issues.map((i) => (i.id === id ? { ...i, status: nextStatus } : i)),
         });
       }
-      return { previous };
+      return { previousStatus: previous?.issues.find((i) => i.id === id)?.status };
     },
-    onError: (err, _vars, ctx) => {
+    onError: (err, { id }, ctx) => {
       console.error('Lỗi di chuyển thẻ', err);
-      if (ctx?.previous) queryClient.setQueryData(boardKey, ctx.previous);
+      // Restore only this card so concurrent optimistic moves of other cards are kept
+      const previousStatus = ctx?.previousStatus;
+      if (!previousStatus) return;
+      queryClient.setQueryData<BoardData>(boardKey, (current) =>
+        current
+          ? { ...current, issues: current.issues.map((i) => (i.id === id ? { ...i, status: previousStatus } : i)) }
+          : current,
+      );
     },
     onSuccess: (updated, { nextStatus }) => {
       toast.success(t('projects.movedToColumn', { issueKey: updated.issueKey, n2: statusColumnTitle(nextStatus) }));
@@ -223,10 +230,15 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
               Backlog
             </Button>
           </Link>
-          <Button variant="outline" className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleOpenBurndown}
+            className="rounded-xl border-zinc-200 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+          >
             {t('projects.burndownChart')}
           </Button>
-          
+
           <CreateIssueDialog project={project} onCreated={refreshBoard} />
         </div>
       </div>

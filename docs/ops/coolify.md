@@ -62,7 +62,7 @@ Coolify manages the database itself, so use its built-in scheduled backups inste
 | `NEXT_PUBLIC_API_URL` | public API origin | build arg, set before build |
 | `APP_DEMO_ENABLED` | `true` for the portfolio demo, else `false` | seeds demo data and accounts |
 | `APP_DEMO_RESET_DATA` | `true` only on the public demo | periodically resets data; never on real data |
-| `APP_DEMO_LOCKDOWN` | `true` on the public demo | restricts destructive actions; confirm the running version supports it (not read by the backend at the time of writing, so it is ignored until implemented) |
+| `APP_DEMO_LOCKDOWN` | `true` on the public demo | restricts destructive actions; read by the backend (`app.demo.lockdown`, see ADR-0009) |
 | `SPRING_MAIL_*`, `APP_MAIL_ENABLED` | leave unset / `false` | no SMTP needed in demo |
 | `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS` | `1` (set by `docker-compose.yml`; code default is `0`) | number of trusted reverse proxies in front of the backend; see below |
 | `GITHUB_WEBHOOK_SECRET` | `openssl rand -hex 32` | only if the GitHub integration is used |

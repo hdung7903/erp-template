@@ -127,15 +127,17 @@ export default function LeavesPage() {
   
   const queryClient = useQueryClient();
 
-  // apiFetch already toasts load failures. Balance falls back to the default allowance.
-  const { data: balanceData } = useQuery({
+  // apiFetch already toasts load failures. Balance shows a placeholder on failure.
+  const { data: balanceData, isLoading: isBalanceLoading } = useQuery({
     queryKey: ['hrm', 'leaves', 'balance'],
     queryFn: () => leaveService.getMyBalance(),
   });
+  // Never invent a default allowance: show a placeholder while loading or when the API failed
+  const formatDays = (n: number | undefined) => (n === undefined ? (isBalanceLoading ? '…' : '-') : t('common.nDays', { n }));
   const balance = {
-    totalAllowed: balanceData?.totalAllowed ?? 12,
-    used: balanceData?.used ?? 0,
-    remaining: balanceData?.remaining ?? 12,
+    totalAllowed: balanceData?.totalAllowed,
+    used: balanceData?.used,
+    remaining: balanceData?.remaining,
   };
 
   const { data: requests = [] as LeaveRequestDto[] } = useQuery({
@@ -467,7 +469,7 @@ export default function LeavesPage() {
             </div>
             <div>
               <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.leaveEntitlement')}</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('common.nDays', { n: balance.totalAllowed })}</h3>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{formatDays(balance.totalAllowed)}</h3>
             </div>
           </CardContent>
         </Card>
@@ -478,7 +480,7 @@ export default function LeavesPage() {
             </div>
             <div>
               <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.leaveUsed')}</p>
-              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{t('common.nDays', { n: balance.used })}</h3>
+              <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">{formatDays(balance.used)}</h3>
             </div>
           </CardContent>
         </Card>
@@ -489,7 +491,7 @@ export default function LeavesPage() {
             </div>
             <div>
               <p className="text-xxs font-medium text-zinc-500 dark:text-zinc-400">{t('leave.remainingAvailableLeave')}</p>
-              <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{t('common.nDays', { n: balance.remaining })}</h3>
+              <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatDays(balance.remaining)}</h3>
             </div>
           </CardContent>
         </Card>

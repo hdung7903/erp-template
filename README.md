@@ -154,7 +154,7 @@ docker compose --profile monitoring up -d --build backend prometheus grafana
 # Grafana: http://localhost:3001 (dashboard "ERP Backend"), Prometheus: http://localhost:9090 (chỉ bind 127.0.0.1)
 ```
 
-Mặc định không bật gì. Prometheus scrape qua cổng management nội bộ (không publish), cổng chính vẫn yêu cầu ADMIN. Chi tiết: [docs/ops/monitoring.md](docs/ops/monitoring.md).
+Mặc định không bật gì. Prometheus scrape qua cổng management (không xác thực, mọi container cùng network compose gọi được; bảo vệ là không publish cổng ra host), cổng chính vẫn yêu cầu ADMIN. Chi tiết: [docs/ops/monitoring.md](docs/ops/monitoring.md).
 
 ## Testing
 

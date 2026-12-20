@@ -15,7 +15,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Publishes {@code erp_dependency_up{dependency="db|redis"}} (1 = reachable). Probes run on a
+ * Publishes {@code erp_dependency_up{dependency="db|redis"}} (1 = reachable). The first probe runs at bind time (bounded by the 2s validity check), later probes run on a
  * background thread every 15s so a slow or dead dependency can never block a metrics scrape.
  */
 @Component
@@ -42,7 +42,8 @@ public class DependencyUpMetrics implements MeterBinder {
                 .description("1 if the dependency answered the last probe").register(registry);
         Gauge.builder("erp.dependency.up", redisUp, AtomicInteger::get).tag("dependency", "redis")
                 .description("1 if the dependency answered the last probe").register(registry);
-        executor.scheduleWithFixedDelay(this::probe, 0, 15, TimeUnit.SECONDS);
+        probe(); // first probe is synchronous so the gauge is never a false 0 right after startup
+        executor.scheduleWithFixedDelay(this::probe, 15, 15, TimeUnit.SECONDS);
     }
 
     private void probe() {
