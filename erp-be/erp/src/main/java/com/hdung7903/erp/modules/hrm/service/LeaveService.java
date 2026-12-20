@@ -70,9 +70,13 @@ public class LeaveService {
             LeaveBalance balance = leaveBalanceRepository.findByUserIdAndYear(userId, requestYear)
                     .orElseGet(() -> createDefaultBalanceForYear(user, requestYear));
 
-            if (balance.getRemaining().compareTo(totalDays) < 0) {
+            BigDecimal open = leaveRequestRepository.sumOpenAnnualDays(userId,
+                    LocalDate.of(requestYear, 1, 1).atStartOfDay(),
+                    LocalDate.of(requestYear + 1, 1, 1).atStartOfDay());
+            if (open == null) open = BigDecimal.ZERO;
+            if (balance.getRemaining().subtract(open).compareTo(totalDays) < 0) {
                 throw new IllegalArgumentException("Không đủ số ngày phép khả dụng. (Phép năm còn lại: " +
-                        balance.getRemaining() + " ngày, Đơn đăng ký: " + totalDays + " ngày)");
+                        balance.getRemaining().subtract(open) + " ngày, Đơn đăng ký: " + totalDays + " ngày)");
             }
         }
 
@@ -111,28 +115,59 @@ public class LeaveService {
     public LeaveRequestDto approveRequest(UUID requestId, UUID approverId, String action, LeaveApprovalRequest approvalRequest) {
         log.info("Approving leave request: {} by approver: {} - Action: {}", requestId, approverId, action);
 
-        LeaveRequest request = leaveRequestRepository.findById(requestId)
+        LeaveRequest request = leaveRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy đơn xin nghỉ phép"));
 
         User approver = userRepository.findById(approverId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy người phê duyệt"));
 
-        boolean isApprove = "APPROVE".equalsIgnoreCase(action);
-        String step = "HR_REVIEW";
-        String nextStatus = isApprove ? "APPROVED" : "REJECTED";
-
-        // Inspect role to identify if it's PM preliminary or HR final approval
-        boolean isPm = approver.getRole() != null && "PROJECT_MANAGER".equalsIgnoreCase(approver.getRole().getName());
-        if (isPm) {
-            step = "PM_PRELIMINARY";
-            nextStatus = isApprove ? "APPROVED_BY_PM" : "REJECTED";
+        boolean isApprove;
+        if ("APPROVE".equalsIgnoreCase(action)) {
+            isApprove = true;
+        } else if ("REJECT".equalsIgnoreCase(action)) {
+            isApprove = false;
+        } else {
+            throw new IllegalArgumentException("Hành động không hợp lệ: chỉ chấp nhận APPROVE hoặc REJECT");
         }
 
+        if (request.getUser().getId().equals(approverId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Không thể tự duyệt đơn nghỉ phép của chính mình");
+        }
+
+        String current = request.getStatus();
+        boolean isPm = approver.getRole() != null && "PROJECT_MANAGER".equalsIgnoreCase(approver.getRole().getName());
+        String step = isPm ? "PM_PRELIMINARY" : "HR_REVIEW";
+        String nextStatus;
+
+        // State machine: PENDING -> APPROVED_BY_PM (PM) | APPROVED (HR) | REJECTED
+        //                APPROVED_BY_PM -> APPROVED (HR) | REJECTED (HR)
+        //                APPROVED -> REJECTED (HR cancels, balance refunded)
+        //                REJECTED is terminal.
+        if (isApprove) {
+            if (isPm) {
+                if (!"PENDING".equals(current)) {
+                    throw new IllegalStateException("Đơn không ở trạng thái chờ duyệt (hiện tại: " + current + ")");
+                }
+                nextStatus = "APPROVED_BY_PM";
+            } else {
+                if (!"PENDING".equals(current) && !"APPROVED_BY_PM".equals(current)) {
+                    throw new IllegalStateException("Đơn không thể duyệt từ trạng thái " + current);
+                }
+                nextStatus = "APPROVED";
+            }
+        } else {
+            boolean allowed = "PENDING".equals(current)
+                    || (!isPm && ("APPROVED_BY_PM".equals(current) || "APPROVED".equals(current)));
+            if (!allowed) {
+                throw new IllegalStateException("Đơn không thể từ chối từ trạng thái " + current);
+            }
+            nextStatus = "REJECTED";
+        }
+
+        boolean wasApproved = "APPROVED".equals(current);
         request.setStatus(nextStatus);
-        if (isApprove && !isPm) {
+        if ("APPROVED".equals(nextStatus)) {
             request.setApprovedBy(approver);
-            
-            // --- Deduction Phase: Update Quota Balance ---
             if ("ANNUAL".equalsIgnoreCase(request.getLeaveType())) {
                 int year = request.getStartDate().getYear();
                 LeaveBalance balance = leaveBalanceRepository.findByUserIdAndYear(request.getUser().getId(), year)
@@ -149,6 +184,19 @@ public class LeaveService {
                 balance.setRemaining(newRemaining);
                 balance.setUpdatedAt(LocalDateTime.now());
                 leaveBalanceRepository.save(balance);
+            }
+        } else if (wasApproved) {
+            // Cancelling an already-approved request: give the deducted days back.
+            request.setApprovedBy(null);
+            if ("ANNUAL".equalsIgnoreCase(request.getLeaveType())) {
+                int year = request.getStartDate().getYear();
+                leaveBalanceRepository.findByUserIdAndYear(request.getUser().getId(), year).ifPresent(balance -> {
+                    BigDecimal newUsed = balance.getUsed().subtract(request.getTotalDays()).max(BigDecimal.ZERO);
+                    balance.setUsed(newUsed);
+                    balance.setRemaining(balance.getTotalAllowed().subtract(newUsed));
+                    balance.setUpdatedAt(LocalDateTime.now());
+                    leaveBalanceRepository.save(balance);
+                });
             }
         }
 

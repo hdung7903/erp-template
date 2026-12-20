@@ -25,4 +25,20 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, UUID
     List<LeaveRequest> findApprovedOverlapping(
             @org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from,
             @org.springframework.data.repository.query.Param("to") java.time.LocalDateTime to);
+
+    /** Row-locks the request so concurrent approve/reject calls on the same request serialise. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT l FROM LeaveRequest l WHERE l.id = :id")
+    java.util.Optional<LeaveRequest> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
+
+    /** Days of annual leave already requested but not yet deducted from the balance. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COALESCE(SUM(l.totalDays), 0) FROM LeaveRequest l
+            WHERE l.user.id = :userId AND UPPER(l.leaveType) = 'ANNUAL'
+              AND l.status IN ('PENDING', 'APPROVED_BY_PM')
+              AND l.startDate >= :from AND l.startDate < :to""")
+    java.math.BigDecimal sumOpenAnnualDays(
+            @org.springframework.data.repository.query.Param("userId") UUID userId,
+            @org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from,
+            @org.springframework.data.repository.query.Param("to") java.time.LocalDateTime to);
 }

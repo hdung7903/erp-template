@@ -58,6 +58,7 @@ class LeaveServiceTest {
         when(systemConfigService.getWorkingHours()).thenReturn(new SystemConfigService.WorkingHoursConfig(
                 LocalTime.of(8, 30), LocalTime.of(17, 30), LocalTime.of(12, 0), LocalTime.of(13, 0)));
         when(leaveBalanceRepository.save(any(LeaveBalance.class))).thenAnswer(i -> i.getArgument(0));
+        when(leaveRequestRepository.sumOpenAnnualDays(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         when(leaveRequestRepository.save(any(LeaveRequest.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -153,7 +154,7 @@ class LeaveServiceTest {
     void hrApprovalDeductsAnnualBalanceAndNotifies() {
         LeaveRequest req = pending();
         LeaveBalance bal = balance("12", "1");
-        when(leaveRequestRepository.findById(req.getId())).thenReturn(Optional.of(req));
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
         when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(bal));
 
         LeaveRequestDto dto = service.approveRequest(req.getId(), hr.getId(), "approve",
@@ -169,7 +170,7 @@ class LeaveServiceTest {
     @Test
     void approvalThatWouldMakeBalanceNegativeRejected() {
         LeaveRequest req = pending();
-        when(leaveRequestRepository.findById(req.getId())).thenReturn(Optional.of(req));
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
         when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(balance("12", "11")));
         assertThrows(IllegalArgumentException.class, () -> service.approveRequest(req.getId(), hr.getId(), "APPROVE",
                 new LeaveApprovalRequest()));
@@ -178,7 +179,7 @@ class LeaveServiceTest {
     @Test
     void pmApprovalIsPreliminaryAndDoesNotTouchBalance() {
         LeaveRequest req = pending();
-        when(leaveRequestRepository.findById(req.getId())).thenReturn(Optional.of(req));
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
         LeaveRequestDto dto = service.approveRequest(req.getId(), pm.getId(), "APPROVE", new LeaveApprovalRequest());
         assertEquals("APPROVED_BY_PM", dto.getStatus());
         assertNull(dto.getApprovedById());
@@ -188,10 +189,12 @@ class LeaveServiceTest {
     @Test
     void rejectionAndNotificationFailureAreHandled() {
         LeaveRequest req = pending();
-        when(leaveRequestRepository.findById(req.getId())).thenReturn(Optional.of(req));
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
         doThrow(new RuntimeException("down")).when(notificationService).createNotification(any(), any(), any(), any(), any());
         assertEquals("REJECTED", service.approveRequest(req.getId(), hr.getId(), "REJECT", new LeaveApprovalRequest()).getStatus());
-        assertEquals("REJECTED", service.approveRequest(req.getId(), pm.getId(), "REJECT", new LeaveApprovalRequest()).getStatus());
+        LeaveRequest req2 = pending();
+        when(leaveRequestRepository.findByIdForUpdate(req2.getId())).thenReturn(Optional.of(req2));
+        assertEquals("REJECTED", service.approveRequest(req2.getId(), pm.getId(), "REJECT", new LeaveApprovalRequest()).getStatus());
         verify(approvalRepository, times(2)).save(any(LeaveRequestApproval.class));
     }
 
@@ -200,8 +203,89 @@ class LeaveServiceTest {
         assertThrows(NoSuchElementException.class,
                 () -> service.approveRequest(UUID.randomUUID(), hr.getId(), "APPROVE", new LeaveApprovalRequest()));
         LeaveRequest req = pending();
-        when(leaveRequestRepository.findById(req.getId())).thenReturn(Optional.of(req));
+        when(leaveRequestRepository.findByIdForUpdate(req.getId())).thenReturn(Optional.of(req));
         assertThrows(NoSuchElementException.class,
                 () -> service.approveRequest(req.getId(), UUID.randomUUID(), "APPROVE", new LeaveApprovalRequest()));
+    }
+
+    private LeaveRequest withStatus(String status) {
+        LeaveRequest r = pending();
+        r.setStatus(status);
+        return r;
+    }
+
+    private void stub(LeaveRequest r) {
+        when(leaveRequestRepository.findByIdForUpdate(r.getId())).thenReturn(Optional.of(r));
+    }
+
+    @Test
+    void secondApprovalOfApprovedRequestIsConflictAndDoesNotDeductAgain() {
+        LeaveRequest req = withStatus("APPROVED");
+        stub(req);
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(req.getId(), hr.getId(), "APPROVE", new LeaveApprovalRequest()));
+        verify(leaveBalanceRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectedRequestIsTerminal() {
+        LeaveRequest req = withStatus("REJECTED");
+        stub(req);
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(req.getId(), hr.getId(), "APPROVE", new LeaveApprovalRequest()));
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(req.getId(), hr.getId(), "REJECT", new LeaveApprovalRequest()));
+    }
+
+    @Test
+    void pmCannotApproveTwiceOrTouchApprovedRequest() {
+        LeaveRequest byPm = withStatus("APPROVED_BY_PM");
+        stub(byPm);
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(byPm.getId(), pm.getId(), "APPROVE", new LeaveApprovalRequest()));
+        assertThrows(IllegalStateException.class, () -> service.approveRequest(byPm.getId(), pm.getId(), "REJECT", new LeaveApprovalRequest()));
+    }
+
+    @Test
+    void hrFinalizesPmApprovedRequest() {
+        LeaveRequest req = withStatus("APPROVED_BY_PM");
+        stub(req);
+        when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(balance("12", "0")));
+        assertEquals("APPROVED", service.approveRequest(req.getId(), hr.getId(), "APPROVE", new LeaveApprovalRequest()).getStatus());
+    }
+
+    @Test
+    void rejectingApprovedRequestRefundsBalance() {
+        LeaveRequest req = withStatus("APPROVED");
+        req.setApprovedBy(hr);
+        LeaveBalance bal = balance("12", "2");
+        stub(req);
+        when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(bal));
+        LeaveRequestDto dto = service.approveRequest(req.getId(), hr.getId(), "REJECT", new LeaveApprovalRequest());
+        assertEquals("REJECTED", dto.getStatus());
+        assertNull(dto.getApprovedById());
+        assertEquals(0, BigDecimal.ZERO.compareTo(bal.getUsed()));
+        assertEquals(0, new BigDecimal("12").compareTo(bal.getRemaining()));
+    }
+
+    @Test
+    void selfApprovalIsForbidden() {
+        LeaveRequest req = pending();
+        req.setUser(hr);
+        stub(req);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> service.approveRequest(req.getId(), hr.getId(), "APPROVE", new LeaveApprovalRequest()));
+    }
+
+    @Test
+    void unknownActionIsBadRequest() {
+        LeaveRequest req = pending();
+        stub(req);
+        assertThrows(IllegalArgumentException.class, () -> service.approveRequest(req.getId(), hr.getId(), "MAYBE", new LeaveApprovalRequest()));
+    }
+
+    @Test
+    void submitCountsPendingAnnualRequestsAgainstBalance() {
+        when(leaveBalanceRepository.findByUserIdAndYear(user.getId(), 2026)).thenReturn(Optional.of(balance("12", "0")));
+        when(leaveRequestRepository.sumOpenAnnualDays(eq(user.getId()), any(), any())).thenReturn(new BigDecimal("11.5"));
+        // Monday full day = 1 day, remaining 12 - 11.5 = 0.5
+        assertThrows(IllegalArgumentException.class, () -> service.submitLeaveRequest(user.getId(),
+                submit("ANNUAL", MON.atTime(8, 30), MON.atTime(17, 30))));
     }
 }

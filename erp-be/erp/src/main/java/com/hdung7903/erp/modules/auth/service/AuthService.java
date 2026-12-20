@@ -168,6 +168,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setRequirePasswordChange(false);
         userRepository.save(user);
+        redisTokenService.deleteRefreshToken(user.getId().toString());
     }
     
     @Transactional
@@ -180,6 +181,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setRequirePasswordChange(false);
         userRepository.save(user);
+        redisTokenService.deleteRefreshToken(user.getId().toString());
     }
 
     /**

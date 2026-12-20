@@ -48,6 +48,7 @@ public class RolePermissionService {
 
     @Transactional
     public RoleDto createRole(CreateRoleRequest request) {
+        guardDemo();
         String formattedName = request.getName().trim().toUpperCase().replace(" ", "_");
         if (roleRepository.findByName(formattedName).isPresent()) {
             throw new IllegalArgumentException("Vai trò " + formattedName + " đã tồn tại");
@@ -114,6 +115,7 @@ public class RolePermissionService {
 
     @Transactional
     public PermissionDto createPermission(CreatePermissionRequest request) {
+        guardDemo();
         String formattedCode = request.getCode().trim().toUpperCase().replace(" ", "_");
         if (permissionRepository.findByCode(formattedCode).isPresent()) {
             throw new IllegalArgumentException("Mã quyền hạn " + formattedCode + " đã tồn tại");

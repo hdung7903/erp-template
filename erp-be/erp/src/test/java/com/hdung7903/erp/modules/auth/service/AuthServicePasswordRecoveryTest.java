@@ -117,4 +117,32 @@ class AuthServicePasswordRecoveryTest {
 
         verify(redisTokenService).deleteRefreshToken(id.toString());
     }
+
+    @Test
+    void changePassword_revokesRefreshToken() {
+        User user = User.builder().id(UUID.randomUUID()).email("dev@hdung7903.id.vn").passwordHash("old").build();
+        when(userRepository.findByEmail("dev@hdung7903.id.vn")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("o", "old")).thenReturn(true);
+        when(passwordEncoder.encode("n")).thenReturn("new");
+        com.hdung7903.erp.modules.auth.dto.ChangePasswordRequest r = new com.hdung7903.erp.modules.auth.dto.ChangePasswordRequest();
+        r.setOldPassword("o");
+        r.setNewPassword("n");
+
+        authService.changePassword("dev@hdung7903.id.vn", r);
+
+        verify(redisTokenService).deleteRefreshToken(user.getId().toString());
+    }
+
+    @Test
+    void firstTimeChangePassword_revokesRefreshToken() {
+        User user = User.builder().id(UUID.randomUUID()).email("dev@hdung7903.id.vn").requirePasswordChange(true).build();
+        when(userRepository.findByEmail("dev@hdung7903.id.vn")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("n")).thenReturn("new");
+        com.hdung7903.erp.modules.auth.dto.FirstTimeChangePasswordRequest r = new com.hdung7903.erp.modules.auth.dto.FirstTimeChangePasswordRequest();
+        r.setNewPassword("n");
+
+        authService.firstTimeChangePassword("dev@hdung7903.id.vn", r);
+
+        verify(redisTokenService).deleteRefreshToken(user.getId().toString());
+    }
 }
