@@ -32,6 +32,7 @@ import { mapDtoToTicket } from '@/features/tickets/mapper';
 import { categoryMeta, priorityMeta, statusMeta } from '@/features/tickets/meta';
 import { ConvertTicketPanel } from '@/features/tickets/convert-ticket-panel';
 import { useI18n } from '@/lib/i18n';
+import { apiDownload } from '@/lib/api-client';
 
 interface TicketDetailDialogProps {
   open: boolean;
@@ -177,14 +178,14 @@ export function TicketDetailDialog({ open, onOpenChange, selectedTicket, onTicke
                           <Paperclip className="h-3 w-3 text-indigo-400" /> {t('tickets.attachment')}
                         </span>
                         <div className="flex items-center gap-2 bg-zinc-950/40 p-2 rounded-lg border border-zinc-800/80 w-fit max-w-full">
-                          <a 
-                            href={(selectedTicket.fileUrl.startsWith('http') ? '' : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080')) + selectedTicket.fileUrl} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
+                          {/* Files now require the bearer token, so fetch as a blob instead of a plain link */}
+                          <button
+                            type="button"
+                            onClick={() => void apiDownload(selectedTicket.fileUrl!, selectedTicket.fileName || 'attachment').catch(() => undefined)}
                             className="text-xs text-indigo-400 hover:text-indigo-300 font-bold truncate hover:underline"
                           >
                             {selectedTicket.fileName || t('tickets.downloadAttachment')}
-                          </a>
+                          </button>
                         </div>
                       </div>
                     )}

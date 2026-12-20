@@ -42,6 +42,9 @@ public class SecurityConfig {
         return authConfig.getAuthenticationManager();
     }
 
+    @Value("${springdoc.api-docs.enabled:true}")
+    private boolean springdocEnabled;
+
     @Value("${app.cors.allowed-origins:http://localhost:3000}")
     private String allowedOrigins;
 
@@ -98,8 +101,6 @@ public class SecurityConfig {
                         "/api/v1/auth/forgot-password",
                         "/api/v1/auth/verify-otp",
                         "/api/v1/auth/reset-password").permitAll()
-                    // Attachments are stored under random UUID names and embedded via <img>/<a>
-                    .requestMatchers("/api/v1/tickets/files/**").permitAll()
                     .requestMatchers("/api/v1/integrations/github/webhook").permitAll()
                     // WebSocket handshake authenticates via the ?token= access token in the handler
                     .requestMatchers("/api/v1/ws/**").permitAll()
@@ -107,7 +108,8 @@ public class SecurityConfig {
                     .requestMatchers((org.springframework.security.web.util.matcher.RequestMatcher)
                             this::isInternalManagementRequest).permitAll()
                     .requestMatchers("/api/v1/actuator/**").hasRole("ADMIN")
-                    .requestMatchers("/api/v1/v3/api-docs/**", "/api/v1/swagger-ui/**", "/api/v1/swagger-ui.html").permitAll()
+                    .requestMatchers("/api/v1/v3/api-docs/**", "/api/v1/swagger-ui/**", "/api/v1/swagger-ui.html")
+                        .access((authentication, ctx) -> new org.springframework.security.authorization.AuthorizationDecision(springdocEnabled))
                     .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()
             );

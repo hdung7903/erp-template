@@ -33,6 +33,9 @@ import java.util.stream.Collectors;
 public class TicketService {
 
     public static final String CLIENT_REQUEST = "CLIENT_REQUEST";
+    /** Only files produced by the upload endpoint: /api/v1/tickets/files/<uuid>.<ext> */
+    static final java.util.regex.Pattern FILE_URL = java.util.regex.Pattern.compile(
+            "^/api/v1/tickets/files/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.[a-z0-9]{2,4}$");
 
     private final TicketRepository ticketRepository;
     private final TicketCommentRepository ticketCommentRepository;
@@ -62,6 +65,11 @@ public class TicketService {
 
         if (request.getTargetSystemRole() != null && "ADMIN".equalsIgnoreCase(request.getTargetSystemRole().trim())) {
             throw new IllegalArgumentException("Không thể yêu cầu cấp vai trò ADMIN qua ticket.");
+        }
+
+        if (request.getFileUrl() != null && !request.getFileUrl().isBlank()
+                && !FILE_URL.matcher(request.getFileUrl()).matches()) {
+            throw new IllegalArgumentException("Đường dẫn tệp đính kèm không hợp lệ.");
         }
 
         User targetUser = null;
@@ -108,22 +116,20 @@ public class TicketService {
 
     @Transactional(readOnly = true)
     public Page<TicketDto> getTickets(String status, String category, User currentUser, Pageable pageable) {
-        // Normal users can only see their own tickets, ADMIN and HR_MANAGER can see all tickets
-        boolean isStaff = currentUser.getRole().getName().equalsIgnoreCase("DEVELOPER") ||
-                          currentUser.getRole().getName().equalsIgnoreCase("PROJECT_MANAGER");
-
+        // Default deny: only holders of HRM_WRITE (HR/Admin) see everything; PMs also see the client desk
         Page<Ticket> ticketsPage;
-        if (currentUser.getRole().getName().equalsIgnoreCase("PROJECT_MANAGER")) {
-            // PMs also triage the client service desk
+        if (canViewAll(currentUser)) {
+            if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+                ticketsPage = ticketRepository.findByStatus(status.trim().toUpperCase(), pageable);
+            } else if (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category)) {
+                ticketsPage = ticketRepository.findByCategory(category.trim().toUpperCase(), pageable);
+            } else {
+                ticketsPage = ticketRepository.findAll(pageable);
+            }
+        } else if (isPm(currentUser)) {
             ticketsPage = ticketRepository.findByCreatorIdOrCategory(currentUser.getId(), CLIENT_REQUEST, pageable);
-        } else if (isStaff) {
-            ticketsPage = ticketRepository.findByCreatorId(currentUser.getId(), pageable);
-        } else if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
-            ticketsPage = ticketRepository.findByStatus(status.trim().toUpperCase(), pageable);
-        } else if (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category)) {
-            ticketsPage = ticketRepository.findByCategory(category.trim().toUpperCase(), pageable);
         } else {
-            ticketsPage = ticketRepository.findAll(pageable);
+            ticketsPage = ticketRepository.findByCreatorId(currentUser.getId(), pageable);
         }
 
         return ticketsPage.map(this::mapToDto);
@@ -149,13 +155,19 @@ public class TicketService {
         return dto;
     }
 
-    /** Own tickets for developers and PMs; PMs also see the client service desk. Other roles see all. */
+    private static boolean isPm(User u) {
+        return u.getRole() != null && "PROJECT_MANAGER".equalsIgnoreCase(u.getRole().getName());
+    }
+
+    private static boolean canViewAll(User u) {
+        return hasPermission(u, "HRM_WRITE");
+    }
+
+    /** Default deny: own tickets, the client desk for PMs, everything for HRM_WRITE/Admin. */
     private void assertCanView(Ticket ticket, User viewer) {
-        String role = viewer.getRole().getName();
         boolean own = ticket.getCreator().getId().equals(viewer.getId());
-        boolean pmOnClientDesk = "PROJECT_MANAGER".equalsIgnoreCase(role) && CLIENT_REQUEST.equals(ticket.getCategory());
-        boolean restricted = "DEVELOPER".equalsIgnoreCase(role) || "PROJECT_MANAGER".equalsIgnoreCase(role);
-        if (restricted && !own && !pmOnClientDesk) {
+        boolean pmOnClientDesk = isPm(viewer) && CLIENT_REQUEST.equals(ticket.getCategory());
+        if (!own && !pmOnClientDesk && !canViewAll(viewer)) {
             throw new org.springframework.security.access.AccessDeniedException("Không có quyền xem ticket này.");
         }
     }
@@ -216,6 +228,12 @@ public class TicketService {
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new NoSuchElementException("Ticket không tồn tại."));
         assertCanView(ticket, currentUser);
+        boolean isAssignee = ticket.getAssignee() != null && ticket.getAssignee().getId().equals(currentUser.getId());
+        boolean pmOnClientDesk = isPm(currentUser) && CLIENT_REQUEST.equals(ticket.getCategory());
+        if (!canViewAll(currentUser) && !pmOnClientDesk && !isAssignee) {
+            // The requester alone cannot move their own ticket through the workflow
+            throw new org.springframework.security.access.AccessDeniedException("Không có quyền cập nhật trạng thái ticket này.");
+        }
         if ("ACCOUNT_REQUEST".equals(ticket.getCategory()) && !hasPermission(currentUser, "HRM_WRITE")) {
             throw new org.springframework.security.access.AccessDeniedException(
                     "Chỉ HR/Admin mới được xử lý yêu cầu tài khoản.");

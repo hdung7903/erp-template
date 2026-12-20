@@ -99,6 +99,11 @@ public class SprintService {
         return sprintReportService.mapSprint(sprintRepository.save(sprint));
     }
 
+    @Transactional(readOnly = true)
+    public UUID projectIdOf(UUID sprintId) {
+        return findSprint(sprintId).getProject().getId();
+    }
+
     private Sprint findSprint(UUID id) {
         return sprintRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));

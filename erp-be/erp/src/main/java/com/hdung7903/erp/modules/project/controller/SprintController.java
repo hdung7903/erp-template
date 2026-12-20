@@ -24,14 +24,18 @@ public class SprintController {
     @PostMapping("/projects/{projectId}/sprints")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
     public ResponseEntity<SprintDto> createSprint(@PathVariable UUID projectId,
-            @jakarta.validation.Valid @RequestBody com.hdung7903.erp.modules.project.dto.CreateSprintRequest request) {
+            @jakarta.validation.Valid @RequestBody com.hdung7903.erp.modules.project.dto.CreateSprintRequest request,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(projectId, user);
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
                 .body(sprintService.createSprint(projectId, request));
     }
 
     @PostMapping("/sprints/{sprintId}/start")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
-    public ResponseEntity<SprintDto> startSprint(@PathVariable UUID sprintId) {
+    public ResponseEntity<SprintDto> startSprint(@PathVariable UUID sprintId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(sprintService.projectIdOf(sprintId), user);
         SprintDto s = sprintService.startSprint(sprintId);
         realtime.sprintChanged(s.getProjectId(), s.getId(), "STARTED");
         return ResponseEntity.ok(s);
@@ -40,7 +44,9 @@ public class SprintController {
     @PostMapping("/sprints/{sprintId}/complete")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_START')")
     public ResponseEntity<SprintDto> completeSprint(@PathVariable UUID sprintId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user,
             @RequestBody(required = false) com.hdung7903.erp.modules.project.dto.CompleteSprintRequest request) {
+        access.assertCanAccess(sprintService.projectIdOf(sprintId), user);
         SprintDto s = sprintService.completeSprint(sprintId, request);
         realtime.sprintChanged(s.getProjectId(), s.getId(), "COMPLETED");
         return ResponseEntity.ok(s);

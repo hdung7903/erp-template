@@ -1,6 +1,7 @@
 package com.hdung7903.erp.modules.ticket.controller;
 
 import com.hdung7903.erp.modules.ticket.dto.*;
+import com.hdung7903.erp.modules.ticket.service.TicketFileValidator;
 import com.hdung7903.erp.modules.ticket.service.TicketService;
 import com.hdung7903.erp.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -103,7 +104,11 @@ public class TicketController {
     private final Path fileStorageLocation = Paths.get("uploads").toAbsolutePath().normalize();
 
     @PostMapping("/upload")
-    public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (!TicketFileValidator.tryAcquire(userDetails.getUser().getId())) {
+            throw new IllegalArgumentException("Bạn tải lên quá nhiều tệp. Vui lòng thử lại sau.");
+        }
         if (file.isEmpty()) {
             throw new IllegalArgumentException("Tệp tin tải lên không được để trống.");
         }
@@ -128,6 +133,10 @@ public class TicketController {
         }
 
         try {
+            byte[] head = file.getInputStream().readNBytes(512);
+            if (!TicketFileValidator.contentMatchesExtension(extension, head)) {
+                throw new IllegalArgumentException("Nội dung tệp không khớp với định dạng " + extension + ".");
+            }
             // Tạo thư mục nếu chưa tồn tại
             Files.createDirectories(this.fileStorageLocation);
 
