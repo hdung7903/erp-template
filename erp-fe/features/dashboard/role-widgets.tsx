@@ -45,7 +45,7 @@ function MyWorkCard() {
             <span>{t('dashboard.hoursThisWeek')}</span>
             <span className="font-mono">{Number(data.hoursThisWeek).toLocaleString('vi-VN')}/{data.targetHours}h</span>
           </div>
-          <Progress value={pct} />
+          <Progress value={pct} aria-label={t('dashboard.hoursThisWeek')} />
         </div>
         <ul className="divide-y text-sm">
           {data.openIssues.map((i) => (
@@ -104,7 +104,7 @@ function ManagerCard() {
                   <Badge variant="outline" className="gap-1 text-[10px]"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> {t('dashboard.onTrack')}</Badge>
                 )}
               </div>
-              <Progress value={s.percentDone} className="my-1.5" />
+              <Progress value={s.percentDone} className="my-1.5" aria-label={`${s.projectKey} · ${s.sprintName}`} />
               <div className="text-xs text-zinc-500">{t('dashboard.sprintProgress', { done: s.donePoints, total: s.totalPoints, days: s.daysLeft })}</div>
             </li>
           ))}
