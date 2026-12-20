@@ -1,28 +1,28 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
-export type AllocationDto = Ensure<
+export type AllocationDto = Require<
   Schemas['AllocationDto'],
   'id' | 'userId' | 'userName' | 'projectId' | 'projectKey' | 'projectName' | 'percent' | 'startDate' | 'endDate'
 >;
 
 export type CreateAllocationRequest = Schemas['CreateAllocationRequest'];
 
-export type UtilizationCell = Ensure<
+export type UtilizationCell = Require<
   Schemas['Cell'],
   'weekStart' | 'allocatedPercent' | 'capacityPercent' | 'overbooked' | 'projects'
 >;
 
-export type UtilizationRow = Omit<Ensure<Schemas['Row'], 'userId' | 'userName' | 'cells'>, 'cells'> & {
+export type UtilizationRow = Omit<Require<Schemas['Row'], 'userId' | 'userName' | 'cells'>, 'cells'> & {
   cells: UtilizationCell[];
 };
 
 export type UtilizationDto = { weeks: string[]; rows: UtilizationRow[] };
 
 export type PersonDto = Omit<
-  Ensure<Schemas['PersonDto'], 'userId' | 'userName' | 'skills' | 'avgFreePercent' | 'overbooked'>,
+  Require<Schemas['PersonDto'], 'userId' | 'userName' | 'skills' | 'avgFreePercent' | 'overbooked'>,
   'skills'
 > & { skills: { name: string; proficiency: string }[] };
 

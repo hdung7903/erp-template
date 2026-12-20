@@ -1,9 +1,9 @@
 'use client';
 
 import { apiDownload, apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
-export type ClientDto = Ensure<Schemas['ClientDto'], 'id' | 'name' | 'contractCount'>;
+export type ClientDto = Require<Schemas['ClientDto'], 'id' | 'name' | 'contractCount'>;
 
 export type ClientRequest = Schemas['ClientRequest'];
 
@@ -45,13 +45,13 @@ export interface CreateContractRequest {
 }
 
 /** `rateToVnd` is VND per 1 unit of `currency`. */
-export type ExchangeRateDto = Ensure<Schemas['ExchangeRateDto'], 'id' | 'currency' | 'rateDate' | 'rateToVnd'>;
+export type ExchangeRateDto = Require<Schemas['ExchangeRateDto'], 'id' | 'currency' | 'rateDate' | 'rateToVnd'>;
 
 export type ExchangeRateRequest = Schemas['ExchangeRateRequest'];
 
 /** Money columns can be null when the contract has no fixed value or a rate is missing. */
 export type ProfitabilityDto = Omit<
-  Ensure<
+  Require<
     Schemas['ProfitabilityDto'],
     'currency' | 'rateMissing' | 'projectId' | 'projectKey' | 'projectName' | 'clientName' | 'contractType' | 'hours' | 'cost'
   >,
