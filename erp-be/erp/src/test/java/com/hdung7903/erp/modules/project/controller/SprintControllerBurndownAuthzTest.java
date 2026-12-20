@@ -41,4 +41,21 @@ class SprintControllerBurndownAuthzTest {
         controller.getBurndown(sprintId, user);
         verify(reports).getBurndown(sprintId);
     }
+
+    @Test
+    void createStartComplete_nonMemberIsDenied() {
+        SprintService sprints = mock(SprintService.class);
+        SprintController c = new SprintController(reports, sprints, mock(RealtimeBroadcaster.class), access);
+        UUID projectId = UUID.randomUUID();
+        UUID sprintId = UUID.randomUUID();
+        CustomUserDetails user = mock(CustomUserDetails.class);
+        when(sprints.projectIdOf(sprintId)).thenReturn(projectId);
+        doThrow(new AccessDeniedException("no")).when(access).assertCanAccess(projectId, user);
+
+        assertThatThrownBy(() -> c.createSprint(projectId, null, user)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> c.startSprint(sprintId, user)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> c.completeSprint(sprintId, user, null)).isInstanceOf(AccessDeniedException.class);
+        verify(sprints, never()).startSprint(any());
+        verify(sprints, never()).completeSprint(any(), any());
+    }
 }

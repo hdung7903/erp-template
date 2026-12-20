@@ -310,4 +310,45 @@ class TicketServiceTest {
         TicketDto dto = ticketService.convertToIssue(t.getId(), UUID.randomUUID(), "TASK", pm);
         assertEquals("P-1", dto.getIssueKey());
     }
+
+    @Test
+    void getTickets_customRoleWithoutPermissionSeesOnlyOwn() {
+        User custom = userWithRole("CUSTOM_ROLE");
+        when(ticketRepository.findByCreatorId(eq(custom.getId()), any())).thenReturn(org.springframework.data.domain.Page.empty());
+        ticketService.getTickets(null, null, custom, org.springframework.data.domain.Pageable.unpaged());
+        verify(ticketRepository, never()).findAll(any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void getTicketDetail_deniedForCustomRoleOnOthersTicket() {
+        User custom = userWithRole("CUSTOM_ROLE");
+        Ticket t = ticketOf("SUPPORT", creator);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.getTicketDetail(t.getId(), custom));
+    }
+
+    @Test
+    void updateStatus_ownerCannotChangeOwnSupportTicket() {
+        User owner = userWithRole("CUSTOM_ROLE");
+        Ticket t = ticketOf("SUPPORT", owner);
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ticketService.updateTicketStatus(t.getId(), resolved(), owner));
+    }
+
+    @Test
+    void createTicket_rejectsForeignFileUrl() {
+        for (String url : List.of("http://evil.example/x.png", "/api/v1/tickets/files/../../etc/passwd",
+                "/api/v1/tickets/files/abc.png")) {
+            CreateTicketRequest req = CreateTicketRequest.builder().title("a").category("SUPPORT").fileUrl(url).build();
+            assertThrows(IllegalArgumentException.class, () -> ticketService.createTicket(req, creator));
+        }
+    }
+
+    @Test
+    void createTicket_acceptsUploadedFileUrl() {
+        when(ticketRepository.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+        CreateTicketRequest req = CreateTicketRequest.builder().title("a").category("SUPPORT")
+                .fileUrl("/api/v1/tickets/files/" + UUID.randomUUID() + ".png").build();
+        assertNotNull(ticketService.createTicket(req, creator));
+    }
 }

@@ -38,6 +38,22 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // Map: userId -> Set of active WebSocket Sessions
+    static final int MAX_CONTENT_LENGTH = 4000;
+    static final int MAX_MESSAGES_PER_WINDOW = 30;
+    static final long WINDOW_MS = 10_000L;
+    private static final Map<UUID, long[]> rate = new ConcurrentHashMap<>();
+
+    /** Fixed-window limiter for chat sends: at most 30 per 10 seconds per user. */
+    static boolean allowSend(UUID userId) {
+        long now = System.currentTimeMillis();
+        long[] w = rate.compute(userId, (k, v) -> {
+            if (v == null || now - v[0] > WINDOW_MS) return new long[]{now, 1};
+            v[1]++;
+            return v;
+        });
+        return w[1] <= MAX_MESSAGES_PER_WINDOW;
+    }
+
     private static final Map<UUID, Set<WebSocketSession>> userSessions = new ConcurrentHashMap<>();
 
     @Override
@@ -48,7 +64,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         if (token != null && jwtTokenProvider.validateAccessToken(token)) {
             String email = jwtTokenProvider.getUsernameFromJwtToken(token);
             Optional<User> userOpt = userRepository.findByEmail(email);
-            if (userOpt.isPresent()) {
+            if (userOpt.isPresent() && "ACTIVE".equals(userOpt.get().getStatus())) {
                 User user = userOpt.get();
                 UUID userId = user.getId();
                 session.getAttributes().put("userId", userId);
@@ -93,6 +109,10 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
+        if (message.getPayloadLength() > 16 * 1024 || !allowSend(senderId)) {
+            log.warn("Dropped WebSocket message from user {}: too large or rate limited", senderId);
+            return;
+        }
         String payload = message.getPayload();
         String logType = "unknown";
 
@@ -105,7 +125,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             if ("SEND_CHANNEL_MSG".equals(type)) {
                 String channelIdStr = (String) data.get("channelId");
                 String content = (String) data.get("content");
-                if (channelIdStr == null || content == null || content.trim().isEmpty()) return;
+                if (channelIdStr == null || content == null || content.trim().isEmpty()
+                        || content.length() > MAX_CONTENT_LENGTH) return;
 
                 UUID channelId = UUID.fromString(channelIdStr);
                 if (!chatChannelMemberRepository.existsByChannelIdAndUserId(channelId, senderId)) {
@@ -151,13 +172,15 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             } else if ("SEND_DM_MSG".equals(type)) {
                 String recipientIdStr = (String) data.get("recipientId");
                 String content = (String) data.get("content");
-                if (recipientIdStr == null || content == null || content.trim().isEmpty()) return;
+                if (recipientIdStr == null || content == null || content.trim().isEmpty()
+                        || content.length() > MAX_CONTENT_LENGTH) return;
 
                 UUID recipientId = UUID.fromString(recipientIdStr);
                 Optional<User> senderOpt = userRepository.findById(senderId);
                 Optional<User> recipientOpt = userRepository.findById(recipientId);
 
-                if (senderOpt.isPresent() && recipientOpt.isPresent()) {
+                if (senderOpt.isPresent() && recipientOpt.isPresent()
+                        && "ACTIVE".equals(senderOpt.get().getStatus()) && "ACTIVE".equals(recipientOpt.get().getStatus())) {
                     User sender = senderOpt.get();
                     User recipient = recipientOpt.get();
 
