@@ -1,7 +1,7 @@
 'use client';
 
 import { apiDownload, apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
 export interface WorkLogDto {
   id: string;
@@ -72,7 +72,7 @@ export const worklogService = {
     }),
 };
 
-export type TimesheetSubmissionDto = Ensure<
+export type TimesheetSubmissionDto = Require<
   Schemas['TimesheetSubmissionDto'],
   'userId' | 'userName' | 'weekStart' | 'totalHours'
 > & {

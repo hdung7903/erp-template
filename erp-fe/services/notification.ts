@@ -1,14 +1,14 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
-export type NotificationDto = Ensure<
+export type NotificationDto = Require<
   Schemas['NotificationDto'],
   'id' | 'userId' | 'title' | 'content' | 'notificationType' | 'isRead' | 'createdAt'
 >;
 
-export type NotificationPreferenceDto = Ensure<Schemas['NotificationPreferenceDto'], 'emailEnabled' | 'emailAvailable'>;
+export type NotificationPreferenceDto = Require<Schemas['NotificationPreferenceDto'], 'emailEnabled' | 'emailAvailable'>;
 
 export const notificationService = {
   getNotifications: () => {

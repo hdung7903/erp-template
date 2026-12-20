@@ -1,13 +1,13 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
 // ==========================================
 // DATA TRANSFER OBJECTS (TYPES)
 // ==========================================
 
-export type EmployeeDto = Ensure<
+export type EmployeeDto = Require<
   Schemas['EmployeeDto'],
   'id' | 'fullName' | 'email' | 'phone' | 'joinDate' | 'skills' | 'identityNumber' | 'bankAccount' | 'bankName'
 > & { status: 'ACTIVE' | 'INACTIVE' };
@@ -34,7 +34,7 @@ export interface PageResponse<T> {
   number: number;
 }
 
-export type ContractDto = Ensure<
+export type ContractDto = Require<
   Schemas['ContractDto'],
   'id' | 'userId' | 'contractCode' | 'startDate' | 'basicSalary' | 'salaryEffectiveDate'
 > & {
@@ -54,12 +54,12 @@ export interface CreateContractRequest {
   salaryEffectiveDate: string;
 }
 
-export type LeaveBalanceDto = Ensure<
+export type LeaveBalanceDto = Require<
   Schemas['LeaveBalanceDto'],
   'id' | 'userId' | 'year' | 'totalAllowed' | 'used' | 'remaining'
 >;
 
-export type LeaveRequestDto = Ensure<
+export type LeaveRequestDto = Require<
   Schemas['LeaveRequestDto'],
   'id' | 'userId' | 'startDate' | 'endDate' | 'totalDays' | 'reason' | 'createdAt'
 > & {
@@ -80,7 +80,7 @@ export interface LeaveApprovalRequest {
   comment?: string;
 }
 
-export type TimekeepingDto = Ensure<Schemas['TimekeepingDto'], 'id' | 'userId' | 'workDate'> & {
+export type TimekeepingDto = Require<Schemas['TimekeepingDto'], 'id' | 'userId' | 'workDate'> & {
   status: 'NORMAL' | 'LATE' | 'EARLY' | 'ABSENT';
 };
 

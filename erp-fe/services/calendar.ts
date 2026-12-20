@@ -1,14 +1,14 @@
 'use client';
 
 import { apiFetch } from '@/lib/api-client';
-import type { Ensure, Schemas } from '@/types/api';
+import type { Require, Schemas } from '@/types/api';
 
-export type ParticipantDto = Ensure<Schemas['ParticipantDto'], 'userId' | 'fullName' | 'email'> & {
+export type ParticipantDto = Require<Schemas['ParticipantDto'], 'userId' | 'fullName' | 'email'> & {
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'TENTATIVE';
 };
 
 export type EventDto = Omit<
-  Ensure<Schemas['EventDto'], 'id' | 'title' | 'startTime' | 'endTime' | 'createdById' | 'creatorName'>,
+  Require<Schemas['EventDto'], 'id' | 'title' | 'startTime' | 'endTime' | 'createdById' | 'creatorName'>,
   'participants'
 > & {
   eventType: 'COMPANY_EVENT' | 'PROJECT_MEETING' | 'PERSONAL';
