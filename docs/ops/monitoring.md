@@ -8,6 +8,10 @@ Nothing here is enabled by default. A plain `docker compose up` behaves exactly 
 management port** (`MANAGEMENT_SERVER_PORT`, e.g. `8081`) that compose only `expose`s inside the compose
 network and never publishes (not in `docker-compose.override.yml`, not in Coolify domains).
 
+Caveat: the management port is **unauthenticated and reachable from every container on the same Docker
+network**. The real protection is that the port is never published to the host or routed by a proxy, not network
+isolation inside compose. Do not attach untrusted containers to the compose network.
+
 - Main port (8080): unchanged rules. `health`/`info` public, everything else under `/api/v1/actuator/**` ADMIN only.
   With a management port set, actuator is not served on the main port at all. If it is exposed on the main
   port (no management port), `prometheus` still returns 401/403 without an ADMIN token

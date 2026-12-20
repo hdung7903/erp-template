@@ -13,7 +13,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-/** With a dedicated management port configured, requests on the main port must still be ADMIN-only. */
+/**
+ * With a dedicated management port configured, only requests whose connector local port equals that port
+ * may bypass authentication (exercises SecurityConfig#isInternalManagementRequest through the real filter
+ * chain by faking the local port); everything on any other port stays ADMIN-only.
+ */
 @SpringBootTest(properties = {"management.endpoints.web.exposure.include=health,info,prometheus", "management.server.port=8081"})
 class PrometheusMainPortWithManagementPortTest {
 
@@ -31,6 +35,32 @@ class PrometheusMainPortWithManagementPortTest {
     void anonymousIsRejected() throws Exception {
         mvc.perform(get(PROMETHEUS)).andExpect(status().is(org.hamcrest.Matchers.anyOf(
                 org.hamcrest.Matchers.is(401), org.hamcrest.Matchers.is(403))));
+    }
+
+    @Test
+    void mainPortLocalPortIsRejected() throws Exception {
+        mvc.perform(get(PROMETHEUS).with(onPort(8080))).andExpect(status().is(org.hamcrest.Matchers.anyOf(
+                org.hamcrest.Matchers.is(401), org.hamcrest.Matchers.is(403))));
+    }
+
+    @Test
+    void managementPortRequestBypassesAuthentication() throws Exception {
+        // 404 is fine (no management context under MockMvc); what matters is that security let it through
+        int code = mvc.perform(get(PROMETHEUS).with(onPort(8081))).andReturn().getResponse().getStatus();
+        org.junit.jupiter.api.Assertions.assertFalse(code == 401 || code == 403, "unexpected status " + code);
+    }
+
+    @Test
+    void managementPortDoesNotOpenNonActuatorPaths() throws Exception {
+        mvc.perform(get("/api/v1/users").with(onPort(8081))).andExpect(status().is(org.hamcrest.Matchers.anyOf(
+                org.hamcrest.Matchers.is(401), org.hamcrest.Matchers.is(403))));
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor onPort(int port) {
+        return request -> {
+            ((org.springframework.mock.web.MockHttpServletRequest) request).setLocalPort(port);
+            return request;
+        };
     }
 
     @Test
