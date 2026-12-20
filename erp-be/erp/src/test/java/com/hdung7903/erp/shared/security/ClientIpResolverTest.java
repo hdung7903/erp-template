@@ -68,4 +68,23 @@ class ClientIpResolverTest {
         assertEquals("2001:db8::1", new ClientIpResolver(1).resolve(req("6.6.6.6, 2001:db8::1")));
         assertEquals("2001:db8::1", new ClientIpResolver(2).resolve(req("2001:db8::1, ::1")));
     }
+
+    @Test
+    void zeroHopsWithForwardedHeaderWarnsOnlyOnce() {
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(ClientIpResolver.class);
+        var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            ClientIpResolver resolver = new ClientIpResolver(0);
+            resolver.resolve(req(null));
+            assertEquals(0, appender.list.size());
+            resolver.resolve(req("1.1.1.1"));
+            resolver.resolve(req("2.2.2.2"));
+            assertEquals(1, appender.list.size());
+            assertEquals(ch.qos.logback.classic.Level.WARN, appender.list.get(0).getLevel());
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
 }
