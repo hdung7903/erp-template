@@ -134,7 +134,7 @@ cd erp-fe && npm install && npm run dev
 ## Vận hành: IP client sau reverse proxy
 
 Rate limit đăng nhập và kiểm tra IP chấm công dùng chung `ClientIpResolver`. Biến `APP_RATE_LIMIT_TRUSTED_PROXY_HOPS`
-(mặc định `1` = chỉ Traefik) là số proxy tin cậy phía trước backend: `0` bỏ qua `X-Forwarded-For` (khi backend bị truy
+(mặc định trong code `0`; `docker-compose.yml` prod đặt `1` = chỉ Traefik) là số proxy tin cậy phía trước backend: `0` bỏ qua `X-Forwarded-For` (khi backend bị truy
 cập trực tiếp), `N` lấy phần tử thứ N tính từ bên phải. Chi tiết: [docs/ops/coolify.md](docs/ops/coolify.md).
 
 ## Vận hành: sao lưu PostgreSQL
