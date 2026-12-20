@@ -100,10 +100,10 @@ export default function DashboardPage() {
             </div>
             
             <div className="space-y-1">
-              <h4 className="text-2xl font-bold text-white font-mono">
+              <p className="text-2xl font-bold text-white font-mono">
                 {checkedIn ? t('dashboard.working') : t('dashboard.notCheckedIn')}
-              </h4>
-              <p className="text-xxs text-zinc-500 flex items-center justify-center gap-1">
+              </p>
+              <p className="text-xxs text-zinc-400 flex items-center justify-center gap-1">
                 <MapPin className="h-3 w-3 text-red-500" />
                 {t('dashboard.attendanceToday')}
               </p>
@@ -169,7 +169,7 @@ export default function DashboardPage() {
                 <TrendingUp className="h-4.5 w-4.5 text-emerald-500" />
                 {t('dashboard.velocityTitle')}
               </CardTitle>
-              <CardDescription className="text-xxs text-zinc-400">
+              <CardDescription className="text-xxs text-zinc-500 dark:text-zinc-400">
                 {t('dashboard.velocityDesc')}
               </CardDescription>
             </div>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
         <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
           <CardHeader>
             <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">{t('dashboard.recentTitle')}</CardTitle>
-            <CardDescription className="text-xxs text-zinc-400">{t('dashboard.recentDesc')}</CardDescription>
+            <CardDescription className="text-xxs text-zinc-500 dark:text-zinc-400">{t('dashboard.recentDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="p-6 pt-0">
             <div className="space-y-5">
@@ -250,7 +250,7 @@ export default function DashboardPage() {
                       <span className="font-semibold text-zinc-900 dark:text-zinc-100">{act.author}</span>{' '}
                       {act.action} <span className="font-medium text-amber-600 dark:text-amber-400">{act.project}</span>
                     </p>
-                    <p className="text-xxs font-mono text-zinc-400 dark:text-zinc-500">{act.time}</p>
+                    <p className="text-xxs font-mono text-zinc-500 dark:text-zinc-400">{act.time}</p>
                   </div>
                 </div>
               ))}

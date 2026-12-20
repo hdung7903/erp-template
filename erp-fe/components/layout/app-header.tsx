@@ -239,7 +239,7 @@ export const AppHeader: React.FC = () => {
                       </BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink asChild>
-                        <Link href={crumb.href || '#'} className="text-sm font-medium text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors">
+                        <Link href={crumb.href || '#'} className="text-sm font-medium text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors">
                           {crumb.label}
                         </Link>
                       </BreadcrumbLink>
@@ -277,6 +277,7 @@ export const AppHeader: React.FC = () => {
             <Button
               variant="outline"
               size="icon"
+              aria-label={t('header.notifications')}
               className="relative h-9 w-9 rounded-xl border-zinc-200 dark:border-zinc-800 dark:bg-zinc-950"
             >
               <Bell className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />

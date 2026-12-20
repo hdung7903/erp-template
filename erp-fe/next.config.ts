@@ -4,11 +4,11 @@ import type { NextConfig } from "next";
 // so only the directives that cannot break the app are enforced.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com" + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https: wss: http://localhost:* ws://localhost:*",
+  "connect-src 'self' https://cloudflareinsights.com https: wss: http://localhost:* ws://localhost:*",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
