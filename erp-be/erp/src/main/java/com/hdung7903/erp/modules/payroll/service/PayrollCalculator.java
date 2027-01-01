@@ -9,6 +9,7 @@ import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,7 +62,26 @@ public class PayrollCalculator {
                                BigDecimal basicSalary, String allowancesJson, List<SalaryChange> changes) {
     }
 
-    public record LeaveSpan(String leaveType, LocalDateTime start, LocalDateTime end, BigDecimal totalDays) {
+    /** Company office hours, used to attribute a leave request to the days (and half days) it covers. */
+    public record WorkHours(LocalTime start, LocalTime end, LocalTime lunchStart, LocalTime lunchEnd) {
+    }
+
+    /**
+     * An approved leave request. {@code dayWeights} (optional) holds the office minutes the request
+     * covers on each Monday-to-Friday day; the stored {@code totalDays} is distributed in proportion to
+     * them. Without weights the total is spread evenly over the weekdays spanned.
+     */
+    public record LeaveSpan(String leaveType, LocalDateTime start, LocalDateTime end, BigDecimal totalDays,
+                            Map<LocalDate, BigDecimal> dayWeights) {
+        public LeaveSpan(String leaveType, LocalDateTime start, LocalDateTime end, BigDecimal totalDays) {
+            this(leaveType, start, end, totalDays, null);
+        }
+
+        /** Builds a span whose days are weighted by the office hours they cover (same rule as the leave module). */
+        public static LeaveSpan of(String leaveType, LocalDateTime start, LocalDateTime end, BigDecimal totalDays,
+                                   WorkHours hours) {
+            return new LeaveSpan(leaveType, start, end, totalDays, officeMinutesByDay(start, end, hours));
+        }
     }
 
     public record Adjustment(String type, BigDecimal amount) {
@@ -360,9 +380,11 @@ public class PayrollCalculator {
     }
 
     /**
-     * Paid and unpaid leave fraction on {@code d}. A request's stored {@code totalDays} is spread evenly
-     * over the Monday-to-Friday days it spans (the leave module counts Mon-Fri office hours), so half
-     * days and multi-month requests are attributed proportionally.
+     * Paid and unpaid leave fraction on {@code d}. A request's stored {@code totalDays} is distributed
+     * over the Monday-to-Friday days it spans in proportion to the office hours it covers on each day
+     * (the leave module counts Mon-Fri office hours), so a half first day stays a half day and
+     * multi-month requests are split where they really fall. Spans without weights fall back to an even
+     * spread.
      */
     static BigDecimal[] leaveOn(Rules rules, List<LeaveSpan> leaves, LocalDate d) {
         BigDecimal paid = BigDecimal.ZERO, unpaid = BigDecimal.ZERO;
@@ -380,11 +402,51 @@ public class PayrollCalculator {
             }
             if (span == 0) continue;
             BigDecimal share = l.totalDays().divide(BigDecimal.valueOf(span), SCALE, RoundingMode.HALF_UP).min(ONE);
+            BigDecimal weightSum = l.dayWeights() == null ? BigDecimal.ZERO
+                    : l.dayWeights().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (weightSum.signum() > 0) {
+                BigDecimal weight = l.dayWeights().getOrDefault(d, BigDecimal.ZERO);
+                share = l.totalDays().multiply(weight).divide(weightSum, SCALE, RoundingMode.HALF_UP).min(ONE);
+            }
             String type = l.leaveType() == null ? "" : l.leaveType().trim().toUpperCase(Locale.ROOT);
             if (rules.unpaidLeaveTypes().contains(type)) unpaid = unpaid.add(share);
             else paid = paid.add(share);
         }
         return new BigDecimal[]{paid, unpaid};
+    }
+
+    /**
+     * Office minutes of [start, end] on each Monday-to-Friday day, lunch excluded. Mirrors
+     * LeaveService#calculateActualLeaveDays so the weights add up to the request's totalDays x 480.
+     */
+    static Map<LocalDate, BigDecimal> officeMinutesByDay(LocalDateTime start, LocalDateTime end, WorkHours h) {
+        Map<LocalDate, BigDecimal> out = new LinkedHashMap<>();
+        if (start == null || end == null || h == null || h.start() == null || h.end() == null || !start.isBefore(end)) {
+            return out;
+        }
+        for (LocalDate d = start.toLocalDate(); !d.isAfter(end.toLocalDate()); d = d.plusDays(1)) {
+            DayOfWeek w = d.getDayOfWeek();
+            if (w == DayOfWeek.SATURDAY || w == DayOfWeek.SUNDAY) continue;
+            LocalDateTime from = max(start, d.atTime(h.start()));
+            LocalDateTime to = min(end, d.atTime(h.end()));
+            if (!from.isBefore(to)) continue;
+            long minutes = java.time.Duration.between(from, to).toMinutes();
+            if (h.lunchStart() != null && h.lunchEnd() != null) {
+                LocalDateTime ls = max(from, d.atTime(h.lunchStart()));
+                LocalDateTime le = min(to, d.atTime(h.lunchEnd()));
+                if (ls.isBefore(le)) minutes -= java.time.Duration.between(ls, le).toMinutes();
+            }
+            if (minutes > 0) out.put(d, BigDecimal.valueOf(minutes));
+        }
+        return out;
+    }
+
+    private static LocalDateTime max(LocalDateTime a, LocalDateTime b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static LocalDateTime min(LocalDateTime a, LocalDateTime b) {
+        return a.isBefore(b) ? a : b;
     }
 
     private static BigDecimal capped(BigDecimal salary, BigDecimal cap) {

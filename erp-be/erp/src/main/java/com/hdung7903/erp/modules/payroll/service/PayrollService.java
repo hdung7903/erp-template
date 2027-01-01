@@ -18,6 +18,7 @@ import com.hdung7903.erp.modules.payroll.repository.PayrollAdjustmentRepository;
 import com.hdung7903.erp.modules.payroll.repository.PayrollEmployeeProfileRepository;
 import com.hdung7903.erp.modules.payroll.repository.PayrollPeriodRepository;
 import com.hdung7903.erp.modules.payroll.repository.PayslipRepository;
+import com.hdung7903.erp.modules.setting.service.SystemConfigService;
 import com.hdung7903.erp.modules.user.entity.User;
 import com.hdung7903.erp.modules.user.repository.UserRepository;
 import com.hdung7903.erp.shared.audit.AuditLogService;
@@ -63,6 +64,7 @@ public class PayrollService {
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private final SystemConfigService systemConfigService;
 
     // ───────────────────────────── periods ─────────────────────────────
 
@@ -307,10 +309,13 @@ public class PayrollService {
             if (t.getCheckIn() == null || "ABSENT".equalsIgnoreCase(t.getStatus())) continue;
             attended.computeIfAbsent(t.getUser().getId(), k -> new HashSet<>()).add(t.getWorkDate());
         }
+        SystemConfigService.WorkingHoursConfig wh = systemConfigService.getWorkingHours();
+        PayrollCalculator.WorkHours hours = new PayrollCalculator.WorkHours(
+                wh.getStartHour(), wh.getEndHour(), wh.getLunchStart(), wh.getLunchEnd());
         Map<UUID, List<PayrollCalculator.LeaveSpan>> leaves = new HashMap<>();
         for (LeaveRequest l : leaveRequestRepository.findApprovedOverlapping(first.atStartOfDay(), last.atTime(LocalTime.MAX))) {
             leaves.computeIfAbsent(l.getUser().getId(), k -> new ArrayList<>())
-                    .add(new PayrollCalculator.LeaveSpan(l.getLeaveType(), l.getStartDate(), l.getEndDate(), l.getTotalDays()));
+                    .add(PayrollCalculator.LeaveSpan.of(l.getLeaveType(), l.getStartDate(), l.getEndDate(), l.getTotalDays(), hours));
         }
         Map<UUID, List<PayrollCalculator.Adjustment>> adjustments = new HashMap<>();
         for (PayrollAdjustment a : adjustmentRepository.findByPeriod(p.getId())) {
