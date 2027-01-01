@@ -14,7 +14,7 @@ export function EpicChip({ epicKey, epicName, epicColour, className = '' }: Epic
   return (
     <span
       data-testid="epic-chip"
-      title={epicName ? `${epicKey} — ${epicName}` : epicKey}
+      title={epicName ? `${epicKey} · ${epicName}` : epicKey}
       className={`inline-flex max-w-32 shrink-0 items-center truncate rounded px-1.5 py-0.5 text-[9px] font-bold ${className}`}
       style={{ backgroundColor: bg, color: contrastText(bg) }}
     >
