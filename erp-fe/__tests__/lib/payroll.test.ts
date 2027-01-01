@@ -77,6 +77,7 @@ describe('formatting', () => {
   it('maps known warning codes only', () => {
     expect(warningKey('NO_INSURANCE_UNPAID_DAYS')).toBe('payroll.warning.noInsurance');
     expect(warningKey('NEGATIVE_NET_PAY')).toBe('payroll.warning.negativeNet');
+    expect(warningKey('NO_INSURANCE_PROBATION')).toBe('payroll.warning.noInsuranceProbation');
     expect(warningKey('SOMETHING_ELSE')).toBeNull();
   });
 });

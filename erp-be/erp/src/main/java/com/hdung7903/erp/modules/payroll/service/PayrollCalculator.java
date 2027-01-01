@@ -58,8 +58,18 @@ public class PayrollCalculator {
     public record SalaryChange(LocalDate effectiveDate, BigDecimal basicSalary, String allowancesJson) {
     }
 
+    /** {@code contractType} PROBATION marks a separate probation contract (no compulsory insurance). */
     public record ContractTerm(String contractCode, LocalDate startDate, LocalDate endDate, LocalDate salaryEffectiveDate,
-                               BigDecimal basicSalary, String allowancesJson, List<SalaryChange> changes) {
+                               BigDecimal basicSalary, String allowancesJson, List<SalaryChange> changes,
+                               String contractType) {
+        public ContractTerm(String contractCode, LocalDate startDate, LocalDate endDate, LocalDate salaryEffectiveDate,
+                            BigDecimal basicSalary, String allowancesJson, List<SalaryChange> changes) {
+            this(contractCode, startDate, endDate, salaryEffectiveDate, basicSalary, allowancesJson, changes, null);
+        }
+
+        boolean probation() {
+            return contractType != null && "PROBATION".equalsIgnoreCase(contractType.trim());
+        }
     }
 
     /** Company office hours, used to attribute a leave request to the days (and half days) it covers. */
@@ -196,10 +206,13 @@ public class PayrollCalculator {
         if (refTerm == null) refTerm = lastTerm;
         BigDecimal baseSalary = money(salaryOn(refTerm, refDay));
 
-        // Compulsory insurance (employee share). Skipped when the employee has too many non-paid working days.
+        // Compulsory insurance (employee share). Skipped when the employee has too many non-paid working days,
+        // and for a separate probation contract: it is not a labour contract, so BHXH/BHYT/BHTN are not
+        // compulsory (Luật BHXH art. 2; Bộ luật Lao động 2019 art. 24).
         BigDecimal nonPaidDays = standardDays.subtract(payable.min(standardDays));
         BigDecimal threshold = rules.insuranceUnpaidDaysThreshold();
-        boolean insured = baseSalary.signum() > 0
+        boolean probation = refTerm.probation();
+        boolean insured = baseSalary.signum() > 0 && !probation
                 && (threshold == null || threshold.signum() <= 0 || nonPaidDays.compareTo(threshold) < 0);
         BigDecimal insuranceSalary = insured ? baseSalary : BigDecimal.ZERO;
         BigDecimal si = BigDecimal.ZERO, hi = BigDecimal.ZERO, ui = BigDecimal.ZERO;
@@ -209,6 +222,8 @@ public class PayrollCalculator {
             si = money(siBase.multiply(rules.socialInsuranceRate()));
             hi = money(siBase.multiply(rules.healthInsuranceRate()));
             ui = money(uiBase.multiply(rules.unemploymentInsuranceRate()));
+        } else if (probation) {
+            warnings.add("NO_INSURANCE_PROBATION");
         } else if (baseSalary.signum() > 0) {
             warnings.add("NO_INSURANCE_UNPAID_DAYS");
         }

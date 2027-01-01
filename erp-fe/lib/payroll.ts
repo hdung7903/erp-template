@@ -111,6 +111,7 @@ export function validateBrackets(rows: BracketRow[]): MessageKey | null {
 
 const WARNING_KEY: Record<string, MessageKey> = {
   NO_INSURANCE_UNPAID_DAYS: 'payroll.warning.noInsurance',
+  NO_INSURANCE_PROBATION: 'payroll.warning.noInsuranceProbation',
   NEGATIVE_NET_PAY: 'payroll.warning.negativeNet',
   ALLOWANCES_UNREADABLE: 'payroll.warning.allowancesUnreadable',
   ALLOWANCE_SKIPPED: 'payroll.warning.allowanceSkipped',

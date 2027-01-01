@@ -62,4 +62,27 @@ class PayrollCalculatorReviewTest {
         Result r = run(rules(), List.of(contract(FEB.atDay(1), null, 20_000_000)), weekdays(FEB), List.of(leave));
         assertThat(r.unpaidLeaveDays()).isEqualByComparingTo("2");
     }
+
+    /** A separate probation contract is not a labour contract: no compulsory BHXH/BHYT/BHTN. */
+    @Test
+    void probationContractIsNotChargedInsurance() {
+        ContractTerm probation = new ContractTerm("TV-1", FEB.atDay(1), FEB.atEndOfMonth(), FEB.atDay(1),
+                bd(17_000_000), null, List.of(), "PROBATION");
+        Result r = run(rules(), List.of(probation), weekdays(FEB), List.of());
+        money(r.insuranceTotal(), 0);
+        money(r.insuranceSalary(), 0);
+        assertThat(r.warnings()).containsExactly("NO_INSURANCE_PROBATION");
+    }
+
+    /** Probation ends mid-month and the labour contract in force at month end is insured. */
+    @Test
+    void labourContractAfterProbationInTheSameMonthIsInsured() {
+        ContractTerm probation = new ContractTerm("TV-1", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 2, 14),
+                LocalDate.of(2027, 1, 1), bd(17_000_000), null, List.of(), "probation");
+        ContractTerm labour = new ContractTerm("HD-2", LocalDate.of(2027, 2, 15), null, LocalDate.of(2027, 2, 15),
+                bd(20_000_000), null, List.of(), "FIXED_TERM");
+        Result r = run(rules(), List.of(probation, labour), weekdays(FEB), List.of());
+        money(r.insuranceTotal(), 2_100_000);
+        assertThat(r.warnings()).isEmpty();
+    }
 }

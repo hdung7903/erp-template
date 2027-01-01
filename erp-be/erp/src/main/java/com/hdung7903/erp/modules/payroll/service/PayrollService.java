@@ -335,7 +335,7 @@ public class PayrollService {
                     c.getAllowances(),
                     amendments.getOrDefault(c.getId(), List.of()).stream()
                             .map(a -> new PayrollCalculator.SalaryChange(a.getEffectiveDate(), a.getNewBasicSalary(), a.getNewAllowances()))
-                            .toList())).toList();
+                            .toList(), c.getContractType())).toList();
             PayrollCalculator.Result r = calculator.calculate(rules, new PayrollCalculator.EmployeeInput(ym, terms,
                     attended.getOrDefault(userId, Set.of()), leaves.getOrDefault(userId, List.of()),
                     adjustments.getOrDefault(userId, List.of()), dependents.getOrDefault(userId, 0)));
