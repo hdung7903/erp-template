@@ -13,6 +13,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { EditIssueDialog } from '@/features/projects/edit-issue-dialog';
+import { EpicChip } from '@/features/epics/epic-chip';
+import { EpicPanel } from '@/features/epics/epic-panel';
+import { filterByEpic } from '@/features/epics/epic-utils';
+import { epicService } from '@/services/epic';
+import { useQuery } from '@tanstack/react-query';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { useAuth } from '@/hooks/use-auth';
 import { label, STATUS_LABEL } from '@/lib/labels';
@@ -62,6 +67,7 @@ function IssueRow({ issue, targets, canEdit, onMove, onEdit, onDelete, onRank, i
           ↳ {issue.parentKey}
         </span>
       )}
+      <EpicChip epicKey={issue.epicKey} epicName={issue.epicName} epicColour={issue.epicColour} />
       <span className="flex-1 truncate font-medium text-zinc-800 dark:text-zinc-100" title={issue.title}>
         {issue.title}
       </span>
@@ -120,6 +126,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const [quickTitle, setQuickTitle] = useState('');
   const [quickType, setQuickType] = useState<'STORY' | 'TASK' | 'BUG'>('STORY');
   const [creating, setCreating] = useState(false);
+  const [epicFilter, setEpicFilter] = useState<string | null>(null);
 
   const { data, loading, reload: load } = useLoader(queryKeys.projects.backlog(projectKey), async () => {
     const proj = await projectService.getProjectDetailByKey(projectKey);
@@ -131,7 +138,13 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   });
   const project = data?.project ?? null;
   const sprints = useMemo(() => data?.sprints ?? [], [data]);
-  const issues = useMemo(() => data?.issues ?? [], [data]);
+  const allIssues = useMemo(() => data?.issues ?? [], [data]);
+  const issues = useMemo(() => filterByEpic(allIssues, epicFilter), [allIssues, epicFilter]);
+  const { data: epics = [] } = useQuery({
+    queryKey: queryKeys.projects.epicsById(data?.project.id ?? ''),
+    queryFn: () => epicService.list(data!.project.id),
+    enabled: !!data?.project.id,
+  });
 
   const openSprints = useMemo(() => sprints.filter((s) => s.status !== 'COMPLETED'), [sprints]);
   const backlogIssues = useMemo(() => issues.filter((i) => !i.sprintId), [issues]);
@@ -275,6 +288,8 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
             </Card>
           );
         })}
+
+      <EpicPanel projectKey={project.projectKey} epics={epics} filter={epicFilter} onFilter={setEpicFilter} />
 
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader className="pb-3">

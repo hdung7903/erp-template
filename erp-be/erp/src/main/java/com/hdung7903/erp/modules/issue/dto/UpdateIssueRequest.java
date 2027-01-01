@@ -30,4 +30,6 @@ public class UpdateIssueRequest {
     private Boolean clearAssignee;
     private UUID sprintId;
     private Boolean clearSprint;
+    private UUID epicId;
+    private Boolean clearEpic;
 }

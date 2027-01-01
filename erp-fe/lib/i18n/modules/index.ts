@@ -10,6 +10,7 @@ import { commonVi, commonEn } from './common';
 import { contractsVi, contractsEn } from './contracts';
 import { dashboardVi, dashboardEn } from './dashboard';
 import { employeesVi, employeesEn } from './employees';
+import { epicsVi, epicsEn } from './epics';
 import { issuesVi, issuesEn } from './issues';
 import { leaveVi, leaveEn } from './leave';
 import { notificationsVi, notificationsEn } from './notifications';
@@ -33,6 +34,7 @@ export const moduleVi = {
   ...contractsVi,
   ...dashboardVi,
   ...employeesVi,
+  ...epicsVi,
   ...issuesVi,
   ...leaveVi,
   ...notificationsVi,
@@ -57,6 +59,7 @@ export const moduleEn: Record<keyof typeof moduleVi, string> = {
   ...contractsEn,
   ...dashboardEn,
   ...employeesEn,
+  ...epicsEn,
   ...issuesEn,
   ...leaveEn,
   ...notificationsEn,

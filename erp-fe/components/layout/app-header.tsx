@@ -165,6 +165,7 @@ export const AppHeader: React.FC = () => {
       else if (seg === 'board') label = t('header.board');
       else if (seg === 'members') label = t('header.members');
       else if (seg === 'releases') label = t('header.releases');
+      else if (seg === 'epics') label = t('header.epics');
       else if (seg === 'reports') label = t('header.reports');
       else if (seg === 'issues') label = t('header.issues');
       else if (seg === 'audit-logs') label = t('header.auditLogs');

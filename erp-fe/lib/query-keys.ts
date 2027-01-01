@@ -12,6 +12,8 @@ export const queryKeys = {
     board: (key: string) => ['projects', 'key', key, 'board'] as const,
     backlog: (key: string) => ['projects', 'key', key, 'backlog'] as const,
     releases: (key: string) => ['projects', 'key', key, 'releases'] as const,
+    epics: (key: string) => ['projects', 'key', key, 'epics'] as const,
+    epicsById: (projectId: string) => ['projects', 'id', projectId, 'epics'] as const,
     assignableUsers: ['projects', 'assignable-users'] as const,
     members: (id: string) => ['projects', 'id', id, 'members'] as const,
     burndown: (sprintId: string) => ['projects', 'burndown', sprintId] as const,

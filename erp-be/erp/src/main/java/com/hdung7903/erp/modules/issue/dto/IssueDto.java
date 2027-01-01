@@ -43,6 +43,11 @@ public class IssueDto {
     private UUID parentId;
     private String parentKey;
     
+    private UUID epicId;
+    private String epicKey;
+    private String epicName;
+    private String epicColour;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     

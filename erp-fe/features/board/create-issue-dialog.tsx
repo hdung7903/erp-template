@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { type ProjectDto } from '@/services/project';
 import { issueService } from '@/services/issue';
+import { EpicSelect } from '@/features/epics/epic-select';
 import { useI18n } from '@/lib/i18n';
 
 interface CreateIssueDialogProps {
@@ -28,6 +29,7 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
   const [issuePriority, setIssuePriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('MEDIUM');
   const [issuePoints, setIssuePoints] = useState('3');
   const [issueAssigneeId, setIssueAssigneeId] = useState('');
+  const [issueEpicId, setIssueEpicId] = useState('');
   const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
   const handleCreateIssue = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +50,7 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
         priority: issuePriority,
         storyPoints: issueType === 'STORY' ? parseInt(issuePoints) || 0 : undefined,
         assigneeId: (issueAssigneeId && issueAssigneeId !== 'unassigned') ? issueAssigneeId : undefined,
+        epicId: issueEpicId || undefined,
       });
 
       toast.success(t('projects.cardCreatedSuccessfully', { issueType }));
@@ -58,6 +61,7 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
       setIssuePriority('MEDIUM');
       setIssuePoints('3');
       setIssueAssigneeId('');
+      setIssueEpicId('');
       onCreated();
     } catch (err) {
       // toasted
@@ -165,6 +169,12 @@ export function CreateIssueDialog({ project, onCreated }: CreateIssueDialogProps
                 </Select>
               </div>
             )}
+          </div>
+
+          {/* Epic */}
+          <div className="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-900/60">
+            <Label htmlFor="issue-epic" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t('epics.field')}</Label>
+            <EpicSelect id="issue-epic" projectId={projectId} value={issueEpicId} onChange={setIssueEpicId} disabled={isSubmittingIssue} className="w-full h-9 rounded-xl border border-input bg-transparent px-3 text-xs dark:border-zinc-800 dark:bg-zinc-950" />
           </div>
 
           {/* Textarea: Description */}

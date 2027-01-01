@@ -7,6 +7,7 @@ vi.mock('@/lib/api-client', () => ({ apiFetch, apiDownload, ApiError: class exte
 import * as billing from '@/services/billing';
 import * as calendar from '@/services/calendar';
 import * as chat from '@/services/chat';
+import * as epic from '@/services/epic';
 import * as hrm from '@/services/hrm';
 import * as issue from '@/services/issue';
 import * as notification from '@/services/notification';
@@ -33,7 +34,7 @@ function serviceObjects(mod: Record<string, unknown>) {
 }
 
 const modules: Record<string, Record<string, unknown>> = {
-  billing, calendar, chat, hrm, issue, notification, project, release, report, resource,
+  billing, calendar, chat, epic, hrm, issue, notification, project, release, report, resource,
   rolePermission, settings, ticket, worklog,
 };
 
@@ -70,6 +71,14 @@ describe('specific request shapes', () => {
   it('release.create targets the project and serialises the body', async () => {
     await release.releaseService.create('p1', { version: '1.0' });
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/projects/p1/releases', { method: 'POST', body: JSON.stringify({ version: '1.0' }) });
+  });
+  it('epic service targets project and epic routes', async () => {
+    await epic.epicService.create('p1', { name: 'Pay', colour: '#112233' });
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/v1/projects/p1/epics', { method: 'POST', body: JSON.stringify({ name: 'Pay', colour: '#112233' }) });
+    await epic.epicService.assignIssues('e1', ['i1']);
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/v1/epics/e1/issues', { method: 'POST', body: JSON.stringify(['i1']) });
+    await epic.epicService.unassignIssue('e1', 'i1');
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/v1/epics/e1/issues/i1', { method: 'DELETE' });
   });
   it('report.getCfd passes days param', async () => {
     await report.reportService.getCfd('p1', 7);

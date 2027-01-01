@@ -134,6 +134,7 @@ Bộ lọc khớp theo đường dẫn đã giải mã và chuẩn hoá, kèm gu
 - [x] **Clients & Billing**: khách hàng, hợp đồng Fixed-price / T&M, milestone (PLANNED→INVOICED→PAID), báo cáo doanh thu – chi phí – lợi nhuận gộp theo dự án (trang `/billing`). Hoá đơn PDF theo milestone (`GET /billing/milestones/{id}/invoice.pdf`, font DejaVu nhúng để có tiếng Việt) đã xong. Đa tiền tệ: hợp đồng có tiền tệ riêng, bảng tỷ giá `exchange_rates` (V24, CRUD tại `/billing/exchange-rates`, tab Tỷ giá), báo cáo lợi nhuận quy đổi về VND và cờ `rateMissing` khi thiếu tỷ giá (xem ADR-0007).
 - [x] Duyệt timesheet theo tuần: nộp (SUBMITTED) → PM duyệt/từ chối kèm lý do; tuần đã nộp hoặc duyệt bị khoá, bị từ chối thì sửa và nộp lại; không tự duyệt của chính mình.
 - [x] **Releases**: version, gán issue, phát hành, release notes Markdown tự sinh (trang `/projects/{key}/releases`).
+- [x] **Epics** (V33): bảng `epics` riêng (key `PROJ-E1`, tên, màu, trạng thái) + `issues.epic_id`; CRUD và gán/gỡ issue theo dự án (quyền `EPIC_MANAGE`, thành viên dự án), tiến độ issue/story point trong API, panel lọc backlog, chip màu, chọn epic ở tạo/sửa/chi tiết issue và trang `/projects/{key}/epics`.
 - [x] **GitHub webhook**: `POST /api/v1/integrations/github/webhook` (HMAC SHA-256), liên kết commit/PR có chứa `HDW-123` vào issue; hiển thị trong chi tiết issue.
 - [x] **Service desk**: ticket loại `CLIENT_REQUEST` (PM thấy), chuyển thành issue backlog (`POST /tickets/{id}/convert-to-issue`), liên kết hai chiều.
 

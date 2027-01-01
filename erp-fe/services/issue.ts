@@ -53,6 +53,7 @@ export interface CreateIssueRequest {
   estimatedHours?: number;
   assigneeId?: string;
   parentId?: string;
+  epicId?: string;
 }
 
 export interface UpdateIssueRequest {
@@ -68,6 +69,9 @@ export interface UpdateIssueRequest {
   sprintId?: string;
   /** Move the issue back to the product backlog */
   clearSprint?: boolean;
+  epicId?: string;
+  /** Detach the issue from its epic */
+  clearEpic?: boolean;
 }
 
 export interface IssueSearchParams {
