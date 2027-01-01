@@ -89,7 +89,7 @@ public class EpicService {
             Issue issue = issueRepository.findById(id)
                     .orElseThrow(() -> new NoSuchElementException("Issue không tồn tại."));
             if (!issue.getProject().getId().equals(projectId)) {
-                throw new IllegalArgumentException("Issue " + issue.getIssueKey() + " không thuộc dự án của epic.");
+                throw new IllegalArgumentException("Issue " + issue.getId() + " không thuộc dự án của epic.");
             }
             if (issue.getEpic() != null && issue.getEpic().getId().equals(epicId)) continue;
             issue.setEpic(epic);
@@ -112,7 +112,7 @@ public class EpicService {
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() -> new NoSuchElementException("Issue không tồn tại."));
         if (!issue.getProject().getId().equals(epic.getProject().getId())) {
-            throw new IllegalArgumentException("Issue " + issue.getIssueKey() + " không thuộc dự án của epic.");
+            throw new IllegalArgumentException("Issue " + issue.getId() + " không thuộc dự án của epic.");
         }
         if (issue.getEpic() != null && issue.getEpic().getId().equals(epicId)) {
             issue.setEpic(null);

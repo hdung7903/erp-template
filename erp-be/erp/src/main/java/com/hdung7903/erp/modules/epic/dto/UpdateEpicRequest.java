@@ -9,6 +9,7 @@ import lombok.Data;
 public class UpdateEpicRequest {
     @Size(min = 1, max = 150, message = "Tên epic phải từ 1 đến 150 ký tự")
     private String name;
+    @Size(max = 10000, message = "Mô tả epic tối đa 10000 ký tự")
     private String description;
     @Pattern(regexp = "#[0-9A-Fa-f]{6}", message = "Màu phải có dạng #RRGGBB")
     private String colour;

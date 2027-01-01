@@ -22,6 +22,8 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class EpicController {
+    private static final int MAX_ASSIGN_BATCH = 200;
+
 
     private final EpicService epicService;
     private final ProjectAccessService access;
@@ -74,6 +76,9 @@ public class EpicController {
     @PreAuthorize("hasAuthority('EPIC_MANAGE')")
     public EpicDto assignIssues(@PathVariable UUID id, @RequestBody List<UUID> issueIds,
                                 @AuthenticationPrincipal CustomUserDetails user) {
+        if (issueIds == null || issueIds.size() > MAX_ASSIGN_BATCH) {
+            throw new IllegalArgumentException("Mỗi lần chỉ gán tối đa " + MAX_ASSIGN_BATCH + " issue.");
+        }
         UUID projectId = epicService.projectIdOf(id);
         access.assertCanAccess(projectId, user);
         EpicDto dto = epicService.assignIssues(id, issueIds, user.getUser());
