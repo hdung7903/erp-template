@@ -22,6 +22,7 @@ import com.hdung7903.erp.modules.setting.service.SystemConfigService;
 import com.hdung7903.erp.modules.user.entity.User;
 import com.hdung7903.erp.modules.user.repository.UserRepository;
 import com.hdung7903.erp.shared.audit.AuditLogService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -65,6 +66,7 @@ public class PayrollService {
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
     private final SystemConfigService systemConfigService;
+    private final EntityManager entityManager;
 
     // ───────────────────────────── periods ─────────────────────────────
 
@@ -372,8 +374,17 @@ public class PayrollService {
         return periodRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Không tìm thấy kỳ lương."));
     }
 
+    /**
+     * Row-locks the period and returns its current state. The refresh matters when the period is already
+     * in the persistence context (deleteAdjustment reads it through the adjustment first): Hibernate then
+     * takes the lock but hands back the stale managed instance, so a status committed by another
+     * transaction in between (e.g. APPROVED) would be missed and later overwritten.
+     */
     private PayrollPeriod lock(UUID id) {
-        return periodRepository.findByIdForUpdate(id).orElseThrow(() -> new NoSuchElementException("Không tìm thấy kỳ lương."));
+        PayrollPeriod p = periodRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy kỳ lương."));
+        entityManager.refresh(p);
+        return p;
     }
 
     private static void requireStatus(PayrollPeriod p, String expected, String action) {
