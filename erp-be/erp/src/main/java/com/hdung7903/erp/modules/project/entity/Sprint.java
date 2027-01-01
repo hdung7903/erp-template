@@ -47,4 +47,12 @@ public class Sprint {
     @Column(nullable = false, length = 20)
     @Builder.Default
     private String status = "PLANNING";
+
+    /** Planned capacity in story points (optional). */
+    @Column(name = "capacity_points")
+    private Integer capacityPoints;
+
+    /** Story points committed when the sprint was started (snapshot). */
+    @Column(name = "committed_points")
+    private Integer committedPoints;
 }

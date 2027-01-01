@@ -1,0 +1,99 @@
+package com.hdung7903.erp.modules.project.service;
+
+import com.hdung7903.erp.modules.issue.entity.Issue;
+import com.hdung7903.erp.modules.issue.repository.IssueRepository;
+import com.hdung7903.erp.modules.project.dto.SprintReportDto;
+import com.hdung7903.erp.modules.project.entity.Project;
+import com.hdung7903.erp.modules.project.entity.Sprint;
+import com.hdung7903.erp.modules.project.entity.SprintIssueSnapshot;
+import com.hdung7903.erp.modules.project.repository.SprintIssueSnapshotRepository;
+import com.hdung7903.erp.modules.project.repository.SprintRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SprintReportServiceTest {
+
+    @Mock private SprintRepository sprintRepository;
+    @Mock private IssueRepository issueRepository;
+    @Mock private SprintIssueSnapshotRepository snapshotRepository;
+    @InjectMocks private SprintReportService service;
+
+    private Sprint sprint(String status) {
+        return Sprint.builder().id(UUID.randomUUID()).project(Project.builder().id(UUID.randomUUID()).build())
+                .name("S").status(status).build();
+    }
+
+    private Issue issue(UUID id, String status, int pts) {
+        return Issue.builder().id(id).issueKey("K-" + pts).title("t").status(status).storyPoints(pts).build();
+    }
+
+    private SprintIssueSnapshot snap(Sprint s, UUID id, String phase, String status, int pts) {
+        return SprintIssueSnapshot.builder().sprintId(s.getId()).issueId(id).phase(phase).issueKey("K-" + pts)
+                .title("t").status(status).storyPoints(pts).build();
+    }
+
+    @Test
+    void activeSprint_classifiesAddedRemovedAndCompleted() {
+        Sprint s = sprint("ACTIVE");
+        UUID kept = UUID.randomUUID(), removed = UUID.randomUUID(), added = UUID.randomUUID();
+        when(sprintRepository.findById(s.getId())).thenReturn(Optional.of(s));
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "START")).thenReturn(true);
+        when(snapshotRepository.findBySprintIdAndPhase(s.getId(), "START")).thenReturn(
+                List.of(snap(s, kept, "START", "TODO", 3), snap(s, removed, "START", "TODO", 5)));
+        when(issueRepository.findBySprintId(s.getId())).thenReturn(
+                List.of(issue(kept, "DONE", 3), issue(added, "TODO", 8)));
+
+        SprintReportDto r = service.getSprintReport(s.getId());
+
+        assertThat(r.getCommittedPoints()).isEqualTo(8);
+        assertThat(r.getAddedPoints()).isEqualTo(8);
+        assertThat(r.getAddedIssues()).isEqualTo(1);
+        assertThat(r.getRemovedPoints()).isEqualTo(5);
+        assertThat(r.getCompletedPoints()).isEqualTo(3);
+        assertThat(r.getIncompletePoints()).isEqualTo(8);
+    }
+
+    @Test
+    void completedSprint_readsEndSnapshot() {
+        Sprint s = sprint("COMPLETED");
+        UUID done = UUID.randomUUID(), open = UUID.randomUUID();
+        when(sprintRepository.findById(s.getId())).thenReturn(Optional.of(s));
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "END")).thenReturn(true);
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "START")).thenReturn(true);
+        when(snapshotRepository.findBySprintIdAndPhase(s.getId(), "END")).thenReturn(
+                List.of(snap(s, done, "END", "DONE", 2), snap(s, open, "END", "TODO", 4)));
+        when(snapshotRepository.findBySprintIdAndPhase(s.getId(), "START")).thenReturn(
+                List.of(snap(s, done, "START", "TODO", 2), snap(s, open, "START", "TODO", 4)));
+
+        SprintReportDto r = service.getSprintReport(s.getId());
+
+        assertThat(r.getCommittedPoints()).isEqualTo(6);
+        assertThat(r.getCompletedIssues()).isEqualTo(1);
+        assertThat(r.getIncompleteIssues()).isEqualTo(1);
+        assertThat(r.getAddedIssues()).isZero();
+        assertThat(r.getRemovedIssues()).isZero();
+    }
+
+    @Test
+    void planningSprint_committedIsCurrentScope() {
+        Sprint s = sprint("PLANNING");
+        when(sprintRepository.findById(s.getId())).thenReturn(Optional.of(s));
+        when(issueRepository.findBySprintId(s.getId())).thenReturn(List.of(issue(UUID.randomUUID(), "TODO", 5)));
+
+        SprintReportDto r = service.getSprintReport(s.getId());
+
+        assertThat(r.getCommittedPoints()).isEqualTo(5);
+        assertThat(r.getAddedIssues()).isZero();
+    }
+}

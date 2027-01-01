@@ -4,6 +4,9 @@ import com.hdung7903.erp.modules.issue.entity.Issue;
 import com.hdung7903.erp.modules.issue.repository.IssueRepository;
 import com.hdung7903.erp.modules.project.dto.BurndownResponse;
 import com.hdung7903.erp.modules.project.dto.SprintDto;
+import com.hdung7903.erp.modules.project.dto.SprintReportDto;
+import com.hdung7903.erp.modules.project.entity.SprintIssueSnapshot;
+import com.hdung7903.erp.modules.project.repository.SprintIssueSnapshotRepository;
 import com.hdung7903.erp.modules.project.dto.VelocityPointDto;
 import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.SprintRepository;
@@ -28,6 +31,7 @@ public class SprintReportService {
 
     private final SprintRepository sprintRepository;
     private final IssueRepository issueRepository;
+    private final SprintIssueSnapshotRepository snapshotRepository;
 
     private int points(Issue issue) {
         return issue.getStoryPoints() != null ? issue.getStoryPoints() : 0;
@@ -55,6 +59,8 @@ public class SprintReportService {
                 .totalIssues(issues.size())
                 .totalPoints(totalPoints)
                 .completedPoints(completedPoints)
+                .capacityPoints(sprint.getCapacityPoints())
+                .committedPoints(sprint.getCommittedPoints())
                 .build();
     }
 
@@ -141,5 +147,72 @@ public class SprintReportService {
                     .build());
         }
         return result;
+    }
+
+    /**
+     * Sprint report: committed scope (snapshot at start) versus final/current scope.
+     * Current scope is the live issue list, or the END snapshot once the sprint is completed
+     * (unfinished issues have left the sprint by then).
+     */
+    @Transactional(readOnly = true)
+    public SprintReportDto getSprintReport(UUID sprintId) {
+        Sprint sprint = sprintRepository.findById(sprintId)
+                .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));
+
+        List<SprintReportDto.SprintReportItem> current;
+        if (SprintService.COMPLETED.equals(sprint.getStatus())
+                && snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.END)) {
+            current = snapshotRepository.findBySprintIdAndPhase(sprintId, SprintIssueSnapshot.END).stream()
+                    .map(this::toItem).toList();
+        } else {
+            current = issueRepository.findBySprintId(sprintId).stream().map(this::toItem).toList();
+        }
+
+        List<SprintReportDto.SprintReportItem> committed;
+        if (SprintService.PLANNING.equals(sprint.getStatus())
+                || !snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.START)) {
+            committed = current; // nothing started yet (or legacy sprint without a snapshot)
+        } else {
+            committed = snapshotRepository.findBySprintIdAndPhase(sprintId, SprintIssueSnapshot.START).stream()
+                    .map(this::toItem).toList();
+        }
+
+        Set<UUID> committedIds = committed.stream().map(SprintReportDto.SprintReportItem::getIssueId).collect(Collectors.toSet());
+        Set<UUID> currentIds = current.stream().map(SprintReportDto.SprintReportItem::getIssueId).collect(Collectors.toSet());
+        List<SprintReportDto.SprintReportItem> added = current.stream().filter(i -> !committedIds.contains(i.getIssueId())).toList();
+        List<SprintReportDto.SprintReportItem> removed = committed.stream().filter(i -> !currentIds.contains(i.getIssueId())).toList();
+        List<SprintReportDto.SprintReportItem> completed = current.stream().filter(i -> DONE.equals(i.getStatus())).toList();
+        List<SprintReportDto.SprintReportItem> incomplete = current.stream().filter(i -> !DONE.equals(i.getStatus())).toList();
+
+        return SprintReportDto.builder()
+                .sprintId(sprint.getId())
+                .sprintName(sprint.getName())
+                .goal(sprint.getGoal())
+                .status(sprint.getStatus())
+                .startDate(sprint.getStartDate())
+                .endDate(sprint.getEndDate())
+                .capacityPoints(sprint.getCapacityPoints())
+                .committedPoints(sum(committed)).committedIssues(committed.size())
+                .addedPoints(sum(added)).addedIssues(added.size())
+                .removedPoints(sum(removed)).removedIssues(removed.size())
+                .completedPoints(sum(completed)).completedIssues(completed.size())
+                .incompletePoints(sum(incomplete)).incompleteIssues(incomplete.size())
+                .committed(committed).added(added).removed(removed)
+                .completed(completed).incomplete(incomplete)
+                .build();
+    }
+
+    private static int sum(List<SprintReportDto.SprintReportItem> items) {
+        return items.stream().mapToInt(SprintReportDto.SprintReportItem::getStoryPoints).sum();
+    }
+
+    private SprintReportDto.SprintReportItem toItem(Issue i) {
+        return SprintReportDto.SprintReportItem.builder().issueId(i.getId()).issueKey(i.getIssueKey()).title(i.getTitle())
+                .status(i.getStatus()).storyPoints(points(i)).build();
+    }
+
+    private SprintReportDto.SprintReportItem toItem(SprintIssueSnapshot s) {
+        return SprintReportDto.SprintReportItem.builder().issueId(s.getIssueId()).issueKey(s.getIssueKey()).title(s.getTitle())
+                .status(s.getStatus()).storyPoints(s.getStoryPoints()).build();
     }
 }
