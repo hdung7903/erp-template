@@ -62,6 +62,8 @@ services:
       dockerfile: Dockerfile
     container_name: hdung7903-backend
     restart: unless-stopped
+    # JVM dùng MaxRAMPercentage=75: không có giới hạn thì heap có thể phình tới 75% RAM cả máy
+    mem_limit: 768m
     expose:
       - "8080"
     environment:
