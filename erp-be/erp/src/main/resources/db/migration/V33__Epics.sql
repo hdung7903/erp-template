@@ -18,7 +18,7 @@ ALTER TABLE issues ADD COLUMN epic_id UUID REFERENCES epics(id) ON DELETE SET NU
 CREATE INDEX idx_issues_epic ON issues(epic_id);
 
 INSERT INTO permissions (id, name, code, description, category, created_at) VALUES
-(gen_random_uuid(), 'Quản lý Epic', 'EPIC_MANAGE', 'Tạo, sửa, xóa Epic và gán issue vào Epic', 'Quản lý Dự án & Kanban', NOW())
+(gen_random_uuid(), 'Quản lý Epic', 'EPIC_MANAGE', 'Tạo, sửa, xóa Epic và gán hàng loạt issue vào Epic (người sửa được issue vẫn đổi được epic của issue đó, như Jira)', 'Quản lý Dự án & Kanban', NOW())
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO role_permissions (role_id, permission_id)

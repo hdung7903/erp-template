@@ -12,6 +12,8 @@ import com.hdung7903.erp.modules.project.entity.Project;
 import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
 import com.hdung7903.erp.modules.project.repository.SprintRepository;
+import com.hdung7903.erp.modules.user.entity.User;
+import com.hdung7903.erp.shared.audit.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ public class SprintService {
     private final ProjectRepository projectRepository;
     private final IssueRepository issueRepository;
     private final SprintReportService sprintReportService;
+    private final AuditLogService auditLogService;
     private final SprintIssueSnapshotRepository snapshotRepository;
 
     @Transactional
@@ -139,14 +142,26 @@ public class SprintService {
 
     /** Deletes a PLANNING sprint; its issues go back to the backlog (rank untouched). */
     @Transactional
-    public void deleteSprint(UUID sprintId) {
+    public void deleteSprint(UUID sprintId, User actor) {
         Sprint sprint = findSprint(sprintId);
         if (!PLANNING.equals(sprint.getStatus())) {
             throw new IllegalStateException("Chỉ có thể xoá Sprint đang ở trạng thái PLANNING.");
         }
-        int released = issueRepository.detachIssuesFromSprint(sprint.getId());
-        log.info("Sprint {} deleted, {} issue(s) returned to backlog", sprint.getName(), released);
+        // Jira puts the issues of a deleted sprint at the top of the backlog, keeping their sprint order.
+        List<Issue> issues = issueRepository.findBySprintId(sprint.getId()).stream()
+                .sorted(java.util.Comparator.comparing(Issue::getRankValue)).toList();
+        double top = issueRepository.findMinRank(sprint.getProject().getId());
+        for (int i = 0; i < issues.size(); i++) {
+            Issue issue = issues.get(i);
+            issue.setSprint(null);
+            issue.setRankValue(top - (issues.size() - i) * 1000d);
+        }
+        issueRepository.saveAll(issues);
+        log.info("Sprint {} deleted, {} issue(s) returned to the top of the backlog", sprint.getName(), issues.size());
         sprintRepository.delete(sprint);
+        auditLogService.saveLog(actor != null ? actor.getId() : null, actor != null ? actor.getEmail() : "SYSTEM",
+                "DELETE", "Sprint", sprint.getId(),
+                "Xoá sprint " + sprint.getName() + ", đưa " + issues.size() + " issue lên đầu backlog.");
     }
 
     private void saveSnapshot(UUID sprintId, String phase, List<Issue> issues) {

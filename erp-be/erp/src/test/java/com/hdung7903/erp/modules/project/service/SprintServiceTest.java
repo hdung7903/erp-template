@@ -39,6 +39,7 @@ class SprintServiceTest {
     @Mock private IssueRepository issueRepository;
     @Mock private SprintReportService sprintReportService;
     @Mock private SprintIssueSnapshotRepository snapshotRepository;
+    @Mock private com.hdung7903.erp.shared.audit.AuditLogService auditLogService;
 
     @InjectMocks private SprintService service;
 
@@ -206,12 +207,24 @@ class SprintServiceTest {
     }
 
     @Test
-    void deleteSprint_planningReleasesIssuesToBacklog() {
+    void deleteSprint_planningMovesIssuesToTopOfBacklogInSprintOrder_andAudits() {
         Sprint sp = sprint("PLANNING");
+        Issue second = Issue.builder().id(UUID.randomUUID()).sprint(sp).rankValue(5000d).build();
+        Issue first = Issue.builder().id(UUID.randomUUID()).sprint(sp).rankValue(3000d).build();
         when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
-        service.deleteSprint(sp.getId());
-        verify(issueRepository).detachIssuesFromSprint(sp.getId());
+        when(issueRepository.findBySprintId(sp.getId())).thenReturn(List.of(second, first));
+        when(issueRepository.findMinRank(project.getId())).thenReturn(1000d);
+
+        service.deleteSprint(sp.getId(), null);
+
+        assertThat(first.getSprint()).isNull();
+        assertThat(second.getSprint()).isNull();
+        // Both go above the current top (1000) and keep their relative sprint order.
+        assertThat(first.getRankValue()).isEqualTo(-1000d);
+        assertThat(second.getRankValue()).isEqualTo(0d);
+        verify(issueRepository).saveAll(List.of(first, second));
         verify(sprintRepository).delete(sp);
+        verify(auditLogService).saveLog(isNull(), eq("SYSTEM"), eq("DELETE"), eq("Sprint"), eq(sp.getId()), any());
     }
 
     @Test
@@ -219,10 +232,10 @@ class SprintServiceTest {
         for (String status : new String[] {"ACTIVE", "COMPLETED"}) {
             Sprint sp = sprint(status);
             when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
-            assertThatThrownBy(() -> service.deleteSprint(sp.getId())).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> service.deleteSprint(sp.getId(), null)).isInstanceOf(IllegalStateException.class);
             verify(sprintRepository, never()).delete(sp);
         }
-        verify(issueRepository, never()).detachIssuesFromSprint(any());
+        verify(issueRepository, never()).saveAll(any());
     }
 
     @Test

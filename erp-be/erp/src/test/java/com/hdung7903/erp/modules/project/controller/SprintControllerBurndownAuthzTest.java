@@ -74,7 +74,7 @@ class SprintControllerBurndownAuthzTest {
         assertThatThrownBy(() -> c.deleteSprint(sprintId, user)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> c.getSprintReport(sprintId, user)).isInstanceOf(AccessDeniedException.class);
         verify(sprints, never()).updateSprint(any(), any());
-        verify(sprints, never()).deleteSprint(any());
+        verify(sprints, never()).deleteSprint(any(), any());
         verify(reports, never()).getSprintReport(any());
     }
 }

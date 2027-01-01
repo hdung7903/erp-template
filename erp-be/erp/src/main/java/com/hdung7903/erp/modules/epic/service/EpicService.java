@@ -46,7 +46,7 @@ public class EpicService {
 
     @Transactional
     public EpicDto create(UUID projectId, CreateEpicRequest req, User actor) {
-        Project project = projectRepository.findById(projectId)
+        Project project = projectRepository.findByIdForUpdate(projectId)
                 .orElseThrow(() -> new NoSuchElementException("Dự án không tồn tại."));
         String name = req.getName() == null ? "" : req.getName().trim();
         if (name.isEmpty()) throw new IllegalArgumentException("Tên epic không được để trống.");
@@ -76,8 +76,13 @@ public class EpicService {
     @Transactional
     public void delete(UUID epicId, User actor) {
         Epic epic = find(epicId);
-        epicRepository.detachIssues(epicId);
+        int detached = epicRepository.detachIssues(epicId);
         epicRepository.delete(epic);
+        if (detached > 0) {
+            auditLogService.saveLog(actor != null ? actor.getId() : null, actor != null ? actor.getEmail() : "SYSTEM",
+                    "UPDATE", "Epic", epic.getId(),
+                    "Xoá epic " + epic.getEpicKey() + ", gỡ liên kết epic khỏi " + detached + " issue.");
+        }
     }
 
     @Transactional

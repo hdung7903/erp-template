@@ -50,7 +50,7 @@ public class SprintController {
             @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
         UUID projectId = sprintService.projectIdOf(sprintId);
         access.assertCanAccess(projectId, user);
-        sprintService.deleteSprint(sprintId);
+        sprintService.deleteSprint(sprintId, user.getUser());
         realtime.sprintChanged(projectId, sprintId, "DELETED");
         return ResponseEntity.noContent().build();
     }

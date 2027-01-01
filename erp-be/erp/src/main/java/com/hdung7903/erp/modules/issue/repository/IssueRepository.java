@@ -17,6 +17,9 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springf
 
     long countByProjectId(UUID projectId);
 
+    @Query("SELECT COALESCE(MIN(i.rankValue), 0) FROM Issue i WHERE i.project.id = :projectId")
+    double findMinRank(@Param("projectId") UUID projectId);
+
     @Query("SELECT COALESCE(MAX(i.rankValue), 0) FROM Issue i WHERE i.project.id = :projectId")
     double findMaxRank(@Param("projectId") UUID projectId);
 
@@ -41,12 +44,6 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springf
     @Query(value = "UPDATE issues SET sprint_id = :targetSprintId, updated_at = NOW() "
             + "WHERE sprint_id = :sprintId AND status <> 'DONE' AND deleted = false", nativeQuery = true)
     int moveUnfinishedIssues(@Param("sprintId") UUID sprintId, @Param("targetSprintId") UUID targetSprintId);
-
-    /** Returns every issue of a sprint to the backlog; rank_value is left untouched. */
-    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(value = "UPDATE issues SET sprint_id = NULL, updated_at = NOW() WHERE sprint_id = :sprintId AND deleted = false",
-            nativeQuery = true)
-    int detachIssuesFromSprint(@Param("sprintId") UUID sprintId);
 
     @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee LEFT JOIN FETCH i.epic WHERE i.project.id = :projectId")
     List<Issue> findByProjectId(@Param("projectId") UUID projectId);

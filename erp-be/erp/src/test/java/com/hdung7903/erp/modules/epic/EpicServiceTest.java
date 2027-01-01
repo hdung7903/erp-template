@@ -64,7 +64,7 @@ class EpicServiceTest {
     void createGeneratesSequentialKeyAndDefaultColour() {
         CreateEpicRequest req = new CreateEpicRequest();
         req.setName("  Payments ");
-        when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+        when(projectRepository.findByIdForUpdate(project.getId())).thenReturn(Optional.of(project));
         when(epicRepository.findMaxEpicNumber(project.getId())).thenReturn(2);
         when(epicRepository.save(any(Epic.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -80,7 +80,7 @@ class EpicServiceTest {
     void createRejectsBlankName() {
         CreateEpicRequest req = new CreateEpicRequest();
         req.setName("   ");
-        when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+        when(projectRepository.findByIdForUpdate(project.getId())).thenReturn(Optional.of(project));
         assertThrows(IllegalArgumentException.class, () -> service.create(project.getId(), req, actor));
     }
 
@@ -189,12 +189,15 @@ class EpicServiceTest {
     }
 
     @Test
-    void deleteDetachesIssuesThenRemoves() {
+    void deleteDetachesIssuesThenRemoves_andAuditsTheDetachCount() {
         when(epicRepository.findById(epic.getId())).thenReturn(Optional.of(epic));
+        when(epicRepository.detachIssues(epic.getId())).thenReturn(3);
         service.delete(epic.getId(), actor);
         var order = inOrder(epicRepository);
         order.verify(epicRepository).detachIssues(epic.getId());
         order.verify(epicRepository).delete(epic);
+        verify(auditLogService).saveLog(eq(actor.getId()), eq(actor.getEmail()), eq("UPDATE"), eq("Epic"), eq(epic.getId()),
+                org.mockito.ArgumentMatchers.contains("3 issue"));
     }
 
     @Test
