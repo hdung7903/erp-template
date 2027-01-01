@@ -87,9 +87,15 @@ public class PayrollService {
         if (periodRepository.findByYearAndMonth(r.getYear(), r.getMonth()).isPresent()) {
             throw new IllegalArgumentException("Kỳ lương " + r.getMonth() + "/" + r.getYear() + " đã tồn tại.");
         }
-        PayrollPeriod p = periodRepository.save(PayrollPeriod.builder()
-                .year(r.getYear()).month(r.getMonth()).status(PayrollPeriod.DRAFT)
-                .createdBy(email(actor)).build());
+        PayrollPeriod p;
+        try {
+            p = periodRepository.saveAndFlush(PayrollPeriod.builder()
+                    .year(r.getYear()).month(r.getMonth()).status(PayrollPeriod.DRAFT)
+                    .createdBy(email(actor)).build());
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Another request created the same month between the check and the insert.
+            throw new IllegalArgumentException("Kỳ lương " + r.getMonth() + "/" + r.getYear() + " đã tồn tại.");
+        }
         audit(actor, "CREATE_PAYROLL", p, "Tạo kỳ lương " + label(p) + ".");
         return toDto(p, List.of());
     }
@@ -184,7 +190,7 @@ public class PayrollService {
     @Transactional(readOnly = true)
     public List<PayslipDto> myPayslips(User viewer) {
         return payslipRepository.findByUserAndStatuses(viewer.getId(), PayrollPeriod.RELEASED).stream()
-                .map(s -> toDto(s, adjustmentRepository.findByPeriodAndUser(s.getPeriod().getId(), viewer.getId())))
+                .map(s -> forEmployee(toDto(s, adjustmentRepository.findByPeriodAndUser(s.getPeriod().getId(), viewer.getId()))))
                 .toList();
     }
 
@@ -195,7 +201,17 @@ public class PayrollService {
     @Transactional(readOnly = true)
     public PayslipDto payslipForViewer(UUID id, User viewer, boolean canViewAll) {
         Payslip s = payslipEntityForViewer(id, viewer, canViewAll);
-        return toDto(s, adjustmentRepository.findByPeriodAndUser(s.getPeriod().getId(), s.getUser().getId()));
+        PayslipDto dto = toDto(s, adjustmentRepository.findByPeriodAndUser(s.getPeriod().getId(), s.getUser().getId()));
+        return canViewAll ? dto : forEmployee(dto);
+    }
+
+    /** The employee's own view drops HR-internal data: who entered each adjustment and calculation warnings. */
+    static PayslipDto forEmployee(PayslipDto dto) {
+        if (dto.getAdjustments() != null) {
+            dto.getAdjustments().forEach(a -> a.setCreatedBy(null));
+        }
+        dto.setWarnings(List.of());
+        return dto;
     }
 
     @Transactional(readOnly = true)

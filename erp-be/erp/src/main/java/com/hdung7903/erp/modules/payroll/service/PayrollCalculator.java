@@ -378,16 +378,26 @@ public class PayrollCalculator {
         return out;
     }
 
+    /** Allowances above 10^12 VND per month are treated as data errors and skipped with a warning. */
+    static final int MAX_ALLOWANCE_INTEGER_DIGITS = 12;
+    private static final int MAX_ALLOWANCE_TEXT = 40;
+
     private static void addLine(List<Line> out, String name, JsonNode value, List<String> warnings) {
         BigDecimal amount = null;
-        if (value != null && value.isNumber()) {
-            amount = value.decimalValue();
-        } else if (value != null && value.isString()) {
-            try {
-                amount = new BigDecimal(value.asString().trim().replace(",", "").replace("_", ""));
-            } catch (NumberFormatException e) {
-                amount = null;
+        try {
+            if (value != null && value.isNumber()) {
+                boolean finite = !value.isFloatingPointNumber() || Double.isFinite(value.doubleValue());
+                amount = finite ? value.decimalValue() : null;
+            } else if (value != null && value.isString()) {
+                String raw = value.asString().trim().replace(",", "").replace("_", "");
+                amount = raw.length() <= MAX_ALLOWANCE_TEXT ? new BigDecimal(raw) : null;
             }
+        } catch (NumberFormatException | ArithmeticException e) {
+            amount = null; // non-finite JSON number or unparsable text
+        }
+        // An absurd amount (typo or "1e10000000") must not stall or overflow the whole period.
+        if (amount != null && amount.precision() - amount.scale() > MAX_ALLOWANCE_INTEGER_DIGITS) {
+            amount = null;
         }
         if (amount == null || amount.signum() < 0) {
             addOnce(warnings, "ALLOWANCE_SKIPPED");
