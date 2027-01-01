@@ -23,3 +23,16 @@ export function capacityStatus(committed: number, capacity: number | null | unde
     overBy: over ? committed - capacity : 0,
   };
 }
+
+/**
+ * Capacity of one sprint computed from the project's *unfiltered* issue list: a backlog filter
+ * (e.g. by epic) must not hide points from the capacity check.
+ */
+export function sprintCapacity(
+  allIssues: ReadonlyArray<{ sprintId?: string | null; storyPoints?: number | null }>,
+  sprintId: string,
+  capacity: number | null | undefined,
+): CapacityStatus {
+  const committed = allIssues.reduce((sum, i) => (i.sprintId === sprintId ? sum + (i.storyPoints ?? 0) : sum), 0);
+  return capacityStatus(committed, capacity);
+}

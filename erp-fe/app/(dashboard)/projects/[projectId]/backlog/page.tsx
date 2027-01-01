@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { SprintActions } from '@/features/projects/sprint-actions';
 import { SprintReportDialog } from '@/features/projects/sprint-report-dialog';
 import { DeleteSprintDialog, EditSprintDialog } from '@/features/projects/sprint-manage-dialogs';
-import { capacityStatus } from '@/lib/sprint-capacity';
+import { sprintCapacity } from '@/lib/sprint-capacity';
 import { EditIssueDialog } from '@/features/projects/edit-issue-dialog';
 import { EpicChip } from '@/features/epics/epic-chip';
 import { EpicPanel } from '@/features/epics/epic-panel';
@@ -271,7 +271,8 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
         openSprints.map((sprint) => {
           const list = issuesOf(sprint.id);
           const points = list.reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
-          const cap = capacityStatus(points, sprint.capacityPoints);
+          // Capacity counts the whole sprint, not just issues matching the epic filter.
+          const cap = sprintCapacity(allIssues, sprint.id, sprint.capacityPoints);
           return (
             <Card key={sprint.id} className="dark:border-zinc-800 dark:bg-zinc-950/40">
               <CardHeader className="pb-3">
