@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ContractService {
 
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
     private final ContractRepository contractRepository;
     private final UserRepository userRepository;
 
@@ -71,7 +73,7 @@ public class ContractService {
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .basicSalary(request.getBasicSalary())
-                .allowances(request.getAllowances())
+                .allowances(allowancesJson(request.getAllowances()))
                 .insuranceInfo(request.getInsuranceInfo())
                 .salaryEffectiveDate(request.getStartDate()) // Effective immediately by default
                 .status("ACTIVE")
@@ -106,6 +108,20 @@ public class ContractService {
     public List<ContractDto> getContractsByUserId(UUID userId) {
         List<Contract> contracts = contractRepository.findByUserId(userId);
         return contracts.stream().map(this::mapToContractDto).collect(Collectors.toList());
+    }
+
+    /**
+     * The allowances column is JSONB: blank means none, anything else must be valid JSON, otherwise
+     * PostgreSQL rejects the insert and the client gets a 500 instead of a validation error.
+     */
+    static String allowancesJson(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            JSON.readTree(raw);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Phụ cấp phải là JSON hợp lệ, ví dụ {\"mealAllowance\": 730000}.");
+        }
+        return raw.trim();
     }
 
     private ContractDto mapToContractDto(Contract contract) {
