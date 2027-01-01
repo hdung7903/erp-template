@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,19 @@ import { useRealtimeEvent } from '@/hooks/use-realtime-event';
 import { useDemoLockdown } from '@/hooks/use-demo-lockdown';
 import type { KanbanIssue, SprintInfo } from '@/features/board/types';
 import { statusColumnTitle } from '@/features/board/issue-badges';
-import { KanbanColumn } from '@/features/board/kanban-column';
+import { KanbanColumn, WipBadge } from '@/features/board/kanban-column';
+import { BoardFilterBar } from '@/features/board/board-filter-bar';
+import { WipLimitsDialog } from '@/features/board/wip-limits-dialog';
+import {
+  applyBoardFilters,
+  groupSwimlanes,
+  parseBoardParams,
+  serializeBoardParams,
+  wouldExceedWip,
+  type BoardFilters,
+  type Swimlane,
+} from '@/features/board/board-filters';
+import { useAuth } from '@/hooks/use-auth';
 import { CreateIssueDialog } from '@/features/board/create-issue-dialog';
 import { BurndownDialog } from '@/features/board/burndown-dialog';
 import { IssueDetailDialog } from '@/features/board/issue-detail-dialog';
@@ -43,6 +56,7 @@ async function fetchBoard(projectKey: string): Promise<BoardData> {
     status: iss.status,
     points: iss.storyPoints || 0,
     sprintId: iss.sprintId,
+    assigneeId: iss.assigneeId,
     assignee: {
       name: iss.assigneeName || tr('common.unassigned'),
       avatar: iss.assigneeAvatar || '',
@@ -64,10 +78,32 @@ async function fetchBoard(projectKey: string): Promise<BoardData> {
   }
 }
 
-export default function KanbanBoardPage({ params }: { params: Promise<{ projectId: string }> }) {
+const COLUMNS = [
+  { status: 'TODO', dotColor: 'bg-zinc-400' },
+  { status: 'IN_PROGRESS', dotColor: 'bg-sky-500' },
+  { status: 'IN_REVIEW', dotColor: 'bg-amber-500' },
+  { status: 'DONE', dotColor: 'bg-emerald-500' },
+] as const;
+const GRID_CLASS =
+  '-mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 md:pb-0';
+
+export default function KanbanBoardPage(props: { params: Promise<{ projectId: string }> }) {
+  // useSearchParams needs a Suspense boundary
+  return (
+    <React.Suspense fallback={null}>
+      <KanbanBoard {...props} />
+    </React.Suspense>
+  );
+}
+
+function KanbanBoard({ params }: { params: Promise<{ projectId: string }> }) {
   const { t } = useI18n();
   const resolvedParams = React.use(params);
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const boardKey = queryKeys.projects.board(resolvedParams.projectId);
 
   const [draggedIssueId, setDraggedIssueId] = useState<string | null>(null);
@@ -91,6 +127,34 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   const issues = React.useMemo(() => board?.issues ?? [], [board]);
   const allSprints = React.useMemo(() => board?.sprints ?? [], [board]);
   const activeSprint = board?.activeSprint ?? null;
+
+  // Quick filters and swimlanes live in the URL (?mine=1&assignee=..&type=..&priority=..&q=..&lanes=..)
+  const { filters, lanes } = React.useMemo(() => parseBoardParams(searchParams), [searchParams]);
+  const updateView = (nextFilters: BoardFilters, nextLanes: Swimlane) => {
+    const qs = serializeBoardParams(nextFilters, nextLanes, new URLSearchParams(searchParams.toString()));
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+  const visibleIssues = React.useMemo(() => applyBoardFilters(issues, filters, user?.id), [issues, filters, user?.id]);
+  const assigneeOptions = React.useMemo(() => {
+    const m = new Map<string, string>();
+    issues.forEach((i) => i.assigneeId && m.set(i.assigneeId, i.assignee.name));
+    return [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [issues]);
+  const laneGroups = React.useMemo(
+    () => groupSwimlanes(visibleIssues, lanes, t('common.unassigned')),
+    [visibleIssues, lanes, t],
+  );
+
+  // WIP limits per column
+  const [isWipOpen, setIsWipOpen] = useState(false);
+  const { data: wip } = useQuery({
+    queryKey: queryKeys.projects.wipLimits(project?.id ?? ''),
+    queryFn: () => projectService.getWipLimits(project!.id),
+    enabled: !!project?.id,
+    staleTime: 30_000,
+  });
+  const limitOf = (status: KanbanIssue['status']) => wip?.limits.find((l) => l.status === status)?.limit ?? null;
+  const countOf = (status: KanbanIssue['status']) => issues.filter((i) => i.status === status).length;
 
   const sprint: SprintInfo = React.useMemo(() => {
     if (project && project.methodology !== 'SCRUM') {
@@ -188,6 +252,11 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
   });
 
   const moveStatus = async (id: string, nextStatus: KanbanIssue['status']) => {
+    // Jira behaviour: moving into a full column is allowed, but warns
+    const moving = issues.find((i) => i.id === id);
+    if (moving && moving.status !== nextStatus && wouldExceedWip(countOf(nextStatus), limitOf(nextStatus))) {
+      toast.warning(t('board.wipWarning', { column: statusColumnTitle(nextStatus), limit: limitOf(nextStatus) ?? 0 }));
+    }
     try {
       await moveMutation.mutateAsync({ id, nextStatus });
     } catch {
@@ -277,13 +346,72 @@ export default function KanbanBoardPage({ params }: { params: Promise<{ projectI
 
       <BurndownDialog open={isBurndownOpen} onOpenChange={setIsBurndownOpen} burndown={burndownQuery.data ?? null} isLoading={burndownQuery.isFetching} />
 
+      <BoardFilterBar
+        filters={filters}
+        onFiltersChange={(f) => updateView(f, lanes)}
+        lanes={lanes}
+        onLanesChange={(l) => updateView(filters, l)}
+        assignees={assigneeOptions}
+        onEditWip={project ? () => setIsWipOpen(true) : undefined}
+      />
+      <WipLimitsDialog open={isWipOpen} onOpenChange={setIsWipOpen} projectId={project?.id} data={wip} />
+
       {/* Kanban Board Grid */}
-      <div data-testid="kanban-board" className="-mx-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
-        <KanbanColumn status="TODO" dotColor="bg-zinc-400" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
-        <KanbanColumn status="IN_PROGRESS" dotColor="bg-sky-500" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
-        <KanbanColumn status="IN_REVIEW" dotColor="bg-amber-500" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
-        <KanbanColumn status="DONE" dotColor="bg-emerald-500" issues={issues} onMove={moveStatus} onOpen={handleOpenDetail} draggedIssueId={draggedIssueId} onDragChange={setDraggedIssueId} />
-      </div>
+      {lanes === 'none' ? (
+        <div data-testid="kanban-board" className={GRID_CLASS}>
+          {COLUMNS.map((c) => (
+            <KanbanColumn
+              key={c.status}
+              status={c.status}
+              dotColor={c.dotColor}
+              issues={visibleIssues}
+              wipLimit={limitOf(c.status)}
+              totalCount={countOf(c.status)}
+              onMove={moveStatus}
+              onOpen={handleOpenDetail}
+              draggedIssueId={draggedIssueId}
+              onDragChange={setDraggedIssueId}
+            />
+          ))}
+        </div>
+      ) : (
+        <div data-testid="kanban-board" className="space-y-4">
+          <div className="hidden md:grid md:grid-cols-4 md:gap-5" data-testid="kanban-lane-header">
+            {COLUMNS.map((c) => (
+              <div key={c.status} className="flex items-center justify-between rounded-xl bg-zinc-100/50 px-4 py-2 dark:bg-zinc-900/30">
+                <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{statusColumnTitle(c.status)}</h4>
+                <WipBadge status={c.status} count={countOf(c.status)} limit={limitOf(c.status)} />
+              </div>
+            ))}
+          </div>
+          {laneGroups.length === 0 && (
+            <p className="py-6 text-center text-xs text-zinc-400">{t('board.noMatches')}</p>
+          )}
+          {laneGroups.map((lane) => (
+            <section key={lane.id} data-testid={`kanban-lane-${lane.id}`} className="space-y-2">
+              <h3 className="px-1 text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                {lanes === 'priority' ? t(`label.priority.${lane.label as KanbanIssue['priority']}`) : lane.label}
+                <span className="ml-2 font-normal text-zinc-400">{lane.issues.length}</span>
+              </h3>
+              <div className={GRID_CLASS}>
+                {COLUMNS.map((c) => (
+                  <KanbanColumn
+                    key={c.status}
+                    compact
+                    status={c.status}
+                    dotColor={c.dotColor}
+                    issues={lane.issues}
+                    onMove={moveStatus}
+                    onOpen={handleOpenDetail}
+                    draggedIssueId={draggedIssueId}
+                    onDragChange={setDraggedIssueId}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
 
       <IssueDetailDialog
         open={isDetailOpen}

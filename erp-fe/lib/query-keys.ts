@@ -10,6 +10,7 @@ export const queryKeys = {
     options: ['projects', 'options'] as const,
     byKey: (key: string) => ['projects', 'key', key] as const,
     board: (key: string) => ['projects', 'key', key, 'board'] as const,
+    wipLimits: (id: string) => ['projects', 'id', id, 'wip-limits'] as const,
     backlog: (key: string) => ['projects', 'key', key, 'backlog'] as const,
     releases: (key: string) => ['projects', 'key', key, 'releases'] as const,
     assignableUsers: ['projects', 'assignable-users'] as const,

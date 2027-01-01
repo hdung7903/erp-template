@@ -8,6 +8,7 @@ export interface KanbanIssue {
   status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
   points: number;
   sprintId?: string;
+  assigneeId?: string;
   assignee: {
     name: string;
     avatar: string;

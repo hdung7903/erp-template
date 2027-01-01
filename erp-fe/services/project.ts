@@ -64,6 +64,17 @@ export interface UpdateProjectRequest {
   status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
 }
 
+export type BoardStatus = 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
+export interface WipLimit {
+  status: BoardStatus;
+  /** null clears the limit */
+  limit: number | null;
+}
+export interface BoardWipLimits {
+  limits: WipLimit[];
+  canEdit: boolean;
+}
+
 export interface CreateSprintRequest {
   name: string;
   goal?: string;
@@ -196,6 +207,20 @@ export const projectService = {
       body: JSON.stringify({ moveUnfinishedToSprintId: moveUnfinishedToSprintId ?? null }),
     });
   },
+
+  getWipLimits: (projectId: string) =>
+    apiFetch<Schemas['BoardWipLimitsDto']>(`/api/v1/projects/${projectId}/board/wip-limits`, { method: 'GET' }).then(
+      (r): BoardWipLimits => ({
+        canEdit: !!r.canEdit,
+        limits: (r.limits ?? []).map((l) => ({ status: l.status as BoardStatus, limit: l.limit ?? null })),
+      }),
+    ),
+
+  updateWipLimits: (projectId: string, limits: WipLimit[]) =>
+    apiFetch<Schemas['BoardWipLimitsDto']>(`/api/v1/projects/${projectId}/board/wip-limits`, {
+      method: 'PUT',
+      body: JSON.stringify({ limits }),
+    }),
 
   getVelocity: (projectId: string) => {
     return apiFetch<VelocityPointDto[]>(`/api/v1/projects/${projectId}/reports/velocity`, {
