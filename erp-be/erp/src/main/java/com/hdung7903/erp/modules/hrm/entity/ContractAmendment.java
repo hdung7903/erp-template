@@ -30,6 +30,7 @@ public class ContractAmendment {
     private BigDecimal newBasicSalary;
 
     @Column(name = "new_allowances", columnDefinition = "JSONB")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     private String newAllowances;
 
     @Column(name = "effective_date", nullable = false)

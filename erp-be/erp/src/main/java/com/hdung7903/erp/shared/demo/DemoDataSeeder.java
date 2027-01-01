@@ -84,6 +84,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final com.hdung7903.erp.modules.issue.repository.IssueRelationRepository relationRepository;
     private final com.hdung7903.erp.modules.ticket.repository.TicketRepository ticketRepository;
     private final PasswordEncoder passwordEncoder;
+    private final DemoPayrollSeeder payrollSeeder;
 
     @Override
     @Transactional
@@ -98,6 +99,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             ensureRanks();
             seedRelationsAndSubtasks();
             seedServiceDesk();
+            payrollSeeder.seed(LocalDate.now());
             log.info("Demo seeder: projects already exist, only ensured allocations");
             return;
         }
@@ -220,6 +222,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         ensureRanks();
         seedRelationsAndSubtasks();
         seedServiceDesk();
+        payrollSeeder.seed(today);
 
         // ---- Chat channels ----
         for (Project p : List.of(hdw, shop)) {

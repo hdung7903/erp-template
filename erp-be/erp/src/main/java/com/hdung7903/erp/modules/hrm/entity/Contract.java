@@ -48,7 +48,9 @@ public class Contract {
     @Column(name = "basic_salary", nullable = false, precision = 15, scale = 2)
     private BigDecimal basicSalary;
 
+    /** Raw JSON text; mapped as JSON so PostgreSQL accepts it for the JSONB column. */
     @Column(columnDefinition = "JSONB")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     private String allowances;
 
     @Column(name = "insurance_info", columnDefinition = "TEXT")
