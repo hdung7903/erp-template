@@ -61,7 +61,7 @@ class PayrollAuthzTest {
     @Autowired EntityManager em;
 
     MockMvc mvc;
-    User hr, dev, other, pm;
+    User hr, checker, dev, other, pm;
     UUID periodId, devSlip, otherSlip, adjustmentId;
 
     @BeforeEach
@@ -71,6 +71,7 @@ class PayrollAuthzTest {
         em.createNativeQuery("DELETE FROM payroll_periods WHERE period_year = 2031").executeUpdate();
         em.createNativeQuery("UPDATE payroll_settings SET require_timekeeping = false").executeUpdate();
         hr = fx.user("HR_MANAGER", "HR Authz");
+        checker = fx.user("HR_MANAGER", "HR Checker Authz");
         pm = fx.user("PROJECT_MANAGER", "PM Authz");
         dev = fx.user("DEVELOPER", "Dev Authz");
         other = fx.user("DEVELOPER", "Other Authz");
@@ -170,7 +171,7 @@ class PayrollAuthzTest {
                 .andExpect(jsonPath("$.taxBrackets.length()").value(2));
         mvc.perform(request(HttpMethod.PUT, "/api/v1/payroll/settings").contentType(MediaType.APPLICATION_JSON)
                 .content("{}").with(user(new CustomUserDetails(hr)))).andExpect(status().isBadRequest());
-        mvc.perform(call(HttpMethod.POST, "/periods/" + periodId + "/approve", hr)).andExpect(status().isOk())
+        mvc.perform(call(HttpMethod.POST, "/periods/" + periodId + "/approve", checker)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
         mvc.perform(call(HttpMethod.POST, "/periods/" + periodId + "/calculate", hr)).andExpect(status().isConflict());
         mvc.perform(call(HttpMethod.POST, "/periods/" + periodId + "/pay", hr)).andExpect(status().isOk())
@@ -185,7 +186,7 @@ class PayrollAuthzTest {
         mvc.perform(call(HttpMethod.GET, "/me/payslips", dev)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.periodId == '" + periodId + "')]").isEmpty());
 
-        service.approve(periodId, hr, false);
+        service.approve(periodId, checker, false);
 
         mvc.perform(call(HttpMethod.GET, "/payslips/" + devSlip, dev)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(dev.getId().toString()))

@@ -50,7 +50,7 @@ class PayrollIntegrationTest {
     @Autowired EntityManager em;
 
     PayrollFixtures fx;
-    User hr, alice, bob, carol;
+    User hr, checker, alice, bob, carol;
 
     @BeforeEach
     void setUp() {
@@ -59,6 +59,7 @@ class PayrollIntegrationTest {
         em.createNativeQuery("DELETE FROM payroll_periods WHERE period_year = 2031").executeUpdate();
         em.createNativeQuery("UPDATE payroll_settings SET require_timekeeping = false").executeUpdate();
         hr = fx.user("HR_MANAGER", "HR Tester");
+        checker = fx.user("HR_MANAGER", "HR Checker");
         alice = fx.user("DEVELOPER", "Alice Payroll");
         bob = fx.user("DEVELOPER", "Bob Payroll");
         carol = fx.user("DEVELOPER", "Carol NoContract");
@@ -80,7 +81,7 @@ class PayrollIntegrationTest {
         PayrollPeriodDto p = create();
         assertThat(p.getStatus()).isEqualTo("DRAFT");
         assertThatThrownBy(this::create).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.approve(p.getId(), hr, true)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.approve(p.getId(), checker, true)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.markPaid(p.getId(), hr, true)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.reopen(p.getId(), hr)).isInstanceOf(IllegalStateException.class);
 
@@ -119,9 +120,9 @@ class PayrollIntegrationTest {
         service.calculate(p.getId(), hr);
         assertThat(slipOf(p.getId(), alice).getBonusTotal()).isEqualByComparingTo("1000000");
 
-        PayrollPeriodDto approved = service.approve(p.getId(), hr, true);
+        PayrollPeriodDto approved = service.approve(p.getId(), checker, true);
         assertThat(approved.getStatus()).isEqualTo("APPROVED");
-        assertThat(approved.getApprovedBy()).isEqualTo(hr.getEmail());
+        assertThat(approved.getApprovedBy()).isEqualTo(checker.getEmail());
         assertThat(approved.getTotals().getEmployees()).isGreaterThanOrEqualTo(2);
 
         // Immutable from here on.
@@ -137,13 +138,16 @@ class PayrollIntegrationTest {
         assertThat(paid.getStatus()).isEqualTo("PAID");
         assertThat(paid.getPaidBy()).isEqualTo(hr.getEmail());
         assertThatThrownBy(() -> service.markPaid(p.getId(), hr, true)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> service.approve(p.getId(), hr, true)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.approve(p.getId(), checker, true)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.calculate(p.getId(), hr)).isInstanceOf(IllegalStateException.class);
 
         List<String> actions = auditLogs.findAll().stream().filter(l -> p.getId().equals(l.getEntityId()))
                 .filter(l -> hr.getEmail().equals(l.getUserEmail())).map(AuditLog::getAction).toList();
         assertThat(actions).contains("CREATE_PAYROLL", "CALCULATE_PAYROLL", "ADJUST_PAYROLL", "REOPEN_PAYROLL",
-                "APPROVE_PAYROLL", "PAY_PAYROLL");
+                "PAY_PAYROLL");
+        assertThat(auditLogs.findAll().stream().filter(l -> p.getId().equals(l.getEntityId()))
+                .filter(l -> checker.getEmail().equals(l.getUserEmail())).map(AuditLog::getAction))
+                .contains("APPROVE_PAYROLL");
 
         Long notes = em.createQuery("SELECT COUNT(n) FROM Notification n WHERE n.user.id = :u AND n.notificationType = 'PAYSLIP'", Long.class)
                 .setParameter("u", alice.getId()).getSingleResult();
@@ -161,7 +165,7 @@ class PayrollIntegrationTest {
         assertThatThrownBy(() -> service.payslipForViewer(aliceSlip, alice, false)).isInstanceOf(NoSuchElementException.class);
         assertThat(service.payslipForViewer(aliceSlip, hr, true).getUserId()).isEqualTo(alice.getId());
 
-        service.approve(p.getId(), hr, false);
+        service.approve(p.getId(), checker, false);
         assertThat(service.myPayslips(alice)).anyMatch(s -> s.getId().equals(aliceSlip));
         assertThat(service.myPayslips(alice)).allMatch(s -> s.getUserId().equals(alice.getId()));
         assertThat(service.payslipForViewer(aliceSlip, alice, false).getNetPay()).isNotNull();
@@ -226,5 +230,42 @@ class PayrollIntegrationTest {
         assertThat(b.getInsuranceTotal()).isEqualByComparingTo("0");
         assertThat(b.getWarnings()).contains("NO_INSURANCE_UNPAID_DAYS");
         assertThat(service.employees()).anyMatch(e -> e.getUserId().equals(alice.getId()) && e.getDependents() == 2);
+    }
+
+    @Test
+    void makerChecker_calculatorAndAdjusterCannotApprove_anotherManagerCan() {
+        PayrollPeriodDto p = create();
+        service.calculate(p.getId(), hr);
+        assertThatThrownBy(() -> service.approve(p.getId(), hr, false))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("không được tự duyệt");
+
+        // checker enters a bonus (which recalculates as checker); the earlier calculator hr may now approve,
+        // but checker, who entered an adjustment, may not.
+        service.addAdjustment(p.getId(),
+                new CreatePayrollAdjustmentRequest(alice.getId(), "BONUS", new BigDecimal("500000"), "Thưởng"), checker);
+        service.calculate(p.getId(), checker);
+        assertThatThrownBy(() -> service.approve(p.getId(), checker, false)).isInstanceOf(IllegalStateException.class);
+        assertThat(service.approve(p.getId(), hr, false).getApprovedBy()).isEqualTo(hr.getEmail());
+    }
+
+    @Test
+    void makerChecker_nobodyAdjustsTheirOwnPayslip() {
+        PayrollPeriodDto p = create();
+        assertThatThrownBy(() -> service.addAdjustment(p.getId(),
+                new CreatePayrollAdjustmentRequest(hr.getId(), "BONUS", new BigDecimal("500000"), "Tự thưởng"), hr))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("chính mình");
+
+        PayrollAdjustmentDto deduction = service.addAdjustment(p.getId(),
+                new CreatePayrollAdjustmentRequest(alice.getId(), "DEDUCTION", new BigDecimal("200000"), "Tạm ứng"), hr);
+        assertThatThrownBy(() -> service.deleteAdjustment(deduction.getId(), alice))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("chính mình");
+        service.deleteAdjustment(deduction.getId(), checker);
+    }
+
+    @Test
+    void makerChecker_systemRunsAreExempt() {
+        PayrollPeriodDto p = create();
+        service.calculate(p.getId(), null);
+        assertThat(service.approve(p.getId(), null, false).getStatus()).isEqualTo("APPROVED");
     }
 }

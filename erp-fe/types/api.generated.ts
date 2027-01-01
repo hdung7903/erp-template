@@ -2719,6 +2719,7 @@ export interface components {
             status?: string;
             /** Format: date-time */
             calculatedAt?: string;
+            calculatedBy?: string;
             /** Format: date-time */
             approvedAt?: string;
             approvedBy?: string;
