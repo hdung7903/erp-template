@@ -219,7 +219,7 @@ class PayrollIntegrationTest {
         assertThat(a.getBaseSalary()).isEqualByComparingTo("42000000");
         assertThat(a.getSegments()).hasSize(2);
         assertThat(a.getDependents()).isEqualTo(2);
-        assertThat(a.getFamilyDeduction()).isEqualByComparingTo("19800000");
+        assertThat(a.getFamilyDeduction()).isEqualByComparingTo("27900000"); // 15.5M + 2 x 6.2M (seeded 2026 rules)
         // Bob has no punches at all: nothing payable, no insurance.
         PayslipDto b = slipOf(p.getId(), bob);
         assertThat(b.getPayableDays()).isEqualByComparingTo("0");

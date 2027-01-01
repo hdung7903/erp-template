@@ -1,10 +1,11 @@
 -- Payroll (bảng lương): configurable settings, monthly periods, payslips and manual adjustments.
 --
--- LEGAL DEFAULTS: the seeded rates, caps, deductions and PIT brackets below are the Vietnamese rules the
--- author was confident of (Luật BHXH 2014 / Luật Việc làm 2013 employee rates, Nghị quyết 954/2020/UBTVQH14
--- family deductions, the 7-bracket schedule of Luật Thuế TNCN, lương cơ sở 2.340.000 from 2024-07-01,
--- region I minimum wage 4.960.000 from 2024-07-01). Several of them have been or will be revised. HR MUST
--- verify every value in Settings > Payroll before the first real run. They are not authoritative.
+-- LEGAL DEFAULTS (as of 2027-01): employee insurance rates BHXH 8% / BHYT 1.5% / BHTN 1%; family
+-- deductions 15.500.000 + 6.200.000 per dependent (Nghị quyết 110/2025/UBTVQH15, from tax year 2026);
+-- the 5-bracket salary PIT schedule of Luật Thuế TNCN 109/2025/QH15; lương cơ sở 2.530.000 from
+-- 2026-07-01 (Nghị định 161/2026/NĐ-CP); region I minimum wage 5.310.000 from 2026-01-01 (Nghị định
+-- 293/2025/NĐ-CP). Taken from secondary sources, not the official gazette. HR MUST verify every value in
+-- Settings > Payroll before the first real run, and update them whenever the rules change.
 
 CREATE TABLE payroll_settings (
     id UUID PRIMARY KEY,
@@ -102,26 +103,24 @@ CREATE TABLE payslips (
 );
 CREATE INDEX idx_payslips_user ON payslips(user_id);
 
--- Defaults (HR must verify, see header). Caps: 20 x lương cơ sở (2.340.000) for BHXH/BHYT and
--- 20 x region I minimum wage (4.960.000) for BHTN.
+-- Defaults (HR must verify, see header). Caps: 20 x lương cơ sở (2.530.000) for BHXH/BHYT and
+-- 20 x region I minimum wage (5.310.000) for BHTN.
 INSERT INTO payroll_settings (id, standard_days_mode, fixed_standard_days, require_timekeeping, unpaid_leave_types,
         social_insurance_rate, health_insurance_rate, unemployment_insurance_rate,
         social_insurance_cap, unemployment_insurance_cap, insurance_unpaid_days_threshold,
         personal_deduction, dependent_deduction, updated_by)
 VALUES ('00000000-0000-0000-0000-00000000a001', 'WEEKDAYS', 22, TRUE, 'UNPAID,SICK,MATERNITY',
         0.0800, 0.0150, 0.0100,
-        46800000, 99200000, 14,
-        11000000, 4400000, 'SYSTEM');
+        50600000, 106200000, 14,
+        15500000, 6200000, 'SYSTEM');
 
--- Monthly progressive PIT schedule for salary income (7 brackets); NULL upper bound = no limit.
+-- Monthly progressive PIT schedule for salary income (5 brackets); NULL upper bound = no limit.
 INSERT INTO payroll_tax_brackets (sort_order, upper_bound, rate) VALUES
-(1, 5000000, 0.0500),
-(2, 10000000, 0.1000),
-(3, 18000000, 0.1500),
-(4, 32000000, 0.2000),
-(5, 52000000, 0.2500),
-(6, 80000000, 0.3000),
-(7, NULL, 0.3500);
+(1, 10000000, 0.0500),
+(2, 30000000, 0.1000),
+(3, 60000000, 0.2000),
+(4, 100000000, 0.3000),
+(5, NULL, 0.3500);
 
 INSERT INTO permissions (id, name, code, description, category, created_at) VALUES
 (gen_random_uuid(), 'Xem bảng lương', 'PAYROLL_VIEW', 'Xem mọi kỳ lương, phiếu lương, cấu hình lương và xuất Excel', 'Nhân sự & Chấm công (HRM)', NOW()),

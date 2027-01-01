@@ -148,7 +148,7 @@ class PayrollAuthzTest {
     @Test
     void hrCanReadEverything() throws Exception {
         mvc.perform(call(HttpMethod.GET, "/settings", hr)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.taxBrackets.length()").value(7));
+                .andExpect(jsonPath("$.taxBrackets.length()").value(5));
         mvc.perform(call(HttpMethod.GET, "/periods", hr)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
         mvc.perform(call(HttpMethod.GET, "/periods/" + periodId + "/payslips", hr)).andExpect(status().isOk());
