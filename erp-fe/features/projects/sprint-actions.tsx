@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { projectService, type SprintDto } from '@/services/project';
 import { useI18n } from '@/lib/i18n';
+import { SprintReportDialog } from '@/features/projects/sprint-report-dialog';
 
 interface SprintActionsProps {
   projectId: string;
@@ -48,6 +49,8 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
   const [startDate, setStartDate] = useState(format(today, 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(format(addDays(today, 13), 'yyyy-MM-dd'));
   const [moveTarget, setMoveTarget] = useState<string>(BACKLOG);
+  const [capacity, setCapacity] = useState('');
+  const [reportSprintId, setReportSprintId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
   const sprintAction = useMutation({
@@ -75,24 +78,30 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
   const openCreate = () => {
     setName(`Sprint ${sprints.length + 1}`);
     setGoal('');
+    setCapacity('');
     setCreateOpen(true);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const ok = await run(
-      () => projectService.createSprint(projectId, { name: name.trim(), goal: goal.trim() || undefined, startDate, endDate }),
+      () => projectService.createSprint(projectId, { name: name.trim(), goal: goal.trim() || undefined, startDate, endDate,
+        capacityPoints: capacity.trim() === '' ? undefined : Number(capacity) }),
       t('projects.newSprintCreated'),
     );
     if (ok) setCreateOpen(false);
   };
 
   const handleComplete = async () => {
+    const completedId = active!.id;
     const ok = await run(
-      () => projectService.completeSprint(active!.id, moveTarget === BACKLOG ? undefined : moveTarget),
+      () => projectService.completeSprint(completedId, moveTarget === BACKLOG ? undefined : moveTarget),
       t('projects.sprintCompleted'),
     );
-    if (ok) setCompleteOpen(false);
+    if (ok) {
+      setCompleteOpen(false);
+      setReportSprintId(completedId); // show the sprint report right after completing
+    }
   };
 
   return (
@@ -157,6 +166,10 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
                 <Input id="sprint-end" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sprint-capacity" className="text-xs">{t('projects.sprintCapacity')}</Label>
+              <Input id="sprint-capacity" type="number" min={0} step={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>{t('projects.cancel')}</Button>
               <Button type="submit" disabled={busy || !name.trim()}>
@@ -200,6 +213,8 @@ export function SprintActions({ projectId, sprints, onChanged }: SprintActionsPr
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SprintReportDialog sprintId={reportSprintId} onClose={() => setReportSprintId(null)} />
     </div>
   );
 }

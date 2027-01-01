@@ -20,4 +20,6 @@ public class SprintDto {
     private int totalIssues;
     private int totalPoints;
     private int completedPoints;
+    private Integer capacityPoints;
+    private Integer committedPoints;
 }

@@ -4,7 +4,7 @@ import { queryKeys } from '@/lib/query-keys';
 import React, { use, useMemo, useState } from 'react';
 import { useLoader } from '@/hooks/use-loader';
 import Link from 'next/link';
-import { ArrowDown, ArrowUp, Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, BarChart3, Inbox, KanbanSquare, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SprintActions } from '@/features/projects/sprint-actions';
+import { SprintReportDialog } from '@/features/projects/sprint-report-dialog';
+import { DeleteSprintDialog, EditSprintDialog } from '@/features/projects/sprint-manage-dialogs';
+import { capacityStatus } from '@/lib/sprint-capacity';
 import { EditIssueDialog } from '@/features/projects/edit-issue-dialog';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { useAuth } from '@/hooks/use-auth';
@@ -117,6 +120,9 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const canEdit = hasPermission('ISSUE_CREATE') || hasPermission('PROJECT_EDIT');
 
   const [editing, setEditing] = useState<IssueDto | null>(null);
+  const [editingSprint, setEditingSprint] = useState<SprintDto | null>(null);
+  const [deletingSprint, setDeletingSprint] = useState<SprintDto | null>(null);
+  const [reportSprintId, setReportSprintId] = useState<string | null>(null);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickType, setQuickType] = useState<'STORY' | 'TASK' | 'BUG'>('STORY');
   const [creating, setCreating] = useState(false);
@@ -134,6 +140,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const issues = useMemo(() => data?.issues ?? [], [data]);
 
   const openSprints = useMemo(() => sprints.filter((s) => s.status !== 'COMPLETED'), [sprints]);
+  const completedSprints = useMemo(() => sprints.filter((s) => s.status === 'COMPLETED'), [sprints]);
   const backlogIssues = useMemo(() => issues.filter((i) => !i.sprintId), [issues]);
   const issuesOf = (sprintId: string) => issues.filter((i) => i.sprintId === sprintId);
 
@@ -251,6 +258,7 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
         openSprints.map((sprint) => {
           const list = issuesOf(sprint.id);
           const points = list.reduce((sum, i) => sum + (i.storyPoints ?? 0), 0);
+          const cap = capacityStatus(points, sprint.capacityPoints);
           return (
             <Card key={sprint.id} className="dark:border-zinc-800 dark:bg-zinc-950/40">
               <CardHeader className="pb-3">
@@ -269,12 +277,60 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
                     {list.length} issue · {points} points
                     {sprint.goal ? ` · ${sprint.goal}` : ''}
                   </span>
+                  {cap.capacity != null && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-xxs font-semibold ${cap.over ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500'}`}
+                      data-testid={`capacity-${sprint.id}`}
+                    >
+                      {cap.over && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
+                      {t('projects.capacityUsage', { committed: cap.committed, capacity: cap.capacity })}
+                      {cap.over && ` · ${t('projects.overCapacity', { n: cap.overBy })}`}
+                    </span>
+                  )}
+                  <span className="ml-auto flex items-center gap-1">
+                    {sprint.status === 'ACTIVE' && (
+                      <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => setReportSprintId(sprint.id)}>
+                        <BarChart3 className="h-3.5 w-3.5" /> {t('projects.sprintReport')}
+                      </Button>
+                    )}
+                    <PermissionGate allowedPermissions={['SPRINT_CREATE']}>
+                      <button type="button" onClick={() => setEditingSprint(sprint)} className="text-zinc-400 hover:text-indigo-500" aria-label={t('projects.editSprintName', { name: sprint.name })}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      {sprint.status === 'PLANNING' && (
+                        <button type="button" onClick={() => setDeletingSprint(sprint)} className="text-zinc-400 hover:text-rose-500" aria-label={t('projects.deleteSprintName', { name: sprint.name })}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </PermissionGate>
+                  </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>{renderList(list, t('projects.emptySprintMoveIssues'))}</CardContent>
             </Card>
           );
         })}
+
+      {project.methodology === 'SCRUM' && completedSprints.length > 0 && (
+        <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">{t('projects.completedSprints')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1.5">
+              {completedSprints.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 text-xs">
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-100">{s.name}</span>
+                  <span className="text-zinc-400">{s.completedPoints}/{s.totalPoints} {t('projects.reportPointsShort')}</span>
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1 text-xs" onClick={() => setReportSprintId(s.id)}>
+                    <BarChart3 className="h-3.5 w-3.5" /> {t('projects.sprintReport')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="dark:border-zinc-800 dark:bg-zinc-950/40">
         <CardHeader className="pb-3">
@@ -312,6 +368,9 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
         </CardContent>
       </Card>
 
+      <EditSprintDialog sprint={editingSprint} onClose={() => setEditingSprint(null)} onChanged={load} />
+      <DeleteSprintDialog sprint={deletingSprint} onClose={() => setDeletingSprint(null)} onChanged={load} />
+      <SprintReportDialog sprintId={reportSprintId} onClose={() => setReportSprintId(null)} />
       <EditIssueDialog
         issue={editing}
         members={project.members ?? []}

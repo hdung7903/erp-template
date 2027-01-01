@@ -964,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sprints/{sprintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSprint"];
+        options?: never;
+        head?: never;
+        patch: operations["updateSprint"];
+        trace?: never;
+    };
     "/api/v1/billing/milestones/{id}/status": {
         parameters: {
             query?: never;
@@ -1084,6 +1100,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getBurndown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprintId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSprintReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2129,6 +2161,10 @@ export interface components {
             totalPoints?: number;
             /** Format: int32 */
             completedPoints?: number;
+            /** Format: int32 */
+            capacityPoints?: number;
+            /** Format: int32 */
+            committedPoints?: number;
         };
         CompleteSprintRequest: {
             /** Format: uuid */
@@ -2213,6 +2249,8 @@ export interface components {
             startDate?: string;
             /** Format: date */
             endDate?: string;
+            /** Format: int32 */
+            capacityPoints?: number;
         };
         CreateReleaseRequest: {
             version: string;
@@ -2486,6 +2524,16 @@ export interface components {
             oldPassword: string;
             newPassword: string;
         };
+        UpdateSprintRequest: {
+            name: string;
+            goal?: string;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            /** Format: int32 */
+            capacityPoints?: number;
+        };
         MemberSummary: {
             /** Format: uuid */
             userId?: string;
@@ -2555,6 +2603,53 @@ export interface components {
             ideal?: number;
             /** Format: double */
             actual?: number;
+        };
+        SprintReportDto: {
+            /** Format: uuid */
+            sprintId?: string;
+            sprintName?: string;
+            goal?: string;
+            status?: string;
+            /** Format: date-time */
+            startDate?: string;
+            /** Format: date-time */
+            endDate?: string;
+            /** Format: int32 */
+            capacityPoints?: number;
+            /** Format: int32 */
+            committedPoints?: number;
+            /** Format: int32 */
+            committedIssues?: number;
+            /** Format: int32 */
+            addedPoints?: number;
+            /** Format: int32 */
+            addedIssues?: number;
+            /** Format: int32 */
+            removedPoints?: number;
+            /** Format: int32 */
+            removedIssues?: number;
+            /** Format: int32 */
+            completedPoints?: number;
+            /** Format: int32 */
+            completedIssues?: number;
+            /** Format: int32 */
+            incompletePoints?: number;
+            /** Format: int32 */
+            incompleteIssues?: number;
+            committed?: components["schemas"]["SprintReportItem"][];
+            added?: components["schemas"]["SprintReportItem"][];
+            removed?: components["schemas"]["SprintReportItem"][];
+            completed?: components["schemas"]["SprintReportItem"][];
+            incomplete?: components["schemas"]["SprintReportItem"][];
+        };
+        SprintReportItem: {
+            /** Format: uuid */
+            issueId?: string;
+            issueKey?: string;
+            title?: string;
+            status?: string;
+            /** Format: int32 */
+            storyPoints?: number;
         };
         Cell: {
             /** Format: date */
@@ -4898,6 +4993,52 @@ export interface operations {
             };
         };
     };
+    deleteSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprintId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprintId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSprintRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SprintDto"];
+                };
+            };
+        };
+    };
     milestoneStatus: {
         parameters: {
             query: {
@@ -5070,6 +5211,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BurndownResponse"];
+                };
+            };
+        };
+    };
+    getSprintReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprintId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SprintReportDto"];
                 };
             };
         };

@@ -4,6 +4,10 @@ import com.hdung7903.erp.modules.issue.repository.IssueRepository;
 import com.hdung7903.erp.modules.project.dto.CompleteSprintRequest;
 import com.hdung7903.erp.modules.project.dto.CreateSprintRequest;
 import com.hdung7903.erp.modules.project.dto.SprintDto;
+import com.hdung7903.erp.modules.project.dto.UpdateSprintRequest;
+import com.hdung7903.erp.modules.issue.entity.Issue;
+import com.hdung7903.erp.modules.project.entity.SprintIssueSnapshot;
+import com.hdung7903.erp.modules.project.repository.SprintIssueSnapshotRepository;
 import com.hdung7903.erp.modules.project.entity.Project;
 import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
@@ -16,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -33,6 +38,7 @@ public class SprintService {
     private final ProjectRepository projectRepository;
     private final IssueRepository issueRepository;
     private final SprintReportService sprintReportService;
+    private final SprintIssueSnapshotRepository snapshotRepository;
 
     @Transactional
     public SprintDto createSprint(UUID projectId, CreateSprintRequest request) {
@@ -46,6 +52,7 @@ public class SprintService {
                 .goal(request.getGoal())
                 .startDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null)
                 .endDate(request.getEndDate() != null ? request.getEndDate().atTime(LocalTime.of(23, 59)) : null)
+                .capacityPoints(request.getCapacityPoints())
                 .status(PLANNING)
                 .build());
         return sprintReportService.mapSprint(sprint);
@@ -69,6 +76,9 @@ public class SprintService {
             sprint.setEndDate(now.plusWeeks(2));
         }
         sprint.setStatus(ACTIVE);
+        List<Issue> scope = issueRepository.findBySprintId(sprint.getId());
+        sprint.setCommittedPoints(scope.stream().mapToInt(SprintService::points).sum());
+        saveSnapshot(sprint.getId(), SprintIssueSnapshot.START, scope);
         return sprintReportService.mapSprint(sprintRepository.save(sprint));
     }
 
@@ -89,6 +99,8 @@ public class SprintService {
                 throw new IllegalArgumentException("Sprint đích không hợp lệ.");
             }
         }
+        // Freeze final membership before unfinished issues leave the sprint (sprint report reads this).
+        saveSnapshot(sprint.getId(), SprintIssueSnapshot.END, issueRepository.findBySprintId(sprint.getId()));
         int moved = issueRepository.moveUnfinishedIssues(sprint.getId(), targetId);
         log.info("Sprint {} completed, {} unfinished issue(s) moved to {}", sprint.getName(), moved,
                 targetId != null ? targetId : "backlog");
@@ -97,6 +109,50 @@ public class SprintService {
         sprint.setStatus(COMPLETED);
         sprint.setEndDate(LocalDateTime.now());
         return sprintReportService.mapSprint(sprintRepository.save(sprint));
+    }
+
+    /** Edits name/goal/dates/capacity. Only PLANNING or ACTIVE sprints are editable. */
+    @Transactional
+    public SprintDto updateSprint(UUID sprintId, UpdateSprintRequest request) {
+        Sprint sprint = findSprint(sprintId);
+        if (COMPLETED.equals(sprint.getStatus())) {
+            throw new IllegalStateException("Không thể chỉnh sửa Sprint đã hoàn thành.");
+        }
+        validateDates(request.getStartDate(), request.getEndDate());
+        sprint.setName(request.getName().trim());
+        sprint.setGoal(request.getGoal());
+        sprint.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
+        sprint.setEndDate(request.getEndDate() != null ? request.getEndDate().atTime(LocalTime.of(23, 59)) : null);
+        sprint.setCapacityPoints(request.getCapacityPoints());
+        return sprintReportService.mapSprint(sprintRepository.save(sprint));
+    }
+
+    /** Deletes a PLANNING sprint; its issues go back to the backlog (rank untouched). */
+    @Transactional
+    public void deleteSprint(UUID sprintId) {
+        Sprint sprint = findSprint(sprintId);
+        if (!PLANNING.equals(sprint.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể xoá Sprint đang ở trạng thái PLANNING.");
+        }
+        int released = issueRepository.detachIssuesFromSprint(sprint.getId());
+        log.info("Sprint {} deleted, {} issue(s) returned to backlog", sprint.getName(), released);
+        sprintRepository.delete(sprint);
+    }
+
+    private void saveSnapshot(UUID sprintId, String phase, List<Issue> issues) {
+        snapshotRepository.saveAll(issues.stream().map(i -> SprintIssueSnapshot.builder()
+                .sprintId(sprintId)
+                .issueId(i.getId())
+                .phase(phase)
+                .issueKey(i.getIssueKey())
+                .title(i.getTitle())
+                .status(i.getStatus())
+                .storyPoints(points(i))
+                .build()).toList());
+    }
+
+    private static int points(Issue i) {
+        return i.getStoryPoints() != null ? i.getStoryPoints() : 0;
     }
 
     @Transactional(readOnly = true)

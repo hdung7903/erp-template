@@ -4,6 +4,11 @@ import com.hdung7903.erp.modules.issue.repository.IssueRepository;
 import com.hdung7903.erp.modules.project.dto.CompleteSprintRequest;
 import com.hdung7903.erp.modules.project.dto.CreateSprintRequest;
 import com.hdung7903.erp.modules.project.dto.SprintDto;
+import com.hdung7903.erp.modules.project.dto.UpdateSprintRequest;
+import com.hdung7903.erp.modules.issue.entity.Issue;
+import com.hdung7903.erp.modules.project.entity.SprintIssueSnapshot;
+import com.hdung7903.erp.modules.project.repository.SprintIssueSnapshotRepository;
+import java.util.List;
 import com.hdung7903.erp.modules.project.entity.Project;
 import com.hdung7903.erp.modules.project.entity.Sprint;
 import com.hdung7903.erp.modules.project.repository.ProjectRepository;
@@ -33,6 +38,7 @@ class SprintServiceTest {
     @Mock private ProjectRepository projectRepository;
     @Mock private IssueRepository issueRepository;
     @Mock private SprintReportService sprintReportService;
+    @Mock private SprintIssueSnapshotRepository snapshotRepository;
 
     @InjectMocks private SprintService service;
 
@@ -135,5 +141,111 @@ class SprintServiceTest {
         assertThatThrownBy(() -> service.completeSprint(planning.getId(), null))
                 .isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(issueRepository);
+    }
+
+    private Issue issue(String key, String status, Integer points) {
+        return Issue.builder().id(UUID.randomUUID()).issueKey(key).title("t " + key).status(status)
+                .storyPoints(points).build();
+    }
+
+    private UpdateSprintRequest update(String name) {
+        UpdateSprintRequest r = new UpdateSprintRequest();
+        r.setName(name);
+        r.setGoal("goal");
+        r.setStartDate(LocalDate.of(2027, 2, 1));
+        r.setEndDate(LocalDate.of(2027, 2, 14));
+        r.setCapacityPoints(20);
+        return r;
+    }
+
+    @Test
+    void updateSprint_planningAndActiveAreEditable() {
+        for (String status : new String[] {"PLANNING", "ACTIVE"}) {
+            Sprint sp = sprint(status);
+            when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+            service.updateSprint(sp.getId(), update(" Renamed "));
+            assertThat(sp.getName()).isEqualTo("Renamed");
+            assertThat(sp.getCapacityPoints()).isEqualTo(20);
+            assertThat(sp.getGoal()).isEqualTo("goal");
+            assertThat(sp.getStartDate()).isNotNull();
+        }
+    }
+
+    @Test
+    void updateSprint_completedIsRejected() {
+        Sprint sp = sprint("COMPLETED");
+        when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+        assertThatThrownBy(() -> service.updateSprint(sp.getId(), update("x")))
+                .isInstanceOf(IllegalStateException.class);
+        verify(sprintRepository, never()).save(any());
+    }
+
+    @Test
+    void updateSprint_endBeforeStartIsRejected() {
+        Sprint sp = sprint("PLANNING");
+        when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+        UpdateSprintRequest r = update("x");
+        r.setEndDate(LocalDate.of(2027, 1, 1));
+        assertThatThrownBy(() -> service.updateSprint(sp.getId(), r)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deleteSprint_planningReleasesIssuesToBacklog() {
+        Sprint sp = sprint("PLANNING");
+        when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+        service.deleteSprint(sp.getId());
+        verify(issueRepository).detachIssuesFromSprint(sp.getId());
+        verify(sprintRepository).delete(sp);
+    }
+
+    @Test
+    void deleteSprint_activeOrCompletedIsRejected() {
+        for (String status : new String[] {"ACTIVE", "COMPLETED"}) {
+            Sprint sp = sprint(status);
+            when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+            assertThatThrownBy(() -> service.deleteSprint(sp.getId())).isInstanceOf(IllegalStateException.class);
+            verify(sprintRepository, never()).delete(sp);
+        }
+        verify(issueRepository, never()).detachIssuesFromSprint(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void startSprint_snapshotsCommittedPoints() {
+        Sprint planning = sprint("PLANNING");
+        when(sprintRepository.findById(planning.getId())).thenReturn(Optional.of(planning));
+        when(sprintRepository.findFirstByProjectIdAndStatus(project.getId(), "ACTIVE")).thenReturn(Optional.empty());
+        when(issueRepository.findBySprintId(planning.getId()))
+                .thenReturn(List.of(issue("A-1", "TODO", 3), issue("A-2", "TODO", null), issue("A-3", "TODO", 5)));
+
+        service.startSprint(planning.getId());
+
+        assertThat(planning.getCommittedPoints()).isEqualTo(8);
+        org.mockito.ArgumentCaptor<Iterable<SprintIssueSnapshot>> cap = org.mockito.ArgumentCaptor.forClass(Iterable.class);
+        verify(snapshotRepository).saveAll(cap.capture());
+        assertThat(cap.getValue()).hasSize(3).allMatch(x -> "START".equals(x.getPhase()));
+    }
+
+    @Test
+    void createSprint_storesCapacity() {
+        when(projectRepository.findById(project.getId())).thenReturn(Optional.of(project));
+        CreateSprintRequest req = new CreateSprintRequest();
+        req.setName("S");
+        req.setCapacityPoints(30);
+        service.createSprint(project.getId(), req);
+        verify(sprintRepository).save(argThat((Sprint x) -> Integer.valueOf(30).equals(x.getCapacityPoints())));
+    }
+
+    @Test
+    void completeSprint_snapshotsEndScopeBeforeMovingIssues() {
+        Sprint active = sprint("ACTIVE");
+        when(sprintRepository.findById(active.getId())).thenReturn(Optional.of(active));
+        when(issueRepository.findBySprintId(active.getId())).thenReturn(List.of(issue("A-1", "DONE", 2)));
+
+        service.completeSprint(active.getId(), null);
+
+        org.mockito.InOrder order = inOrder(snapshotRepository, issueRepository);
+        order.verify(snapshotRepository).saveAll(any());
+        order.verify(issueRepository).moveUnfinishedIssues(eq(active.getId()), isNull());
     }
 }
