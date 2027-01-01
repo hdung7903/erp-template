@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   allowedActions, formBrackets, formToRequest, formatDays, formatVnd, fromPercent, isLocked, matchesEmployee,
   parseMonthInput, periodLabel, settingsToForm, STATUS_KEY, suggestNextPeriod, toMonthInput, toPercent,
-  validateBrackets, warningKey, type SettingsShape,
-} from '@/lib/payroll';
+  validateBrackets, warningKey, type SettingsShape, preparedBy } from '@/lib/payroll';
 
 const settings: SettingsShape = {
   standardDaysMode: 'WEEKDAYS',
@@ -163,5 +162,21 @@ describe('settings form conversion', () => {
   it('reads bracket inputs as numbers, blank bound as open-ended', () => {
     const form = settingsToForm(settings);
     expect(formBrackets({ ...form, brackets: [{ upperBound: ' ', ratePct: '2,5' }] })).toEqual([{ upperBound: null, ratePct: 2.5 }]);
+  });
+});
+
+describe('preparedBy (maker-checker)', () => {
+  const period = { calculatedBy: 'HR@x.vn' };
+  it('blocks whoever calculated the period, ignoring case', () => {
+    expect(preparedBy(period, [], 'hr@x.vn')).toBe(true);
+  });
+  it('blocks whoever entered an adjustment', () => {
+    expect(preparedBy({ calculatedBy: 'a@x.vn' }, [{ createdBy: 'b@x.vn' }], 'b@x.vn')).toBe(true);
+  });
+  it('lets another manager approve', () => {
+    expect(preparedBy(period, [{ createdBy: 'a@x.vn' }], 'boss@x.vn')).toBe(false);
+  });
+  it('does nothing without a signed-in email', () => {
+    expect(preparedBy(period, [], undefined)).toBe(false);
   });
 });

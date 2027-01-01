@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/hooks/use-auth';
 import { useI18n } from '@/lib/i18n';
 import { queryKeys } from '@/lib/query-keys';
-import { allowedActions, isLocked, parseMonthInput, periodLabel, suggestNextPeriod, toMonthInput } from '@/lib/payroll';
+import { allowedActions, isLocked, preparedBy, parseMonthInput, periodLabel, suggestNextPeriod, toMonthInput } from '@/lib/payroll';
 import { payrollService, type PayrollPeriodDto } from '@/services/payroll';
 import { AdjustmentsDialog } from '@/features/payroll/adjustments-dialog';
 import { ConfirmAction } from '@/features/payroll/confirm-action';
@@ -65,6 +65,13 @@ function PeriodDetail({ period, canManage, onDeleted }: { period: PayrollPeriodD
     queryKey: queryKeys.payroll.payslips(period.id),
     queryFn: () => payrollService.getPayslips(period.id),
   });
+  const { user } = useAuth();
+  const { data: adjustments = [] } = useQuery({
+    queryKey: queryKeys.payroll.adjustments(period.id),
+    queryFn: () => payrollService.getAdjustments(period.id),
+    enabled: actions.includes('approve'),
+  });
+  const selfPrepared = actions.includes('approve') && preparedBy(period, adjustments, user?.email);
   const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.payroll.all });
   // apiFetch already toasts failures (e.g. 409 on a stale transition), so mutations only handle success.
   const transition = useMutation({
@@ -107,7 +114,9 @@ function PeriodDetail({ period, canManage, onDeleted }: { period: PayrollPeriodD
           {actions.includes('approve') && (
             <ConfirmAction title={t('payroll.confirm.approveTitle', { label })} description={t('payroll.confirm.approveDesc')}
               onConfirm={() => transition.mutate('approve')}>
-              <Button size="sm" variant="default" disabled={busy}><CheckCircle2 className="h-4 w-4" /> {t('payroll.action.approve')}</Button>
+              <Button size="sm" variant="default" disabled={busy || selfPrepared} title={selfPrepared ? t('payroll.selfApproveBlocked') : undefined}>
+                <CheckCircle2 className="h-4 w-4" /> {t('payroll.action.approve')}
+              </Button>
             </ConfirmAction>
           )}
           {actions.includes('pay') && (
@@ -135,6 +144,13 @@ function PeriodDetail({ period, canManage, onDeleted }: { period: PayrollPeriodD
           )}
         </div>
       </div>
+
+      {period.status === 'CALCULATED' && period.calculatedBy && (
+        <p className="text-sm text-muted-foreground">
+          {t('payroll.calculatedBy', { who: period.calculatedBy })}.
+          {selfPrepared && <> {t('payroll.selfApproveBlocked')}</>}
+        </p>
+      )}
 
       {isLocked(period.status) && (
         <p className="text-sm text-muted-foreground">

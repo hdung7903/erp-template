@@ -48,6 +48,9 @@ public class PayrollPeriod {
     @Column(name = "calculated_at")
     private LocalDateTime calculatedAt;
 
+    @Column(name = "calculated_by", length = 100)
+    private String calculatedBy;
+
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
 

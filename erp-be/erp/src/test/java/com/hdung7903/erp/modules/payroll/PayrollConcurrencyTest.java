@@ -47,7 +47,7 @@ class PayrollConcurrencyTest {
 
     TransactionTemplate tx;
     TransactionTemplate newTx;
-    User hr, alice;
+    User hr, checker, alice;
 
     @BeforeEach
     void setUp() {
@@ -59,6 +59,7 @@ class PayrollConcurrencyTest {
             em.createNativeQuery("UPDATE payroll_settings SET require_timekeeping = false").executeUpdate();
             PayrollFixtures fx = new PayrollFixtures(users, roles, contracts);
             hr = fx.user("HR_MANAGER", "HR Concurrency");
+            checker = fx.user("HR_MANAGER", "HR Checker Concurrency");
             alice = fx.user("DEVELOPER", "Alice Concurrency");
             fx.contract(alice, LocalDate.of(2030, 1, 1), null, 30_000_000, null);
         });
@@ -94,14 +95,14 @@ class PayrollConcurrencyTest {
             // The first read of the request, before the period lock, sees CALCULATED...
             adjustments.findWithPeriod(adj.getId()).orElseThrow();
             // ...another HR user approves and commits...
-            newTx.executeWithoutResult(s2 -> service.approve(p.getId(), hr, false));
+            newTx.executeWithoutResult(s2 -> service.approve(p.getId(), checker, false));
             // ...then the delete proceeds.
             service.deleteAdjustment(adj.getId(), hr);
         })).isInstanceOf(IllegalStateException.class);
 
         PayrollPeriodDto after = service.getPeriod(p.getId());
         assertThat(after.getStatus()).isEqualTo("APPROVED");
-        assertThat(after.getApprovedBy()).isEqualTo(hr.getEmail());
+        assertThat(after.getApprovedBy()).isEqualTo(checker.getEmail());
         assertThat(service.adjustments(p.getId())).hasSize(1);
     }
 

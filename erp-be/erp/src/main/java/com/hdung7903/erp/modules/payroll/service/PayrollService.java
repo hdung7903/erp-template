@@ -120,6 +120,7 @@ public class PayrollService {
         List<Payslip> slips = recalculate(p);
         p.setStatus(PayrollPeriod.CALCULATED);
         p.setCalculatedAt(LocalDateTime.now());
+        p.setCalculatedBy(email(actor));
         p.setSettingsSnapshot(JSON.writeValueAsString(settingsService.get()));
         periodRepository.save(p);
         audit(actor, "CALCULATE_PAYROLL", p, "Tính lương kỳ " + label(p) + ": " + slips.size() + " phiếu lương.");
@@ -134,6 +135,7 @@ public class PayrollService {
         payslipRepository.deleteByPeriod(p.getId());
         p.setStatus(PayrollPeriod.DRAFT);
         p.setCalculatedAt(null);
+        p.setCalculatedBy(null);
         p.setSettingsSnapshot(null);
         periodRepository.save(p);
         audit(actor, "REOPEN_PAYROLL", p, "Mở lại kỳ lương " + label(p) + " về Nháp.");
@@ -145,6 +147,7 @@ public class PayrollService {
     public PayrollPeriodDto approve(UUID id, User actor, boolean notify) {
         PayrollPeriod p = lock(id);
         requireStatus(p, PayrollPeriod.CALCULATED, "duyệt");
+        requireDifferentApprover(p, actor);
         List<Payslip> slips = payslipRepository.findByPeriod(p.getId());
         if (slips.isEmpty()) {
             throw new IllegalStateException("Kỳ lương " + label(p) + " chưa có phiếu lương nào để duyệt.");
@@ -240,6 +243,7 @@ public class PayrollService {
     public PayrollAdjustmentDto addAdjustment(UUID periodId, CreatePayrollAdjustmentRequest r, User actor) {
         PayrollPeriod p = lock(periodId);
         requireEditable(p);
+        requireNotSelf(actor, r.getUserId(), "thêm");
         User employee = userRepository.findById(r.getUserId())
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy nhân viên."));
         YearMonth ym = YearMonth.of(p.getYear(), p.getMonth());
@@ -264,6 +268,7 @@ public class PayrollService {
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy điều chỉnh."));
         PayrollPeriod p = lock(a.getPeriod().getId());
         requireEditable(p);
+        requireNotSelf(actor, a.getUser().getId(), "xoá");
         adjustmentRepository.delete(a);
         adjustmentRepository.flush();
         audit(actor, "ADJUST_PAYROLL", p, "Xoá điều chỉnh " + a.getType() + " của " + a.getUser().getEmail()
@@ -420,6 +425,29 @@ public class PayrollService {
         return String.format("%02d/%d", p.getMonth(), p.getYear());
     }
 
+    /**
+     * Maker-checker: whoever last calculated the period, or entered any of its adjustments, cannot approve it.
+     * System runs (demo seeder, actor null) are exempt.
+     */
+    private void requireDifferentApprover(PayrollPeriod p, User actor) {
+        if (actor == null) return;
+        String me = actor.getEmail();
+        boolean calculatedByMe = me.equalsIgnoreCase(p.getCalculatedBy());
+        boolean adjustedByMe = adjustmentRepository.findByPeriod(p.getId()).stream()
+                .anyMatch(a -> me.equalsIgnoreCase(a.getCreatedBy()));
+        if (calculatedByMe || adjustedByMe) {
+            throw new IllegalStateException("Người tính lương hoặc nhập điều chỉnh của kỳ " + label(p)
+                    + " không được tự duyệt. Nhờ một người khác có quyền quản lý bảng lương duyệt.");
+        }
+    }
+
+    /** Nobody adds or removes a bonus or deduction on their own payslip. */
+    private static void requireNotSelf(User actor, UUID employeeId, String action) {
+        if (actor != null && actor.getId() != null && actor.getId().equals(employeeId)) {
+            throw new IllegalStateException("Bạn không được " + action + " điều chỉnh lương của chính mình.");
+        }
+    }
+
     private static String email(User actor) {
         return actor != null ? actor.getEmail() : "SYSTEM";
     }
@@ -455,7 +483,7 @@ public class PayrollService {
 
     private static PayrollPeriodDto toDto(PayrollPeriod p, List<Payslip> slips) {
         return PayrollPeriodDto.builder().id(p.getId()).year(p.getYear()).month(p.getMonth()).status(p.getStatus())
-                .calculatedAt(p.getCalculatedAt()).approvedAt(p.getApprovedAt()).approvedBy(p.getApprovedBy())
+                .calculatedAt(p.getCalculatedAt()).calculatedBy(p.getCalculatedBy()).approvedAt(p.getApprovedAt()).approvedBy(p.getApprovedBy())
                 .paidAt(p.getPaidAt()).paidBy(p.getPaidBy()).createdBy(p.getCreatedBy()).createdAt(p.getCreatedAt())
                 .totals(totals(slips)).build();
     }

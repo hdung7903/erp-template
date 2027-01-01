@@ -18,6 +18,7 @@ public class PayrollPeriodDto {
     private int month;
     private String status;
     private LocalDateTime calculatedAt;
+    private String calculatedBy;
     private LocalDateTime approvedAt;
     private String approvedBy;
     private LocalDateTime paidAt;

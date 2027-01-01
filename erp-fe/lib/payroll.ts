@@ -19,6 +19,20 @@ export function allowedActions(status: PeriodStatus): PeriodAction[] {
   return ACTIONS[status] ?? [];
 }
 
+/**
+ * Maker-checker (mirrors the backend): whoever last calculated the period or entered one of its
+ * adjustments cannot approve it.
+ */
+export function preparedBy(
+  period: { calculatedBy?: string | null },
+  adjustments: { createdBy?: string | null }[],
+  email: string | null | undefined,
+): boolean {
+  if (!email) return false;
+  const me = email.toLowerCase();
+  return period.calculatedBy?.toLowerCase() === me || adjustments.some((a) => a.createdBy?.toLowerCase() === me);
+}
+
 /** Approved and paid periods can no longer change. */
 export function isLocked(status: PeriodStatus): boolean {
   return status === 'APPROVED' || status === 'PAID';
