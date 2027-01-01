@@ -291,6 +291,7 @@ public class PayrollService {
         if (PayrollPeriod.CALCULATED.equals(p.getStatus())) {
             recalculate(p);
             p.setCalculatedAt(LocalDateTime.now());
+            p.setSettingsSnapshot(JSON.writeValueAsString(settingsService.get()));
             periodRepository.save(p);
         }
     }
