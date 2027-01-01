@@ -20,7 +20,7 @@ import { EpicChip } from '@/features/epics/epic-chip';
 import { EpicPanel } from '@/features/epics/epic-panel';
 import { filterByEpic } from '@/features/epics/epic-utils';
 import { epicService } from '@/services/epic';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PermissionGate } from '@/components/shared/permission-gate';
 import { useAuth } from '@/hooks/use-auth';
 import { label, STATUS_LABEL } from '@/lib/labels';
@@ -134,7 +134,8 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
   const [creating, setCreating] = useState(false);
   const [epicFilter, setEpicFilter] = useState<string | null>(null);
 
-  const { data, loading, reload: load } = useLoader(queryKeys.projects.backlog(projectKey), async () => {
+  const queryClient = useQueryClient();
+  const { data, loading, reload: reloadBacklog } = useLoader(queryKeys.projects.backlog(projectKey), async () => {
     const proj = await projectService.getProjectDetailByKey(projectKey);
     const [sprintList, issueList] = await Promise.all([
       projectService.getSprints(proj.id),
@@ -143,6 +144,12 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
     return { project: proj as ProjectDto, sprints: sprintList as SprintDto[], issues: issueList as IssueDto[] };
   });
   const project = data?.project ?? null;
+  // Issue edits (epic link, status, points, delete) change the epic progress roll-up too.
+  const projectDbId = data?.project.id;
+  const load = React.useCallback(async () => {
+    await reloadBacklog();
+    if (projectDbId) await queryClient.invalidateQueries({ queryKey: queryKeys.projects.epicsById(projectDbId) });
+  }, [reloadBacklog, queryClient, projectDbId]);
   const sprints = useMemo(() => data?.sprints ?? [], [data]);
   const allIssues = useMemo(() => data?.issues ?? [], [data]);
   const issues = useMemo(() => filterByEpic(allIssues, epicFilter), [allIssues, epicFilter]);
