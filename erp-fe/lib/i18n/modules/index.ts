@@ -14,6 +14,7 @@ import { epicsVi, epicsEn } from './epics';
 import { issuesVi, issuesEn } from './issues';
 import { leaveVi, leaveEn } from './leave';
 import { notificationsVi, notificationsEn } from './notifications';
+import { payrollVi, payrollEn } from './payroll';
 import { profileVi, profileEn } from './profile';
 import { projectsVi, projectsEn } from './projects';
 import { resourcesVi, resourcesEn } from './resources';
@@ -38,6 +39,7 @@ export const moduleVi = {
   ...issuesVi,
   ...leaveVi,
   ...notificationsVi,
+  ...payrollVi,
   ...profileVi,
   ...projectsVi,
   ...resourcesVi,
@@ -63,6 +65,7 @@ export const moduleEn: Record<keyof typeof moduleVi, string> = {
   ...issuesEn,
   ...leaveEn,
   ...notificationsEn,
+  ...payrollEn,
   ...profileEn,
   ...projectsEn,
   ...resourcesEn,

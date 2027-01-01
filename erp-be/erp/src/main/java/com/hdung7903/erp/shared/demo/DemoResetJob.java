@@ -38,7 +38,7 @@ public class DemoResetJob {
 
     /** Children first; the remaining project-scoped rows go with the project (ON DELETE CASCADE). */
     static final List<String> BUSINESS_TABLES = List.of(
-            "work_logs", "timesheet_submissions", "issue_status_history", "issue_links", "release_issues",
+            "payroll_periods", "payroll_employee_profiles", "work_logs", "timesheet_submissions", "issue_status_history", "issue_links", "release_issues",
             "releases", "allocations", "client_contracts", "tickets", "clients", "projects");
 
     @Scheduled(cron = "${app.demo.reset-cron:0 0 3 * * *}")

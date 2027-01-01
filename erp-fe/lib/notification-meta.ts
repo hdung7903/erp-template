@@ -16,6 +16,8 @@ export function notificationHref(type: string | undefined): string | null {
       return '/hrm/leaves';
     case 'TICKET':
       return '/tickets';
+    case 'PAYSLIP':
+      return '/profile/payslips';
     default:
       return null;
   }
@@ -30,6 +32,7 @@ export const NOTIFICATION_TYPE_LABEL: Record<string, string> = lazyLabels(
     LEAVE: 'label.notification.leave',
     TICKET: 'label.notification.ticket',
     CHAT: 'label.notification.chat',
+    PAYSLIP: 'label.notification.payslip',
   },
   { TIMESHEET: 'Timesheet' },
 );

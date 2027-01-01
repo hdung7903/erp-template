@@ -19,4 +19,7 @@ public interface TimekeepingRepository extends JpaRepository<Timekeeping, UUID> 
     @Override
     @EntityGraph(attributePaths = {"user"})
     List<Timekeeping> findAll();
+
+    @EntityGraph(attributePaths = {"user"})
+    List<Timekeeping> findByWorkDateBetween(LocalDate startDate, LocalDate endDate);
 }
