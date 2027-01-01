@@ -342,7 +342,8 @@ export default function BacklogPage({ params }: { params: Promise<{ projectId: s
               {completedSprints.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 text-xs">
                   <span className="font-semibold text-zinc-800 dark:text-zinc-100">{s.name}</span>
-                  <span className="text-zinc-400">{s.completedPoints}/{s.totalPoints} {t('projects.reportPointsShort')}</span>
+                  {/* Unfinished issues leave a sprint on completion, so live totalPoints would always equal completedPoints. */}
+                  <span className="text-zinc-400">{s.completedPoints}/{s.committedPoints ?? s.totalPoints} {t('projects.reportPointsShort')}</span>
                   <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1 text-xs" onClick={() => setReportSprintId(s.id)}>
                     <BarChart3 className="h-3.5 w-3.5" /> {t('projects.sprintReport')}
                   </Button>
