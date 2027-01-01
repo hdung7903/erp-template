@@ -129,6 +129,8 @@ public class SprintReportService {
 
     /**
      * Velocity across all sprints of a project: committed vs completed story points per sprint.
+     * Committed is the points snapshot taken at sprint start; completed sprints read the END snapshot
+     * because their unfinished issues have left the sprint. Sprints without snapshots fall back to live issues.
      */
     @Transactional(readOnly = true)
     public List<VelocityPointDto> getVelocity(UUID projectId) {
@@ -138,8 +140,15 @@ public class SprintReportService {
         List<VelocityPointDto> result = new ArrayList<>();
         for (Sprint sprint : sprints) {
             List<Issue> issues = issueRepository.findBySprintId(sprint.getId());
-            int committed = issues.stream().mapToInt(this::points).sum();
-            int completed = issues.stream().filter(i -> DONE.equals(i.getStatus())).mapToInt(this::points).sum();
+            int committed = sprint.getCommittedPoints() != null
+                    ? sprint.getCommittedPoints()
+                    : issues.stream().mapToInt(this::points).sum();
+            List<SprintIssueSnapshot> end = SprintService.COMPLETED.equals(sprint.getStatus())
+                    ? snapshotRepository.findBySprintIdAndPhase(sprint.getId(), SprintIssueSnapshot.END)
+                    : List.of();
+            int completed = !end.isEmpty()
+                    ? end.stream().filter(x -> DONE.equals(x.getStatus())).mapToInt(SprintIssueSnapshot::getStoryPoints).sum()
+                    : issues.stream().filter(i -> DONE.equals(i.getStatus())).mapToInt(this::points).sum();
             result.add(VelocityPointDto.builder()
                     .sprintName(sprint.getName())
                     .committedPoints(committed)

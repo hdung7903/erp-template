@@ -131,4 +131,31 @@ class SprintReportServiceTest {
         when(issueRepository.findBySprintId(p.getId())).thenReturn(List.of());
         assertThat(service.getSprintReport(p.getId()).isLegacyData()).isFalse();
     }
+
+    @Test
+    void velocity_usesCommittedSnapshotAndEndSnapshotForCompletedSprints() {
+        UUID projectId = UUID.randomUUID();
+        // Completed sprint: committed 10 at start, 3 done, the unfinished 7 points were moved to the backlog.
+        Sprint done = sprint("COMPLETED");
+        done.setCommittedPoints(10);
+        done.setStartDate(java.time.LocalDateTime.of(2027, 1, 1, 0, 0));
+        UUID finished = UUID.randomUUID(), moved = UUID.randomUUID();
+        // Legacy completed sprint (no snapshots) falls back to live issues.
+        Sprint legacy = sprint("COMPLETED");
+        legacy.setStartDate(java.time.LocalDateTime.of(2026, 12, 1, 0, 0));
+        when(sprintRepository.findByProjectId(projectId)).thenReturn(new java.util.ArrayList<>(List.of(done, legacy)));
+        when(issueRepository.findBySprintId(done.getId())).thenReturn(List.of(issue(finished, "DONE", 3)));
+        when(snapshotRepository.findBySprintIdAndPhase(done.getId(), "END")).thenReturn(
+                List.of(snap(done, finished, "END", "DONE", 3), snap(done, moved, "END", "TODO", 7)));
+        when(issueRepository.findBySprintId(legacy.getId())).thenReturn(List.of(issue(UUID.randomUUID(), "DONE", 5)));
+        when(snapshotRepository.findBySprintIdAndPhase(legacy.getId(), "END")).thenReturn(List.of());
+
+        var v = service.getVelocity(projectId);
+
+        assertThat(v).hasSize(2);
+        assertThat(v.get(0).getCommittedPoints()).isEqualTo(5);
+        assertThat(v.get(0).getCompletedPoints()).isEqualTo(5);
+        assertThat(v.get(1).getCommittedPoints()).isEqualTo(10);
+        assertThat(v.get(1).getCompletedPoints()).isEqualTo(3);
+    }
 }
