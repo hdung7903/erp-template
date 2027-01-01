@@ -61,6 +61,18 @@ describe('SprintReportDialog', () => {
     expect(await screen.findByText('Title A-4')).toBeTruthy();
     expect(screen.getByText('Title A-2')).toBeTruthy();
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/sprints/s1/report', { method: 'GET' });
+    expect(screen.queryByTestId('sprint-report-legacy')).toBeNull();
+  });
+
+  it('warns when the sprint predates scope snapshots (legacyData)', async () => {
+    apiFetch.mockResolvedValue({
+      sprintId: 's0', sprintName: 'Old sprint', status: 'COMPLETED', legacyData: true,
+      committedPoints: 3, committedIssues: 1, addedPoints: 0, addedIssues: 0, removedPoints: 0, removedIssues: 0,
+      completedPoints: 3, completedIssues: 1, incompletePoints: 0, incompleteIssues: 0,
+      committed: [item('A-1', 3, 'DONE')], added: [], removed: [], completed: [item('A-1', 3, 'DONE')], incomplete: [],
+    });
+    wrap(<SprintReportDialog sprintId="s0" onClose={() => undefined} />);
+    expect(await screen.findByTestId('sprint-report-legacy')).toBeTruthy();
   });
 
   it('does not fetch while closed', () => {

@@ -19,6 +19,11 @@ public class SprintReportDto {
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private Integer capacityPoints;
+    /**
+     * True when the sprint started or completed before snapshots existed (pre-V31): committed/added/removed
+     * and the incomplete list cannot be reconstructed, so the numbers only reflect what is still in the sprint.
+     */
+    private boolean legacyData;
 
     private int committedPoints;
     private int committedIssues;

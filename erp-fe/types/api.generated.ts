@@ -2739,6 +2739,7 @@ export interface components {
             endDate?: string;
             /** Format: int32 */
             capacityPoints?: number;
+            legacyData?: boolean;
             /** Format: int32 */
             committedPoints?: number;
             /** Format: int32 */

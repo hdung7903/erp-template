@@ -76,6 +76,11 @@ export function SprintReportDialog({ sprintId, onClose }: SprintReportDialogProp
           </div>
         ) : (
           <div className="space-y-4">
+            {report.legacyData && (
+              <p role="note" data-testid="sprint-report-legacy" className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                {t('projects.reportLegacyData')}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <Stat label={t('projects.reportCommitted')} points={report.committedPoints} issues={report.committedIssues} />
               <Stat label={t('projects.reportAdded')} points={report.addedPoints} issues={report.addedIssues} tone="text-amber-600" />

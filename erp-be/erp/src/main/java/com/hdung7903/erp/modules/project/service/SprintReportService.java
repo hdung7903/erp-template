@@ -159,9 +159,14 @@ public class SprintReportService {
         Sprint sprint = sprintRepository.findById(sprintId)
                 .orElseThrow(() -> new NoSuchElementException("Sprint không tồn tại."));
 
+        boolean completedSprint = SprintService.COMPLETED.equals(sprint.getStatus());
+        boolean hasEnd = completedSprint && snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.END);
+        boolean hasStart = !SprintService.PLANNING.equals(sprint.getStatus())
+                && snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.START);
+        boolean legacy = !SprintService.PLANNING.equals(sprint.getStatus()) && (!hasStart || (completedSprint && !hasEnd));
+
         List<SprintReportDto.SprintReportItem> current;
-        if (SprintService.COMPLETED.equals(sprint.getStatus())
-                && snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.END)) {
+        if (hasEnd) {
             current = snapshotRepository.findBySprintIdAndPhase(sprintId, SprintIssueSnapshot.END).stream()
                     .map(this::toItem).toList();
         } else {
@@ -169,8 +174,7 @@ public class SprintReportService {
         }
 
         List<SprintReportDto.SprintReportItem> committed;
-        if (SprintService.PLANNING.equals(sprint.getStatus())
-                || !snapshotRepository.existsBySprintIdAndPhase(sprintId, SprintIssueSnapshot.START)) {
+        if (!hasStart) {
             committed = current; // nothing started yet (or legacy sprint without a snapshot)
         } else {
             committed = snapshotRepository.findBySprintIdAndPhase(sprintId, SprintIssueSnapshot.START).stream()
@@ -192,6 +196,7 @@ public class SprintReportService {
                 .startDate(sprint.getStartDate())
                 .endDate(sprint.getEndDate())
                 .capacityPoints(sprint.getCapacityPoints())
+                .legacyData(legacy)
                 .committedPoints(sum(committed)).committedIssues(committed.size())
                 .addedPoints(sum(added)).addedIssues(added.size())
                 .removedPoints(sum(removed)).removedIssues(removed.size())

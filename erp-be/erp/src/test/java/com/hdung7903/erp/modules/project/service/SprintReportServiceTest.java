@@ -96,4 +96,39 @@ class SprintReportServiceTest {
         assertThat(r.getCommittedPoints()).isEqualTo(5);
         assertThat(r.getAddedIssues()).isZero();
     }
+
+    @Test
+    void legacyCompletedSprint_withoutSnapshots_doesNotCrashAndIsFlagged() {
+        // Completed before V31: no START/END snapshot, unfinished issues already moved out, points may be null.
+        Sprint s = sprint("COMPLETED");
+        Issue nullPoints = Issue.builder().id(UUID.randomUUID()).issueKey("K-N").title("t").status("DONE").build();
+        when(sprintRepository.findById(s.getId())).thenReturn(Optional.of(s));
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "END")).thenReturn(false);
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "START")).thenReturn(false);
+        when(issueRepository.findBySprintId(s.getId())).thenReturn(List.of(issue(UUID.randomUUID(), "DONE", 3), nullPoints));
+
+        SprintReportDto r = service.getSprintReport(s.getId());
+
+        assertThat(r.isLegacyData()).isTrue();
+        assertThat(r.getCommittedPoints()).isEqualTo(3);
+        assertThat(r.getCompletedPoints()).isEqualTo(3);
+        assertThat(r.getCompletedIssues()).isEqualTo(2);
+        assertThat(r.getAddedIssues()).isZero();
+        assertThat(r.getRemovedIssues()).isZero();
+    }
+
+    @Test
+    void activeSprintWithStartSnapshot_isNotLegacy_butPlanningNeverIs() {
+        Sprint s = sprint("ACTIVE");
+        when(sprintRepository.findById(s.getId())).thenReturn(Optional.of(s));
+        when(snapshotRepository.existsBySprintIdAndPhase(s.getId(), "START")).thenReturn(true);
+        when(snapshotRepository.findBySprintIdAndPhase(s.getId(), "START")).thenReturn(List.of());
+        when(issueRepository.findBySprintId(s.getId())).thenReturn(List.of());
+        assertThat(service.getSprintReport(s.getId()).isLegacyData()).isFalse();
+
+        Sprint p = sprint("PLANNING");
+        when(sprintRepository.findById(p.getId())).thenReturn(Optional.of(p));
+        when(issueRepository.findBySprintId(p.getId())).thenReturn(List.of());
+        assertThat(service.getSprintReport(p.getId()).isLegacyData()).isFalse();
+    }
 }
