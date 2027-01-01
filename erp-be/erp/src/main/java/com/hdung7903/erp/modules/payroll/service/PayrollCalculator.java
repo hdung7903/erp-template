@@ -144,6 +144,7 @@ public class PayrollCalculator {
         BigDecimal worked = BigDecimal.ZERO, paidLeave = BigDecimal.ZERO, unpaidLeave = BigDecimal.ZERO;
         Map<String, BigDecimal> allowanceRaw = new LinkedHashMap<>();
         List<DayPay> days = new ArrayList<>();
+        int expectedPunches = 0, punches = 0;
         for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
             if (!isWorkingDay(rules.mode(), d)) continue;
             ContractTerm term = termOn(contracts, d);
@@ -152,6 +153,10 @@ public class PayrollCalculator {
             BigDecimal unpaidD = leave[1].min(ONE);
             BigDecimal paidD = leave[0].min(ONE.subtract(unpaidD));
             boolean attended = !rules.requireTimekeeping() || in.attendedDays().contains(d);
+            if (unpaidD.add(paidD).compareTo(ONE) < 0) {
+                expectedPunches++;
+                if (in.attendedDays().contains(d)) punches++;
+            }
             BigDecimal workedD = attended ? ONE.subtract(unpaidD).subtract(paidD).max(BigDecimal.ZERO) : BigDecimal.ZERO;
             BigDecimal payableD = workedD.add(paidD);
             worked = worked.add(workedD);
@@ -160,6 +165,9 @@ public class PayrollCalculator {
             days.add(new DayPay(d, term, salaryOn(term, d), allowancesOn(term, d, warnings), payableD));
         }
         BigDecimal payable = worked.add(paidLeave);
+        // Timekeeping is required but the employee has no punch at all on the days they were expected to
+        // work: almost always missing data (not imported yet, forgot the app), so HR must see it.
+        if (rules.requireTimekeeping() && expectedPunches > 0 && punches == 0) warnings.add("NO_TIMEKEEPING");
 
         // FIXED mode can have more working days than the fixed standard: never pay more than 100%, so the
         // divisor becomes the payable days when they exceed the standard.

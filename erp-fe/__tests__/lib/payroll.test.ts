@@ -78,6 +78,7 @@ describe('formatting', () => {
     expect(warningKey('NO_INSURANCE_UNPAID_DAYS')).toBe('payroll.warning.noInsurance');
     expect(warningKey('NEGATIVE_NET_PAY')).toBe('payroll.warning.negativeNet');
     expect(warningKey('NO_INSURANCE_PROBATION')).toBe('payroll.warning.noInsuranceProbation');
+    expect(warningKey('NO_TIMEKEEPING')).toBe('payroll.warning.noTimekeeping');
     expect(warningKey('SOMETHING_ELSE')).toBeNull();
   });
 });

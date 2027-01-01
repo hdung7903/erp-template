@@ -113,6 +113,7 @@ const WARNING_KEY: Record<string, MessageKey> = {
   NO_INSURANCE_UNPAID_DAYS: 'payroll.warning.noInsurance',
   NO_INSURANCE_PROBATION: 'payroll.warning.noInsuranceProbation',
   NEGATIVE_NET_PAY: 'payroll.warning.negativeNet',
+  NO_TIMEKEEPING: 'payroll.warning.noTimekeeping',
   ALLOWANCES_UNREADABLE: 'payroll.warning.allowancesUnreadable',
   ALLOWANCE_SKIPPED: 'payroll.warning.allowanceSkipped',
 };

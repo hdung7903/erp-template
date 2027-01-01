@@ -85,4 +85,25 @@ class PayrollCalculatorReviewTest {
         money(r.insuranceTotal(), 2_100_000);
         assertThat(r.warnings()).isEmpty();
     }
+
+    /** Required timekeeping with no record at all used to give a silent 0 payslip. */
+    @Test
+    void missingTimekeepingIsFlagged() {
+        Result r = run(rules(), List.of(contract(FEB.atDay(1), null, 20_000_000)), Set.of(), List.of());
+        money(r.proratedSalary(), 0);
+        assertThat(r.warnings()).contains("NO_TIMEKEEPING");
+    }
+
+    /** No flag when timekeeping is off, when there is one punch, or when leave covers every day. */
+    @Test
+    void noTimekeepingFlagOnlyWhenPunchesWereExpected() {
+        ContractTerm c = contract(FEB.atDay(1), null, 20_000_000);
+        assertThat(run(rules(StandardDaysMode.WEEKDAYS, false), List.of(c), Set.of(), List.of()).warnings())
+                .doesNotContain("NO_TIMEKEEPING");
+        assertThat(run(rules(), List.of(c), Set.of(FEB.atDay(3)), List.of()).warnings())
+                .doesNotContain("NO_TIMEKEEPING");
+        LeaveSpan month = new LeaveSpan("ANNUAL", FEB.atDay(1).atTime(8, 30), FEB.atEndOfMonth().atTime(17, 30),
+                new BigDecimal("20"));
+        assertThat(run(rules(), List.of(c), Set.of(), List.of(month)).warnings()).doesNotContain("NO_TIMEKEEPING");
+    }
 }
