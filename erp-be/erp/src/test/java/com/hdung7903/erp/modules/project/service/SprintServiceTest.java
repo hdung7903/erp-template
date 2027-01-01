@@ -172,6 +172,22 @@ class SprintServiceTest {
     }
 
     @Test
+    void updateSprint_activeCannotClearDates_andKeepsRealStartTime() {
+        Sprint sp = sprint("ACTIVE");
+        java.time.LocalDateTime started = java.time.LocalDateTime.of(2027, 2, 1, 10, 32);
+        sp.setStartDate(started);
+        when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));
+
+        UpdateSprintRequest cleared = update("x");
+        cleared.setStartDate(null);
+        assertThatThrownBy(() -> service.updateSprint(sp.getId(), cleared)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(sp.getStartDate()).isEqualTo(started);
+
+        service.updateSprint(sp.getId(), update("Renamed")); // same start day (2027-02-01)
+        assertThat(sp.getStartDate()).isEqualTo(started);
+    }
+
+    @Test
     void updateSprint_completedIsRejected() {
         Sprint sp = sprint("COMPLETED");
         when(sprintRepository.findById(sp.getId())).thenReturn(Optional.of(sp));

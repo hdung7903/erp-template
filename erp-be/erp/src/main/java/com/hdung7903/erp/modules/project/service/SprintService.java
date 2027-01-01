@@ -119,9 +119,19 @@ public class SprintService {
             throw new IllegalStateException("Không thể chỉnh sửa Sprint đã hoàn thành.");
         }
         validateDates(request.getStartDate(), request.getEndDate());
+        boolean active = ACTIVE.equals(sprint.getStatus());
+        if (active && (request.getStartDate() == null || request.getEndDate() == null)) {
+            // Burndown and the sprint report need both dates once the sprint is running.
+            throw new IllegalArgumentException("Sprint đang chạy phải có ngày bắt đầu và ngày kết thúc.");
+        }
         sprint.setName(request.getName().trim());
         sprint.setGoal(request.getGoal());
-        sprint.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
+        LocalDateTime currentStart = sprint.getStartDate();
+        // Same start day on a running sprint: keep the real start moment recorded by startSprint.
+        boolean keepStart = active && currentStart != null && currentStart.toLocalDate().equals(request.getStartDate());
+        if (!keepStart) {
+            sprint.setStartDate(request.getStartDate() != null ? request.getStartDate().atStartOfDay() : null);
+        }
         sprint.setEndDate(request.getEndDate() != null ? request.getEndDate().atTime(LocalTime.of(23, 59)) : null);
         sprint.setCapacityPoints(request.getCapacityPoints());
         return sprintReportService.mapSprint(sprintRepository.save(sprint));
