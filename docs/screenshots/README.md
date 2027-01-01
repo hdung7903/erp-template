@@ -20,8 +20,8 @@
 
 ## Chụp lại
 
-1. Chạy stack với dữ liệu mẫu: backend `APP_DEMO_ENABLED=true APP_DEMO_LOCKDOWN=true` (nên đặt `APP_RATE_LIMIT_AUTH_MAX_REQUESTS=1000`), frontend `npm run build && npm start` với `NEXT_PUBLIC_API_URL` trỏ đúng backend và `APP_CORS_ALLOWED_ORIGINS` cho origin của frontend.
-2. Cần `ffmpeg` trong PATH (tạo GIF) và Chromium của Playwright (`npx playwright install chromium`).
+1. Chạy stack với dữ liệu mẫu: backend `APP_DEMO_ENABLED=true APP_DEMO_LOCKDOWN=true` (nên đặt `APP_RATE_LIMIT_AUTH_MAX_REQUESTS=1000`), frontend `pnpm run build && pnpm start` với `NEXT_PUBLIC_API_URL` trỏ đúng backend và `APP_CORS_ALLOWED_ORIGINS` cho origin của frontend.
+2. Cần `ffmpeg` trong PATH (tạo GIF) và Chromium của Playwright (`pnpm exec playwright install chromium`).
 3. Từ `erp-fe/`:
 
 ```bash
