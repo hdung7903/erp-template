@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Expects the stack to be running (CI starts backend + `next start`; locally `npm run dev` + backend with APP_DEMO_ENABLED=true).
+// Expects the stack to be running (CI starts backend + `next start`; locally `pnpm run dev` + backend with APP_DEMO_ENABLED=true).
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,

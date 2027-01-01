@@ -64,11 +64,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: erp-fe/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: erp-fe/package-lock.json
+          cache: pnpm
+          cache-dependency-path: erp-fe/pnpm-lock.yaml
       - name: Start backend
         working-directory: erp-be/erp
         run: |
@@ -82,9 +85,9 @@ jobs:
       - name: Regenerate types and fail on drift
         working-directory: erp-fe
         run: |
-          npm ci
-          npm run gen:api
-          git diff --exit-code types/api.generated.ts || (echo "types/api.generated.ts is stale: run npm run gen:api and commit" && exit 1)
+          pnpm install --frozen-lockfile
+          pnpm run gen:api
+          git diff --exit-code types/api.generated.ts || (echo "types/api.generated.ts is stale: run pnpm run gen:api and commit" && exit 1)
 
   frontend:
     name: Frontend (Next.js)
@@ -94,20 +97,23 @@ jobs:
         working-directory: erp-fe
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: erp-fe/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: erp-fe/package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: erp-fe/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - name: Type check
-        run: npx tsc --noEmit
+        run: pnpm exec tsc --noEmit
       - name: Unit tests with coverage
-        run: npm run test:coverage
+        run: pnpm run test:coverage
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
   e2e:
     name: E2E (Playwright)
@@ -141,11 +147,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: erp-fe/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: erp-fe/package-lock.json
+          cache: pnpm
+          cache-dependency-path: erp-fe/pnpm-lock.yaml
       - name: Start backend
         working-directory: erp-be/erp
         run: |
@@ -159,17 +168,17 @@ jobs:
       - name: Build and start frontend
         working-directory: erp-fe
         run: |
-          npm ci
-          npm run build
-          nohup npm start > /tmp/frontend.log 2>&1 &
+          pnpm install --frozen-lockfile
+          pnpm run build
+          nohup pnpm start > /tmp/frontend.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/auth/login > /dev/null && exit 0; sleep 2; done
           cat /tmp/frontend.log; exit 1
       - name: Install browser
         working-directory: erp-fe
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Run E2E
         working-directory: erp-fe
-        run: npx playwright test
+        run: pnpm exec playwright test
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -183,9 +192,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: erp-fe/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - name: npm audit (high+)
+      - name: pnpm audit (high+)
         working-directory: erp-fe
-        run: npm audit --audit-level=high --omit=dev
+        run: pnpm audit --audit-level high --prod
