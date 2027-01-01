@@ -13,6 +13,8 @@ export const queryKeys = {
     wipLimits: (id: string) => ['projects', 'id', id, 'wip-limits'] as const,
     backlog: (key: string) => ['projects', 'key', key, 'backlog'] as const,
     releases: (key: string) => ['projects', 'key', key, 'releases'] as const,
+    epics: (key: string) => ['projects', 'key', key, 'epics'] as const,
+    epicsById: (projectId: string) => ['projects', 'id', projectId, 'epics'] as const,
     assignableUsers: ['projects', 'assignable-users'] as const,
     members: (id: string) => ['projects', 'id', id, 'members'] as const,
     sprintReport: (sprintId: string) => ['projects', 'sprint-report', sprintId] as const,

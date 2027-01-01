@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { EpicSelect } from '@/features/epics/epic-select';
 import { issueService, type IssueDto, type UpdateIssueRequest } from '@/services/issue';
 import type { ProjectMemberDto } from '@/services/project';
 import { useI18n } from '@/lib/i18n';
@@ -39,6 +40,7 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
   const [points, setPoints] = useState('');
   const [estimate, setEstimate] = useState('');
   const [assigneeId, setAssigneeId] = useState(UNASSIGNED);
+  const [epicId, setEpicId] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Re-seed the form whenever a different issue is opened (adjusting state during render,
@@ -54,6 +56,7 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
       setPoints(issue.storyPoints != null ? String(issue.storyPoints) : '');
       setEstimate(issue.estimatedHours != null ? String(issue.estimatedHours) : '');
       setAssigneeId(issue.assigneeId ?? UNASSIGNED);
+      setEpicId(issue.epicId ?? '');
     }
   }
 
@@ -74,6 +77,12 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
       if (issue.assigneeId) request.clearAssignee = true;
     } else {
       request.assigneeId = assigneeId;
+    }
+
+    if (epicId === '') {
+      if (issue.epicId) request.clearEpic = true;
+    } else if (epicId !== issue.epicId) {
+      request.epicId = epicId;
     }
 
     setSaving(true);
@@ -146,6 +155,11 @@ export function EditIssueDialog({ issue, members, onClose, onSaved }: EditIssueD
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ei-epic" className="text-xs">{t('epics.field')}</Label>
+            <EpicSelect id="ei-epic" projectId={issue.projectId} value={epicId} onChange={setEpicId} />
           </div>
 
           <DialogFooter>
