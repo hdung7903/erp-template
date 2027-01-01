@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/board/wip-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWipLimits"];
+        put: operations["updateWipLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/releases": {
         parameters: {
             query?: never;
@@ -2611,6 +2627,18 @@ export interface components {
             last?: boolean;
             empty?: boolean;
         };
+        WipLimitDto: {
+            status: string;
+            /** Format: int32 */
+            limit?: number;
+        };
+        UpdateWipLimitsRequest: {
+            limits: components["schemas"]["WipLimitDto"][];
+        };
+        BoardWipLimitsDto: {
+            limits?: components["schemas"]["WipLimitDto"][];
+            canEdit?: boolean;
+        };
         VelocityPointDto: {
             sprintName?: string;
             /** Format: int32 */
@@ -3767,6 +3795,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProjectDto"];
+                };
+            };
+        };
+    };
+    getWipLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardWipLimitsDto"];
+                };
+            };
+        };
+    };
+    updateWipLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWipLimitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardWipLimitsDto"];
                 };
             };
         };
