@@ -160,6 +160,8 @@ export const AppHeader: React.FC = () => {
       else if (seg === 'employees') label = t('header.employees');
       else if (seg === 'contracts') label = t('header.contracts');
       else if (seg === 'timekeeping') label = t('header.timekeeping');
+      else if (seg === 'payroll') label = t('header.payroll');
+      else if (seg === 'payslips') label = t('header.payslips');
       else if (seg === 'leaves') label = t('header.leaves');
       else if (seg === 'projects') label = t('header.projects');
       else if (seg === 'board') label = t('header.board');

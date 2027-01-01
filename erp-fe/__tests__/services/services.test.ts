@@ -8,6 +8,7 @@ import * as billing from '@/services/billing';
 import * as calendar from '@/services/calendar';
 import * as chat from '@/services/chat';
 import * as epic from '@/services/epic';
+import * as payroll from '@/services/payroll';
 import * as hrm from '@/services/hrm';
 import * as issue from '@/services/issue';
 import * as notification from '@/services/notification';
@@ -34,7 +35,7 @@ function serviceObjects(mod: Record<string, unknown>) {
 }
 
 const modules: Record<string, Record<string, unknown>> = {
-  billing, calendar, chat, epic, hrm, issue, notification, project, release, report, resource,
+  billing, calendar, chat, epic, hrm, payroll, issue, notification, project, release, report, resource,
   rolePermission, settings, ticket, worklog,
 };
 

@@ -40,6 +40,9 @@ import {
   Gauge,
   Receipt,
   Search,
+  Wallet,
+  SlidersHorizontal,
+  FileSpreadsheet,
 } from "lucide-react"
 import {
 } from "@/components/ui/select"
@@ -122,6 +125,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           title: t("nav.timekeeping"),
           url: "/hrm/timekeeping",
           icon: <Clock className="h-4 w-4" />,
+        },
+        {
+          title: t("nav.payroll"),
+          url: "/hrm/payroll",
+          icon: <Wallet className="h-4 w-4" />,
+          allowedPermissions: ["PAYROLL_VIEW"],
+        },
+        {
+          title: t("nav.payrollSettings"),
+          url: "/hrm/payroll/settings",
+          icon: <SlidersHorizontal className="h-4 w-4" />,
+          allowedPermissions: ["PAYROLL_MANAGE"],
+        },
+        {
+          title: t("nav.myPayslips"),
+          url: "/profile/payslips",
+          icon: <FileSpreadsheet className="h-4 w-4" />,
         },
       ]
     },
@@ -220,7 +240,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarGroupLabel>
             <SidebarMenu>
               {group.items.map((item) => {
-                const isActive = pathname === item.url || (item.url !== "/" && pathname.startsWith(item.url))
+                // A more specific sibling (e.g. /hrm/payroll/settings) takes the highlight from its parent.
+                const moreSpecific = group.items.some(
+                  (o) => o.url !== item.url && o.url.startsWith(item.url) && pathname.startsWith(o.url)
+                )
+                const isActive = pathname === item.url || (item.url !== "/" && pathname.startsWith(item.url) && !moreSpecific)
                 return (
                   <PermissionGate
                     key={item.title}

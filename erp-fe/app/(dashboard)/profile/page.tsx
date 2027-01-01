@@ -9,7 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Mail, Briefcase, Calendar, Shield, Lock, Save, KeyRound } from 'lucide-react';
+import Link from 'next/link';
+import { Mail, Briefcase, Calendar, Shield, Lock, Save, KeyRound, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
@@ -157,6 +158,16 @@ export default function ProfilePage() {
                 <span>{t('profile.startDate')} <strong className="text-zinc-700 dark:text-zinc-300">{joinDate || '—'}</strong></span>
               </div>
             </div>
+            <Link
+              href="/profile/payslips"
+              className="w-full flex items-center gap-2 rounded-md border border-zinc-100 dark:border-zinc-900/60 p-3 text-left text-xs hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
+            >
+              <Wallet className="h-4 w-4 text-zinc-500 shrink-0" />
+              <span className="flex-1">
+                <strong className="block text-zinc-800 dark:text-zinc-200">{t('payroll.my.title')}</strong>
+                <span className="text-zinc-500 dark:text-zinc-400">{t('payroll.my.link')}</span>
+              </span>
+            </Link>
           </CardContent>
         </Card>
 

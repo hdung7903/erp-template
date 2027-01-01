@@ -1,7 +1,7 @@
 /**
  * TanStack Query keys, one namespace per domain so a mutation can invalidate a whole area:
  * `['projects', ...]`, `['issues', ...]`, `['tickets', ...]`. Other areas (HR, billing, settings)
- * keep their own namespaces.
+ * keep their own namespaces; `['payroll', ...]` covers periods, payslips and settings.
  */
 export const queryKeys = {
   projects: {
@@ -33,5 +33,14 @@ export const queryKeys = {
     list: (category: string, page: number, size: number) => ['tickets', 'list', category, page, size] as const,
     detail: (id: string) => ['tickets', 'detail', id] as const,
     employeeOptions: ['tickets', 'employee-options'] as const,
+  },
+  payroll: {
+    all: ['payroll'] as const,
+    periods: ['payroll', 'periods'] as const,
+    payslips: (periodId: string) => ['payroll', 'periods', periodId, 'payslips'] as const,
+    adjustments: (periodId: string) => ['payroll', 'periods', periodId, 'adjustments'] as const,
+    settings: ['payroll', 'settings'] as const,
+    employees: ['payroll', 'employees'] as const,
+    mine: ['payroll', 'me'] as const,
   },
 };

@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/employees/{userId}/dependents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDependents"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -542,6 +574,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["periods"];
+        put?: never;
+        post: operations["createPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["calculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adjustments"];
+        put?: never;
+        post: operations["addAdjustment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1348,6 +1476,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/periods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["period"];
+        put?: never;
+        post?: never;
+        delete: operations["deletePeriod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/periods/{id}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/payslips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payslip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/payslips/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payslipPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/me/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["myPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["employees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1812,6 +2052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/adjustments/{adjustmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteAdjustment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/issues/relations/{relationId}": {
         parameters: {
             query?: never;
@@ -2004,6 +2260,56 @@ export interface components {
             fullName?: string;
             email?: string;
             role?: string;
+        };
+        TaxBracketDto: {
+            upperBound?: number;
+            rate: number;
+        };
+        UpdatePayrollSettingsRequest: {
+            standardDaysMode: string;
+            fixedStandardDays: number;
+            requireTimekeeping: boolean;
+            unpaidLeaveTypes: string[];
+            socialInsuranceRate: number;
+            healthInsuranceRate: number;
+            unemploymentInsuranceRate: number;
+            socialInsuranceCap: number;
+            unemploymentInsuranceCap: number;
+            insuranceUnpaidDaysThreshold: number;
+            personalDeduction: number;
+            dependentDeduction: number;
+            taxBrackets: components["schemas"]["TaxBracketDto"][];
+        };
+        PayrollSettingsDto: {
+            standardDaysMode?: string;
+            fixedStandardDays?: number;
+            requireTimekeeping?: boolean;
+            unpaidLeaveTypes?: string[];
+            socialInsuranceRate?: number;
+            healthInsuranceRate?: number;
+            unemploymentInsuranceRate?: number;
+            socialInsuranceCap?: number;
+            unemploymentInsuranceCap?: number;
+            insuranceUnpaidDaysThreshold?: number;
+            personalDeduction?: number;
+            dependentDeduction?: number;
+            taxBrackets?: components["schemas"]["TaxBracketDto"][];
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+        };
+        UpdateDependentsRequest: {
+            /** Format: int32 */
+            dependents: number;
+        };
+        PayrollEmployeeDto: {
+            /** Format: uuid */
+            userId?: string;
+            fullName?: string;
+            email?: string;
+            departmentName?: string;
+            /** Format: int32 */
+            dependents?: number;
         };
         NotificationDto: {
             /** Format: uuid */
@@ -2396,6 +2702,65 @@ export interface components {
             /** Format: uuid */
             userId: string;
             role: string;
+        };
+        CreatePayrollPeriodRequest: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+        };
+        PayrollPeriodDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            status?: string;
+            /** Format: date-time */
+            calculatedAt?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            approvedBy?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            paidBy?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            totals?: components["schemas"]["PayrollTotalsDto"];
+        };
+        PayrollTotalsDto: {
+            /** Format: int32 */
+            employees?: number;
+            grossIncome?: number;
+            insurance?: number;
+            personalIncomeTax?: number;
+            bonuses?: number;
+            deductions?: number;
+            netPay?: number;
+        };
+        CreatePayrollAdjustmentRequest: {
+            /** Format: uuid */
+            userId: string;
+            type: string;
+            amount: number;
+            reason: string;
+        };
+        PayrollAdjustmentDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: uuid */
+            userId?: string;
+            employeeName?: string;
+            type?: string;
+            amount?: number;
+            reason?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         CreateIssueRequest: {
             /** Format: uuid */
@@ -2886,6 +3251,72 @@ export interface components {
             statuses?: string[];
             points?: components["schemas"]["Point"][];
         };
+        PayslipDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            periodStatus?: string;
+            /** Format: uuid */
+            userId?: string;
+            employeeName?: string;
+            employeeEmail?: string;
+            departmentName?: string;
+            contractCode?: string;
+            baseSalary?: number;
+            standardDays?: number;
+            workedDays?: number;
+            paidLeaveDays?: number;
+            unpaidLeaveDays?: number;
+            payableDays?: number;
+            proratedSalary?: number;
+            allowanceTotal?: number;
+            bonusTotal?: number;
+            deductionTotal?: number;
+            grossIncome?: number;
+            insuranceSalary?: number;
+            socialInsurance?: number;
+            healthInsurance?: number;
+            unemploymentInsurance?: number;
+            insuranceTotal?: number;
+            /** Format: int32 */
+            dependents?: number;
+            familyDeduction?: number;
+            taxableIncome?: number;
+            assessableIncome?: number;
+            personalIncomeTax?: number;
+            netPay?: number;
+            allowances?: components["schemas"]["PayslipLineDto"][];
+            segments?: components["schemas"]["PayslipSegmentDto"][];
+            taxSlices?: components["schemas"]["PayslipTaxSliceDto"][];
+            adjustments?: components["schemas"]["PayrollAdjustmentDto"][];
+            warnings?: string[];
+        };
+        PayslipLineDto: {
+            name?: string;
+            amount?: number;
+        };
+        PayslipSegmentDto: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            contractCode?: string;
+            basicSalary?: number;
+            payableDays?: number;
+            amount?: number;
+        };
+        PayslipTaxSliceDto: {
+            from?: number;
+            to?: number;
+            rate?: number;
+            taxableAmount?: number;
+            tax?: number;
+        };
         IssueLinkDto: {
             /** Format: uuid */
             id?: string;
@@ -3147,6 +3578,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProjectDto"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollSettingsDto"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePayrollSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollSettingsDto"];
+                };
+            };
+        };
+    };
+    updateDependents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDependentsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollEmployeeDto"];
                 };
             };
         };
@@ -4284,6 +4785,186 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProjectDto"];
+                };
+            };
+        };
+    };
+    periods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"][];
+                };
+            };
+        };
+    };
+    createPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    markPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    calculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    adjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollAdjustmentDto"][];
+                };
+            };
+        };
+    };
+    addAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollAdjustmentDto"];
                 };
             };
         };
@@ -5794,6 +6475,176 @@ export interface operations {
             };
         };
     };
+    period: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollPeriodDto"];
+                };
+            };
+        };
+    };
+    deletePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    payslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipDto"][];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    payslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipDto"];
+                };
+            };
+        };
+    };
+    payslipPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    myPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipDto"][];
+                };
+            };
+        };
+    };
+    employees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollEmployeeDto"][];
+                };
+            };
+        };
+    };
     getNotifications: {
         parameters: {
             query?: never;
@@ -6447,6 +7298,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProjectDto"];
                 };
+            };
+        };
+    };
+    deleteAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adjustmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
