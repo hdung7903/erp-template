@@ -14,6 +14,8 @@ import { projectService } from '@/services/project';
 import { splitMentions, type MentionCandidate } from '@/lib/mentions';
 import { MentionInput } from './mention-input';
 import { IssueAttachmentsPanel } from './issue-attachments-panel';
+import { EpicChip } from '@/features/epics/epic-chip';
+import { EpicSelect } from '@/features/epics/epic-select';
 import { IssueWorklogPanel } from '@/features/worklog/issue-worklog-panel';
 import { IssueLinksPanel } from '@/features/projects/issue-links-panel';
 import { IssueRelationsPanel } from '@/features/projects/issue-relations-panel';
@@ -62,6 +64,15 @@ export function IssueDetailDialog({ open, onOpenChange, issueId, issues, onMove 
   });
   const isSubmittingComment = addComment.isPending;
 
+  const changeEpic = useMutation({
+    mutationFn: ({ id, epicId }: { id: string; epicId: string }) =>
+      issueService.updateIssue(id, epicId ? { epicId } : { clearEpic: true }),
+    onSuccess: (_d, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+    },
+  });
+
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !selectedIssue) return;
@@ -87,6 +98,7 @@ export function IssueDetailDialog({ open, onOpenChange, issueId, issues, onMove 
                 <span className="font-mono text-xs font-bold text-zinc-400 dark:text-zinc-500">
                   {selectedIssue.issueKey}
                 </span>
+                <EpicChip epicKey={selectedIssue.epicKey} epicName={selectedIssue.epicName} epicColour={selectedIssue.epicColour} />
               </div>
 
               <div className="space-y-2">
@@ -191,6 +203,19 @@ export function IssueDetailDialog({ open, onOpenChange, issueId, issues, onMove 
                       <SelectItem value="DONE">{t('projects.done')}</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Epic */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="detail-epic" className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t('epics.field')}</Label>
+                  <EpicSelect
+                    id="detail-epic"
+                    projectId={selectedIssue.projectId}
+                    value={selectedIssue.epicId ?? ''}
+                    disabled={changeEpic.isPending}
+                    onChange={(epicId) => changeEpic.mutate({ id: selectedIssue.id, epicId })}
+                    className="w-full h-9 rounded-xl border border-input bg-transparent px-3 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                  />
                 </div>
 
                 {/* Priority */}

@@ -9,6 +9,7 @@ import { ArrowRight, RotateCcw } from 'lucide-react';
 import type { KanbanIssue } from './types';
 import { issueTypeBadge, priorityBadge, statusColumnTitle } from './issue-badges';
 import { useI18n } from '@/lib/i18n';
+import { wipState } from './board-filters';
 
 interface KanbanColumnProps {
   status: KanbanIssue['status'];
@@ -19,12 +20,41 @@ interface KanbanColumnProps {
   /** Id of the card being dragged (null when idle); the page pauses live reloads meanwhile. */
   draggedIssueId: string | null;
   onDragChange: (id: string | null) => void;
+  /** WIP limit of this column (null/undefined = none). */
+  wipLimit?: number | null;
+  /** Issues of this status on the whole board, ignoring filters and swimlanes; counted against the limit. */
+  totalCount?: number;
+  /** Swimlane rows: shorter column showing only the lane's own count (the limit lives in the lane header strip). */
+  compact?: boolean;
 }
 
-export function KanbanColumn({ status: colStatus, dotColor: bgColor, issues, onMove, onOpen, draggedIssueId, onDragChange }: KanbanColumnProps) {
+/** Issue count of a column; shows `count/limit` and turns amber at the limit and red above it. */
+export function WipBadge({ status, count, limit }: { status: KanbanIssue['status']; count: number; limit?: number | null }) {
+  const { t } = useI18n();
+  const wip = wipState(count, limit);
+  return (
+    <Badge
+      data-testid={`kanban-count-${status}`}
+      data-wip={wip}
+      title={wip === 'over' ? t('board.wipExceeded') : undefined}
+      className={`font-bold border-none text-xxxxs py-0 px-1.5 ${
+        wip === 'over'
+          ? 'bg-rose-100 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+          : wip === 'full'
+            ? 'bg-amber-100 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+            : 'bg-zinc-200 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+      }`}
+    >
+      {limit ? `${count}/${limit}` : count}
+    </Badge>
+  );
+}
+
+export function KanbanColumn({ status: colStatus, dotColor: bgColor, issues, onMove, onOpen, draggedIssueId, onDragChange, wipLimit, totalCount, compact }: KanbanColumnProps) {
   const { t } = useI18n();
   const [dragOverColumn, setDragOverColumn] = useState<KanbanIssue['status'] | null>(null);
-const colIssues = issues.filter((iss) => iss.status === colStatus);
+  const colIssues = issues.filter((iss) => iss.status === colStatus);
+  const wipCount = totalCount ?? colIssues.length;
   const getNextStatuses = (current: KanbanIssue['status']): KanbanIssue['status'][] => {
     if (current === 'TODO') return ['IN_PROGRESS'];
     if (current === 'IN_PROGRESS') return ['IN_REVIEW'];
@@ -35,7 +65,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
   return (
     <div 
       data-testid={`kanban-column-${colStatus}`}
-      className={`flex flex-col h-[650px] w-[85vw] max-w-sm shrink-0 snap-center md:w-full md:max-w-none md:shrink rounded-2xl bg-zinc-100/50 p-4 dark:bg-zinc-900/30 dark:border dark:border-zinc-800/40 transition-all duration-200 ${
+      className={`flex flex-col ${compact ? 'h-auto min-h-40' : 'h-[650px]'} w-[85vw] max-w-sm shrink-0 snap-center md:w-full md:max-w-none md:shrink rounded-2xl bg-zinc-100/50 p-4 dark:bg-zinc-900/30 dark:border dark:border-zinc-800/40 transition-all duration-200 ${
         dragOverColumn === colStatus 
           ? 'border-2 border-dashed border-sky-500/80 bg-sky-50/10 dark:bg-sky-950/10 scale-[1.01]' 
           : ''
@@ -60,9 +90,7 @@ const colIssues = issues.filter((iss) => iss.status === colStatus);
             {statusColumnTitle(colStatus)}
           </h4>
         </div>
-        <Badge className="bg-zinc-200 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 font-bold border-none text-xxxxs py-0 px-1.5">
-          {colIssues.length}
-        </Badge>
+        <WipBadge status={colStatus} count={compact ? colIssues.length : wipCount} limit={compact ? null : wipLimit} />
       </div>
 
       {/* Column Cards */}

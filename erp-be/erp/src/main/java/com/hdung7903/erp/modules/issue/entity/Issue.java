@@ -85,6 +85,10 @@ public class Issue {
     @JoinColumn(name = "parent_id")
     private Issue parent;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "epic_id")
+    private com.hdung7903.erp.modules.epic.entity.Epic epic;
+
     @Column(name = "rank_value", nullable = false)
     @Builder.Default
     private Double rankValue = 0d;

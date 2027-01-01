@@ -38,6 +38,7 @@ public class IssueService {
     private final UserRepository userRepository;
     private final com.hdung7903.erp.modules.notification.service.NotificationService notificationService;
     private final com.hdung7903.erp.modules.issue.repository.IssueStatusHistoryRepository statusHistoryRepository;
+    private final com.hdung7903.erp.modules.epic.repository.EpicRepository epicRepository;
 
     @Transactional
     public IssueDto createIssue(CreateIssueRequest request, User reporter) {
@@ -84,6 +85,9 @@ public class IssueService {
             }
         }
 
+        com.hdung7903.erp.modules.epic.entity.Epic epic = request.getEpicId() != null
+                ? resolveEpic(request.getEpicId(), project.getId()) : null;
+
         // Tự động sinh mã Issue Key
         int next = issueRepository.findMaxIssueNumber(project.getId()) + 1;
         String issueKey = project.getProjectKey().toUpperCase() + "-" + next;
@@ -106,6 +110,7 @@ public class IssueService {
                 .reporter(reporter)
                 .assignee(assignee)
                 .parent(parent)
+                .epic(epic)
                 .rankValue(issueRepository.findMaxRank(project.getId()) + 1000)
                 .build();
 
@@ -374,6 +379,12 @@ public class IssueService {
             issue.setSprint(sprint);
         }
 
+        if (Boolean.TRUE.equals(request.getClearEpic())) {
+            issue.setEpic(null);
+        } else if (request.getEpicId() != null) {
+            issue.setEpic(resolveEpic(request.getEpicId(), projectId));
+        }
+
         issue.setUpdatedAt(LocalDateTime.now());
         Issue saved = issueRepository.save(issue);
 
@@ -425,6 +436,15 @@ public class IssueService {
         return dto;
     }
 
+    private com.hdung7903.erp.modules.epic.entity.Epic resolveEpic(UUID epicId, UUID projectId) {
+        com.hdung7903.erp.modules.epic.entity.Epic epic = epicRepository.findById(epicId)
+                .orElseThrow(() -> new NoSuchElementException("Epic không tồn tại."));
+        if (!epic.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("Epic không thuộc dự án của công việc này.");
+        }
+        return epic;
+    }
+
     private IssueDto mapToDto(Issue issue) {
         return IssueDto.builder()
                 .id(issue.getId())
@@ -451,6 +471,10 @@ public class IssueService {
                 .rankValue(issue.getRankValue())
                 .parentId(issue.getParent() != null ? issue.getParent().getId() : null)
                 .parentKey(issue.getParent() != null ? issue.getParent().getIssueKey() : null)
+                .epicId(issue.getEpic() != null ? issue.getEpic().getId() : null)
+                .epicKey(issue.getEpic() != null ? issue.getEpic().getEpicKey() : null)
+                .epicName(issue.getEpic() != null ? issue.getEpic().getName() : null)
+                .epicColour(issue.getEpic() != null ? issue.getEpic().getColour() : null)
                 .createdAt(issue.getCreatedAt())
                 .updatedAt(issue.getUpdatedAt())
                 .comments(Collections.emptyList())

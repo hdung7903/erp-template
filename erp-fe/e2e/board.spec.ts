@@ -57,3 +57,21 @@ test.describe('mobile viewport (390px)', () => {
     expect(scrollable).toBe(true);
   });
 });
+
+test('board quick filters and swimlanes persist in the URL; WIP dialog opens', async ({ page }) => {
+  await loginAs(page, DEMO.pm);
+  await page.goto('/projects/HDW/board?q=zzz-no-such-card');
+  await expect(page.getByTestId('board-filters')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('kanban-card')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Tìm theo mã hoặc tiêu đề…')).toHaveValue('zzz-no-such-card');
+
+  await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+  await expect(page).not.toHaveURL(/q=/);
+
+  await page.getByLabel('Swimlane').selectOption('priority');
+  await expect(page).toHaveURL(/lanes=priority/);
+  await expect(page.getByTestId('kanban-lane-header')).toBeAttached();
+
+  await page.getByRole('button', { name: 'Giới hạn WIP' }).click();
+  await expect(page.getByRole('dialog').getByText('Giới hạn WIP')).toBeVisible();
+});

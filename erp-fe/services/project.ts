@@ -64,12 +64,52 @@ export interface UpdateProjectRequest {
   status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
 }
 
+export type BoardStatus = 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
+export interface WipLimit {
+  status: BoardStatus;
+  /** null clears the limit */
+  limit: number | null;
+}
+export interface BoardWipLimits {
+  limits: WipLimit[];
+  canEdit: boolean;
+}
+
 export interface CreateSprintRequest {
   name: string;
   goal?: string;
   startDate?: string; // yyyy-MM-dd
   endDate?: string;   // yyyy-MM-dd
+  capacityPoints?: number;
 }
+
+/** PATCH /sprints/{id}: full replacement of the editable fields (omitted/null clears optional ones). */
+export interface UpdateSprintRequest {
+  name: string;
+  goal?: string | null;
+  startDate?: string | null; // yyyy-MM-dd
+  endDate?: string | null;   // yyyy-MM-dd
+  capacityPoints?: number | null;
+}
+
+export type SprintReportItem = Require<Schemas['SprintReportItem'], 'issueId' | 'issueKey' | 'title' | 'status' | 'storyPoints'>;
+
+export type SprintReportDto = Omit<
+  Require<
+    Schemas['SprintReportDto'],
+    | 'sprintId' | 'sprintName' | 'status'
+    | 'committedPoints' | 'committedIssues' | 'addedPoints' | 'addedIssues' | 'removedPoints' | 'removedIssues'
+    | 'completedPoints' | 'completedIssues' | 'incompletePoints' | 'incompleteIssues'
+    | 'committed' | 'added' | 'removed' | 'completed' | 'incomplete'
+  >,
+  'committed' | 'added' | 'removed' | 'completed' | 'incomplete'
+> & {
+  committed: SprintReportItem[];
+  added: SprintReportItem[];
+  removed: SprintReportItem[];
+  completed: SprintReportItem[];
+  incomplete: SprintReportItem[];
+};
 
 export const projectService = {
   getProjects: (page: number = 0, size: number = 10) => {
@@ -140,6 +180,22 @@ export const projectService = {
     });
   },
 
+  updateSprint: (sprintId: string, request: UpdateSprintRequest) => {
+    return apiFetch<SprintDto>(`/api/v1/sprints/${sprintId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(request),
+    });
+  },
+
+  /** Only PLANNING sprints; their issues return to the backlog. */
+  deleteSprint: (sprintId: string) => {
+    return apiFetch<void>(`/api/v1/sprints/${sprintId}`, { method: 'DELETE' });
+  },
+
+  getSprintReport: (sprintId: string) => {
+    return apiFetch<SprintReportDto>(`/api/v1/sprints/${sprintId}/report`, { method: 'GET' });
+  },
+
   startSprint: (sprintId: string) => {
     return apiFetch<SprintDto>(`/api/v1/sprints/${sprintId}/start`, { method: 'POST' });
   },
@@ -151,6 +207,20 @@ export const projectService = {
       body: JSON.stringify({ moveUnfinishedToSprintId: moveUnfinishedToSprintId ?? null }),
     });
   },
+
+  getWipLimits: (projectId: string) =>
+    apiFetch<Schemas['BoardWipLimitsDto']>(`/api/v1/projects/${projectId}/board/wip-limits`, { method: 'GET' }).then(
+      (r): BoardWipLimits => ({
+        canEdit: !!r.canEdit,
+        limits: (r.limits ?? []).map((l) => ({ status: l.status as BoardStatus, limit: l.limit ?? null })),
+      }),
+    ),
+
+  updateWipLimits: (projectId: string, limits: WipLimit[]) =>
+    apiFetch<Schemas['BoardWipLimitsDto']>(`/api/v1/projects/${projectId}/board/wip-limits`, {
+      method: 'PUT',
+      body: JSON.stringify({ limits }),
+    }),
 
   getVelocity: (projectId: string) => {
     return apiFetch<VelocityPointDto[]>(`/api/v1/projects/${projectId}/reports/velocity`, {

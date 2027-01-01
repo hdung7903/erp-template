@@ -27,6 +27,20 @@ describe('KanbanColumn', () => {
     expect(within(screen.getByTestId('kanban-column-TODO')).getByText('2')).toBeInTheDocument();
   });
 
+  it('shows count/limit and marks exceeded columns', () => {
+    setup([issue({}), issue({ id: 'i2', key: 'ERP-2' }), issue({ id: 'i3', key: 'ERP-3' })], 'TODO', { wipLimit: 2 });
+    const badge = screen.getByTestId('kanban-count-TODO');
+    expect(badge).toHaveTextContent('3/2');
+    expect(badge).toHaveAttribute('data-wip', 'over');
+  });
+
+  it('counts the whole board against the limit, not just the filtered cards', () => {
+    setup([issue({})], 'TODO', { wipLimit: 2, totalCount: 2 });
+    const badge = screen.getByTestId('kanban-count-TODO');
+    expect(badge).toHaveTextContent('2/2');
+    expect(badge).toHaveAttribute('data-wip', 'full');
+  });
+
   it('renders the empty placeholder', () => {
     setup([], 'DONE');
     expect(screen.queryByTestId('kanban-card')).toBeNull();
@@ -152,5 +166,40 @@ describe('MentionInput', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     type(input, '@a');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+});
+
+describe('WipLimitsDialog', () => {
+  it('is read-only for members and saves limits for editors', async () => {
+    const { WipLimitsDialog } = await import('@/features/board/wip-limits-dialog');
+    const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
+    const { projectService } = await import('@/services/project');
+    const spy = vi.spyOn(projectService, 'updateWipLimits').mockResolvedValue({ limits: [], canEdit: true });
+    const qc = new QueryClient();
+    const view = (canEdit: boolean) => (
+      <QueryClientProvider client={qc}>
+        <I18nProvider>
+          <WipLimitsDialog open onOpenChange={() => {}} projectId="p1" data={{ canEdit, limits: [{ status: 'IN_PROGRESS', limit: 4 }] }} />
+        </I18nProvider>
+      </QueryClientProvider>
+    );
+    const { unmount } = render(view(false));
+    expect(screen.getByLabelText(statusColumnTitle('IN_PROGRESS'))).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull();
+    unmount();
+
+    render(view(true));
+    const input = screen.getByLabelText(statusColumnTitle('IN_PROGRESS')) as HTMLInputElement;
+    expect(input.value).toBe('4');
+    fireEvent.change(screen.getByLabelText(statusColumnTitle('TODO')), { target: { value: '7' } });
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(spy).toHaveBeenCalledWith('p1', [
+      { status: 'TODO', limit: 7 },
+      { status: 'IN_PROGRESS', limit: null },
+      { status: 'IN_REVIEW', limit: null },
+      { status: 'DONE', limit: null },
+    ]);
   });
 });

@@ -24,4 +24,5 @@ public class CreateIssueRequest {
     private BigDecimal estimatedHours;
     private UUID assigneeId;
     private UUID parentId;
+    private UUID epicId;
 }

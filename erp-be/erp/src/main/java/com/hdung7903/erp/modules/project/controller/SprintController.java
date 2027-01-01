@@ -2,6 +2,8 @@ package com.hdung7903.erp.modules.project.controller;
 
 import com.hdung7903.erp.modules.project.dto.BurndownResponse;
 import com.hdung7903.erp.modules.project.dto.SprintDto;
+import com.hdung7903.erp.modules.project.dto.SprintReportDto;
+import com.hdung7903.erp.modules.project.dto.UpdateSprintRequest;
 import com.hdung7903.erp.modules.project.dto.VelocityPointDto;
 import com.hdung7903.erp.modules.project.service.SprintReportService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,35 @@ public class SprintController {
         access.assertCanAccess(projectId, user);
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
                 .body(sprintService.createSprint(projectId, request));
+    }
+
+    @PatchMapping("/sprints/{sprintId}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
+    public ResponseEntity<SprintDto> updateSprint(@PathVariable UUID sprintId,
+            @jakarta.validation.Valid @RequestBody UpdateSprintRequest request,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(sprintService.projectIdOf(sprintId), user);
+        SprintDto s = sprintService.updateSprint(sprintId, request);
+        realtime.sprintChanged(s.getProjectId(), s.getId(), "UPDATED");
+        return ResponseEntity.ok(s);
+    }
+
+    @DeleteMapping("/sprints/{sprintId}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SPRINT_CREATE')")
+    public ResponseEntity<Void> deleteSprint(@PathVariable UUID sprintId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        UUID projectId = sprintService.projectIdOf(sprintId);
+        access.assertCanAccess(projectId, user);
+        sprintService.deleteSprint(sprintId, user.getUser());
+        realtime.sprintChanged(projectId, sprintId, "DELETED");
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/sprints/{sprintId}/report")
+    public ResponseEntity<SprintReportDto> getSprintReport(@PathVariable UUID sprintId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.hdung7903.erp.shared.security.CustomUserDetails user) {
+        access.assertCanAccess(sprintReportService.projectIdOfSprint(sprintId), user);
+        return ResponseEntity.ok(sprintReportService.getSprintReport(sprintId));
     }
 
     @PostMapping("/sprints/{sprintId}/start")

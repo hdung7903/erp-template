@@ -12,10 +12,13 @@ import java.util.UUID;
 public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Issue> {
 
     @Override
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"project", "sprint", "assignee", "reporter"})
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"project", "sprint", "assignee", "reporter", "epic"})
     org.springframework.data.domain.Page<Issue> findAll(org.springframework.data.jpa.domain.Specification<Issue> spec, org.springframework.data.domain.Pageable pageable);
 
     long countByProjectId(UUID projectId);
+
+    @Query("SELECT COALESCE(MIN(i.rankValue), 0) FROM Issue i WHERE i.project.id = :projectId")
+    double findMinRank(@Param("projectId") UUID projectId);
 
     @Query("SELECT COALESCE(MAX(i.rankValue), 0) FROM Issue i WHERE i.project.id = :projectId")
     double findMaxRank(@Param("projectId") UUID projectId);
@@ -42,10 +45,10 @@ public interface IssueRepository extends JpaRepository<Issue, UUID>, org.springf
             + "WHERE sprint_id = :sprintId AND status <> 'DONE' AND deleted = false", nativeQuery = true)
     int moveUnfinishedIssues(@Param("sprintId") UUID sprintId, @Param("targetSprintId") UUID targetSprintId);
 
-    @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee WHERE i.project.id = :projectId")
+    @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee LEFT JOIN FETCH i.epic WHERE i.project.id = :projectId")
     List<Issue> findByProjectId(@Param("projectId") UUID projectId);
 
-    @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee WHERE i.project.id = :projectId AND i.sprint.id = :sprintId")
+    @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee LEFT JOIN FETCH i.epic WHERE i.project.id = :projectId AND i.sprint.id = :sprintId")
     List<Issue> findByProjectIdAndSprintId(@Param("projectId") UUID projectId, @Param("sprintId") UUID sprintId);
 
     @Query("SELECT i FROM Issue i LEFT JOIN FETCH i.project LEFT JOIN FETCH i.sprint LEFT JOIN FETCH i.reporter LEFT JOIN FETCH i.assignee WHERE i.sprint.id = :sprintId")
